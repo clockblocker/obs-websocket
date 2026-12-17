@@ -244,22 +244,8 @@ void WebSocketServer::onOpen(websocketpp::connection_hdl hdl)
 			session->SetEncoding(WebSocketEncoding::MsgPack);
 	}
 
-	// Build `Hello`
-	json helloMessageData;
-	helloMessageData["obsStudioVersion"] = obs_get_version_string();
-	helloMessageData["obsWebSocketVersion"] = OBS_WEBSOCKET_VERSION;
-	helloMessageData["rpcVersion"] = OBS_WEBSOCKET_RPC_VERSION;
-	if (session->AuthenticationRequired()) {
-		session->SetSecret(_authenticationSecret);
-		std::string sessionChallenge = Utils::Crypto::GenerateSalt();
-		session->SetChallenge(sessionChallenge);
-		helloMessageData["authentication"] = json::object();
-		helloMessageData["authentication"]["challenge"] = sessionChallenge;
-		helloMessageData["authentication"]["salt"] = _authenticationSalt;
-	}
-	json helloMessage;
-	helloMessage["op"] = 0;
-	helloMessage["d"] = helloMessageData;
+	// Build `Hello` directly via reflect-cpp zero-DOM serializer
+	const std::string helloMessageJson = BuildHelloMessage(session, _authenticationSecret, _authenticationSalt);
 
 	sessionLock.unlock();
 
@@ -277,18 +263,21 @@ void WebSocketServer::onOpen(websocketpp::connection_hdl hdl)
 	// Log connection
 	blog(LOG_INFO, "[WebSocketServer::onOpen] New WebSocket client has connected from %s", session->RemoteAddress().c_str());
 
-	blog_debug("[WebSocketServer::onOpen] Sending Op 0 (Hello) message:\n%s", helloMessage.dump(2).c_str());
+	blog_debug("[WebSocketServer::onOpen] Sending Op 0 (Hello) message:\n%s", helloMessageJson.c_str());
 
 	// Send object to client
 	websocketpp::lib::error_code errorCode;
 	auto sessionEncoding = session->Encoding();
 	if (sessionEncoding == WebSocketEncoding::Json) {
-		std::string helloMessageJson = helloMessage.dump();
 		_server.send(hdl, helloMessageJson, websocketpp::frame::opcode::text, errorCode);
 	} else if (sessionEncoding == WebSocketEncoding::MsgPack) {
-		auto msgPackData = json::to_msgpack(helloMessage);
-		std::string messageMsgPack(msgPackData.begin(), msgPackData.end());
-		_server.send(hdl, messageMsgPack, websocketpp::frame::opcode::binary, errorCode);
+		auto mp = ObsWebSocket::Protocol::MsgPack::EncodeFromJson(helloMessageJson);
+		if (mp) {
+			_server.send(hdl, *mp, websocketpp::frame::opcode::binary, errorCode);
+		} else {
+			blog(LOG_ERROR, "[WebSocketServer::onOpen] Failed to encode Hello as MsgPack: %s",
+			     mp.error().what().c_str());
+		}
 	}
 	session->IncrementOutgoingMessages();
 }
@@ -349,7 +338,7 @@ void WebSocketServer::onMessage(websocketpp::connection_hdl hdl,
 {
 	auto opCode = message->get_opcode();
 	std::string payload = message->get_payload();
-	_threadPool.start(Utils::Compat::CreateFunctionRunnable([hdl, payload, opCode, this]() {
+	_threadPool.start(Utils::Compat::CreateFunctionRunnable([hdl, payload = std::move(payload), opCode, this]() mutable {
 		std::unique_lock<std::mutex> lock(_sessionMutex);
 		SessionPtr session;
 		try {
@@ -362,7 +351,7 @@ void WebSocketServer::onMessage(websocketpp::connection_hdl hdl,
 
 		session->IncrementIncomingMessages();
 
-		json incomingMessage;
+		std::string jsonPayload;
 
 		// Check for invalid opcode and decode
 		websocketpp::lib::error_code errorCode;
@@ -374,14 +363,7 @@ void WebSocketServer::onMessage(websocketpp::connection_hdl hdl,
 					      errorCode);
 				return;
 			}
-
-			try {
-				incomingMessage = json::parse(payload);
-			} catch (json::parse_error &e) {
-				_server.close(hdl, WebSocketCloseCode::MessageDecodeError,
-					      std::string("Unable to decode Json: ") + e.what(), errorCode);
-				return;
-			}
+			jsonPayload = std::move(payload);
 		} else if (sessionEncoding == WebSocketEncoding::MsgPack) {
 			if (opCode != websocketpp::frame::opcode::binary) {
 				_server.close(hdl, WebSocketCloseCode::MessageDecodeError,
@@ -390,71 +372,40 @@ void WebSocketServer::onMessage(websocketpp::connection_hdl hdl,
 				return;
 			}
 
-			try {
-				incomingMessage = json::from_msgpack(payload);
-			} catch (json::parse_error &e) {
+			auto decoded = ObsWebSocket::Protocol::MsgPack::DecodeToJson(payload);
+			if (!decoded) {
 				_server.close(hdl, WebSocketCloseCode::MessageDecodeError,
-					      std::string("Unable to decode MsgPack: ") + e.what(), errorCode);
+					      std::string("Unable to decode MsgPack: ") + decoded.error().what(), errorCode);
 				return;
 			}
+			jsonPayload = std::move(*decoded);
 		}
 
-		blog_debug("[WebSocketServer::onMessage] Incoming message (decoded):\n%s", incomingMessage.dump(2).c_str());
+		blog_debug("[WebSocketServer::onMessage] Incoming message (decoded):\n%s", jsonPayload.c_str());
 
 		ProcessResult ret;
+		HandleWireMessage(session, ret, jsonPayload);
 
-		// Verify incoming message is an object
-		if (!incomingMessage.is_object()) {
-			ret.closeCode = WebSocketCloseCode::MessageDecodeError;
-			ret.closeReason = "You sent a non-object payload.";
-			goto skipProcessing;
-		}
-
-		// Disconnect client if 4.x protocol is detected
-		if (!session->IsIdentified() && incomingMessage.contains("request-type")) {
-			blog(LOG_WARNING, "[WebSocketServer::onMessage] Client %s appears to be running a pre-5.0.0 protocol.",
-			     session->RemoteAddress().c_str());
-			ret.closeCode = WebSocketCloseCode::UnsupportedRpcVersion;
-			ret.closeReason =
-				"You appear to be attempting to connect with the pre-5.0.0 plugin protocol. Check to make sure your client is updated.";
-			goto skipProcessing;
-		}
-
-		// Validate op code
-		if (!incomingMessage.contains("op")) {
-			ret.closeCode = WebSocketCloseCode::UnknownOpCode;
-			ret.closeReason = "Your request is missing an `op`.";
-			goto skipProcessing;
-		}
-
-		if (!incomingMessage["op"].is_number()) {
-			ret.closeCode = WebSocketCloseCode::UnknownOpCode;
-			ret.closeReason = "Your `op` is not a number.";
-			goto skipProcessing;
-		}
-
-		ProcessMessage(session, ret, incomingMessage["op"], incomingMessage["d"]);
-
-	skipProcessing:
 		if (ret.closeCode != WebSocketCloseCode::DontClose) {
-			websocketpp::lib::error_code errorCode;
 			_server.close(hdl, ret.closeCode, ret.closeReason, errorCode);
 			return;
 		}
 
-		if (!ret.result.is_null()) {
-			websocketpp::lib::error_code errorCode;
+		if (!ret.resultJson.empty()) {
 			if (sessionEncoding == WebSocketEncoding::Json) {
-				std::string helloMessageJson = ret.result.dump();
-				_server.send(hdl, helloMessageJson, websocketpp::frame::opcode::text, errorCode);
+				_server.send(hdl, ret.resultJson, websocketpp::frame::opcode::text, errorCode);
 			} else if (sessionEncoding == WebSocketEncoding::MsgPack) {
-				auto msgPackData = json::to_msgpack(ret.result);
-				std::string messageMsgPack(msgPackData.begin(), msgPackData.end());
-				_server.send(hdl, messageMsgPack, websocketpp::frame::opcode::binary, errorCode);
+				auto mp = ObsWebSocket::Protocol::MsgPack::EncodeFromJson(ret.resultJson);
+				if (mp) {
+					_server.send(hdl, *mp, websocketpp::frame::opcode::binary, errorCode);
+				} else {
+					blog(LOG_ERROR, "[WebSocketServer::onMessage] Failed to encode response as MsgPack: %s",
+					     mp.error().what().c_str());
+				}
 			}
 			session->IncrementOutgoingMessages();
 
-			blog_debug("[WebSocketServer::onMessage] Outgoing message:\n%s", ret.result.dump(2).c_str());
+			blog_debug("[WebSocketServer::onMessage] Outgoing message:\n%s", ret.resultJson.c_str());
 
 			if (errorCode)
 				blog(LOG_WARNING, "[WebSocketServer::onMessage] Sending message to client failed: %s",

@@ -63,9 +63,9 @@ bool Utils::Obs::VolumeMeter::Meter::InputValid()
 	return !obs_weak_source_expired(_input);
 }
 
-json Utils::Obs::VolumeMeter::Meter::GetMeterData()
+ObsWebSocket::Protocol::InputVolumeMeter Utils::Obs::VolumeMeter::Meter::GetMeterData()
 {
-	json ret;
+	ObsWebSocket::Protocol::InputVolumeMeter ret;
 
 	OBSSourceAutoRelease input = obs_weak_source_get_source(_input);
 	if (!input) {
@@ -74,7 +74,7 @@ json Utils::Obs::VolumeMeter::Meter::GetMeterData()
 		return ret;
 	}
 
-	std::vector<std::vector<float>> levels;
+	std::vector<std::array<float, 3>> levels;
 	const float volume = _muted ? 0.0f : _volume.load();
 
 	std::unique_lock<std::mutex> l(_mutex);
@@ -82,19 +82,15 @@ json Utils::Obs::VolumeMeter::Meter::GetMeterData()
 	if (_lastUpdate != 0 && (os_gettime_ns() - _lastUpdate) * 0.000000001 > 0.3)
 		ResetAudioLevels();
 
+	levels.reserve(_channels);
 	for (int channel = 0; channel < _channels; channel++) {
-		std::vector<float> level;
-		level.push_back(_magnitude[channel] * volume);
-		level.push_back(_peak[channel] * volume);
-		level.push_back(_peak[channel]);
-
-		levels.push_back(level);
+		levels.push_back({_magnitude[channel] * volume, _peak[channel] * volume, _peak[channel]});
 	}
 	l.unlock();
 
-	ret["inputName"] = obs_source_get_name(input);
-	ret["inputUuid"] = obs_source_get_uuid(input);
-	ret["inputLevelsMul"] = levels;
+	ret.inputName = obs_source_get_name(input);
+	ret.inputUuid = obs_source_get_uuid(input);
+	ret.inputLevelsMul = std::move(levels);
 
 	return ret;
 }
@@ -301,7 +297,7 @@ void Utils::Obs::VolumeMeter::Handler::UpdateThread()
 				break;
 		}
 
-		std::vector<json> inputs;
+		std::vector<ObsWebSocket::Protocol::InputVolumeMeter> inputs;
 		std::unique_lock<std::mutex> l(_meterMutex);
 		for (auto &meter : _meters) {
 			if (meter->InputValid())

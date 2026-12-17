@@ -1,0 +1,112 @@
+/*
+obs-websocket
+Copyright (C) 2016-2021 Stephane Lepin <stephane.lepin@gmail.com>
+Copyright (C) 2020-2021 Kyle Manning <tt2468@gmail.com>
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+#pragma once
+
+#include <optional>
+#include <string>
+#include <variant>
+
+#include "Request.h"
+#include "RequestResult.h"
+#include "../../protocol/RequestCodec.h"
+
+namespace ObsWebSocket::Rpc {
+
+/// Parses and validates `request.RequestDataRaw` directly into typed C++ DTO `ReqT`
+/// using reflect-cpp's native zero-DOM JSON reader (no runtime yyjson, no DOM copy).
+template <class ReqT, class... Ps>
+inline std::optional<ReqT> ParseRequest(const Request &request, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	auto res = Protocol::ParseRequestData<ReqT, Ps...>(request.HasRequestData, request.RequestDataRaw);
+	if (auto *err = std::get_if<Protocol::MappedRequestError>(&res)) {
+		statusCode = err->statusCode;
+		comment = std::move(err->comment);
+		return std::nullopt;
+	}
+	return std::move(std::get<ReqT>(res));
+}
+
+/// Serializes typed C++ response DTO `RespT` directly into a compact JSON string
+/// via reflect-cpp's native zero-DOM JSON writer.
+template <class RespT, class... Ps>
+inline RequestResult MakeResponse(const RespT &resp)
+{
+	return RequestResult::Success(rfl::json::write<Ps...>(resp));
+}
+
+/// Convenience acquire helpers operating directly on typed request DTOs.
+template <class ReqT>
+inline obs_canvas_t *AcquireCanvas(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	return Request::AcquireCanvas(req.canvasUuid, statusCode, comment);
+}
+
+template <class ReqT>
+inline obs_source_t *AcquireSource(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	return Request::AcquireSource(req.canvasUuid, req.sourceName, req.sourceUuid, "canvasUuid", "sourceName", "sourceUuid",
+				      statusCode, comment);
+}
+
+template <class ReqT>
+inline obs_source_t *AcquireScene(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
+				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
+{
+	return Request::AcquireScene(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+}
+
+template <class ReqT>
+inline obs_scene_t *AcquireScene2(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
+				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
+{
+	return Request::AcquireScene2(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+}
+
+template <class ReqT>
+inline obs_source_t *AcquireInput(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	if constexpr (requires { req.canvasUuid; }) {
+		return Request::AcquireInput(req.canvasUuid, req.inputName, req.inputUuid, statusCode, comment);
+	} else {
+		return Request::AcquireInput(std::nullopt, req.inputName, req.inputUuid, statusCode, comment);
+	}
+}
+
+template <class ReqT>
+inline FilterPair AcquireFilter(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	return Request::AcquireFilter(req.canvasUuid, req.sourceName, req.sourceUuid, req.filterName, statusCode, comment);
+}
+
+template <class ReqT>
+inline obs_sceneitem_t *AcquireSceneItem(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
+					 ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
+{
+	return Request::AcquireSceneItem(req.canvasUuid, req.sceneName, req.sceneUuid, req.sceneItemId.value(), statusCode,
+					 comment, filter);
+}
+
+template <class ReqT>
+inline obs_output_t *AcquireOutput(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
+{
+	return Request::AcquireOutput(req.outputName, statusCode, comment);
+}
+
+} // namespace ObsWebSocket::Rpc

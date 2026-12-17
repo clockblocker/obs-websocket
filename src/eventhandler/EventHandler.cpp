@@ -104,12 +104,12 @@ void EventHandler::ProcessSubscriptionChange(bool type, uint64_t eventSubscripti
 }
 
 // Function required in order to use default arguments
-void EventHandler::BroadcastEvent(uint64_t requiredIntent, std::string eventType, json eventData, uint8_t rpcVersion)
+void EventHandler::BroadcastEvent(uint64_t requiredIntent, std::string eventType, std::string eventDataJson, uint8_t rpcVersion)
 {
 	if (!_eventCallback)
 		return;
 
-	_eventCallback(requiredIntent, eventType, eventData, rpcVersion);
+	_eventCallback(requiredIntent, std::move(eventType), std::move(eventDataJson), rpcVersion);
 }
 
 // Connect source signals for Inputs, Scenes, and Transitions. Filters are automatically connected.

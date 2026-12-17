@@ -299,8 +299,8 @@ inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData,
 
 	if (!IsRawJsonObject(rawRequestData)) {
 		return MappedRequestError{
-			.statusCode = RequestStatus::InvalidRequestFieldType,
-			.comment = "Your request data is not an object.",
+			.statusCode = RequestStatus::MissingRequestData,
+			.comment = "Your request data is missing or invalid (non-object)",
 			.issues = {rfl::rpc::Issue{.message = "Request data must be a JSON object.", .path = {}}},
 		};
 	}

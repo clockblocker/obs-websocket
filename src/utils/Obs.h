@@ -20,9 +20,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <string>
+#include <vector>
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
+#include "../protocol/CommonTypes.h"
+#include "../protocol/ObsProtocolEnums.h"
 #include "Json.h"
 
 // Autorelease object definitions
@@ -35,193 +38,6 @@ template<typename T> T *GetCalldataPointer(const calldata_t *data, const char *n
 	calldata_get_ptr(data, name, &ptr);
 	return static_cast<T *>(ptr);
 }
-
-enum ObsOutputState {
-	/**
-	* Unknown state.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_UNKNOWN
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_UNKNOWN,
-	/**
-	* The output is starting.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_STARTING
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_STARTING,
-	/**
-	* The input has started.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_STARTED
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_STARTED,
-	/**
-	* The output is stopping.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_STOPPING
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_STOPPING,
-	/**
-	* The output has stopped.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_STOPPED
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_STOPPED,
-	/**
-	* The output has disconnected and is reconnecting.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_RECONNECTING
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_RECONNECTING,
-	/**
-	* The output has reconnected successfully.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_RECONNECTED
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.1.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_RECONNECTED,
-	/**
-	* The output is now paused.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_PAUSED
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.1.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_PAUSED,
-	/**
-	* The output has been resumed (unpaused).
-	*
-	* @enumIdentifier OBS_WEBSOCKET_OUTPUT_RESUMED
-	* @enumType ObsOutputState
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_OUTPUT_RESUMED,
-};
-NLOHMANN_JSON_SERIALIZE_ENUM(ObsOutputState, {
-						     {OBS_WEBSOCKET_OUTPUT_UNKNOWN, "OBS_WEBSOCKET_OUTPUT_UNKNOWN"},
-						     {OBS_WEBSOCKET_OUTPUT_STARTING, "OBS_WEBSOCKET_OUTPUT_STARTING"},
-						     {OBS_WEBSOCKET_OUTPUT_STARTED, "OBS_WEBSOCKET_OUTPUT_STARTED"},
-						     {OBS_WEBSOCKET_OUTPUT_STOPPING, "OBS_WEBSOCKET_OUTPUT_STOPPING"},
-						     {OBS_WEBSOCKET_OUTPUT_STOPPED, "OBS_WEBSOCKET_OUTPUT_STOPPED"},
-						     {OBS_WEBSOCKET_OUTPUT_RECONNECTING, "OBS_WEBSOCKET_OUTPUT_RECONNECTING"},
-						     {OBS_WEBSOCKET_OUTPUT_RECONNECTED, "OBS_WEBSOCKET_OUTPUT_RECONNECTED"},
-						     {OBS_WEBSOCKET_OUTPUT_PAUSED, "OBS_WEBSOCKET_OUTPUT_PAUSED"},
-						     {OBS_WEBSOCKET_OUTPUT_RESUMED, "OBS_WEBSOCKET_OUTPUT_RESUMED"},
-					     })
-
-enum ObsMediaInputAction {
-	/**
-	* No action.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE,
-	/**
-	* Play the media input.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY,
-	/**
-	* Pause the media input.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE,
-	/**
-	* Stop the media input.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP,
-	/**
-	* Restart the media input.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART,
-	/**
-	* Go to the next playlist item.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NEXT
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NEXT,
-	/**
-	* Go to the previous playlist item.
-	*
-	* @enumIdentifier OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PREVIOUS
-	* @enumType ObsMediaInputAction
-	* @rpcVersion -1
-	* @initialVersion 5.0.0
-	* @api enums
-	*/
-	OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PREVIOUS,
-};
-NLOHMANN_JSON_SERIALIZE_ENUM(ObsMediaInputAction,
-			     {
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NEXT, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NEXT"},
-				     {OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PREVIOUS, "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PREVIOUS"},
-			     })
 
 namespace Utils {
 	namespace Obs {
@@ -250,24 +66,25 @@ namespace Utils {
 			std::vector<std::string> GetProfileList();
 			std::vector<obs_hotkey_t *> GetHotkeyList();
 			std::vector<std::string> GetHotkeyNameList();
-			std::vector<json> GetSceneList();
-			std::vector<json> GetCanvasSceneList(obs_canvas_t *canvas);
+			std::vector<ObsWebSocket::Protocol::SceneEntry> GetSceneList();
+			std::vector<ObsWebSocket::Protocol::SceneEntry> GetCanvasSceneList(obs_canvas_t *canvas);
 			std::vector<std::string> GetCanvasGroupList(obs_canvas_t *canvas);
-			std::vector<json> GetSceneItemList(obs_scene_t *scene, bool basic = false);
-			std::vector<json> GetInputList(std::string inputKind = "");
+			std::vector<ObsWebSocket::Protocol::SceneItemEntry> GetSceneItemList(obs_scene_t *scene);
+			std::vector<ObsWebSocket::Protocol::SceneItemBasic> GetSceneItemBasicList(obs_scene_t *scene);
+			std::vector<ObsWebSocket::Protocol::InputEntry> GetInputList(std::string inputKind = "");
 			std::vector<std::string> GetInputKindList(bool unversioned = false, bool includeDisabled = false);
-			std::vector<json> GetListPropertyItems(obs_property_t *property);
+			std::vector<ObsWebSocket::Protocol::ListPropertyItem> GetListPropertyItems(obs_property_t *property);
 			std::vector<std::string> GetTransitionKindList();
-			std::vector<json> GetSceneTransitionList();
-			std::vector<json> GetSourceFilterList(obs_source_t *source);
+			std::vector<ObsWebSocket::Protocol::SceneTransitionEntry> GetSceneTransitionList();
+			std::vector<ObsWebSocket::Protocol::SourceFilterEntry> GetSourceFilterList(obs_source_t *source);
 			std::vector<std::string> GetFilterKindList();
-			std::vector<json> GetOutputList();
+			std::vector<ObsWebSocket::Protocol::OutputEntry> GetOutputList();
 		}
 
 		namespace ObjectHelper {
-			json GetStats();
-			json GetSceneItemTransform(obs_sceneitem_t *item);
-			json GetCanvasVideoSettings(obs_canvas_t *canvas);
+			ObsWebSocket::Protocol::ObsStats GetStats();
+			ObsWebSocket::Protocol::SceneItemTransform GetSceneItemTransform(obs_sceneitem_t *item);
+			ObsWebSocket::Protocol::CanvasVideoSettings GetCanvasVideoSettings(obs_canvas_t *canvas);
 		}
 
 		namespace SearchHelper {

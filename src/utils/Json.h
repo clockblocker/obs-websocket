@@ -20,89 +20,267 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <string>
+#include <string_view>
+
 #include <obs.hpp>
-#include <nlohmann/json.hpp>
+#include <rfl/Generic.hpp>
 
-using json = nlohmann::json;
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_source_type, {
-						      {OBS_SOURCE_TYPE_INPUT, "OBS_SOURCE_TYPE_INPUT"},
-						      {OBS_SOURCE_TYPE_FILTER, "OBS_SOURCE_TYPE_FILTER"},
-						      {OBS_SOURCE_TYPE_TRANSITION, "OBS_SOURCE_TYPE_TRANSITION"},
-						      {OBS_SOURCE_TYPE_SCENE, "OBS_SOURCE_TYPE_SCENE"},
-					      })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_monitoring_type,
-			     {
-				     {OBS_MONITORING_TYPE_NONE, "OBS_MONITORING_TYPE_NONE"},
-				     {OBS_MONITORING_TYPE_MONITOR_ONLY, "OBS_MONITORING_TYPE_MONITOR_ONLY"},
-				     {OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT, "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT"},
-			     })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_media_state, {
-						      {OBS_MEDIA_STATE_NONE, "OBS_MEDIA_STATE_NONE"},
-						      {OBS_MEDIA_STATE_PLAYING, "OBS_MEDIA_STATE_PLAYING"},
-						      {OBS_MEDIA_STATE_OPENING, "OBS_MEDIA_STATE_OPENING"},
-						      {OBS_MEDIA_STATE_BUFFERING, "OBS_MEDIA_STATE_BUFFERING"},
-						      {OBS_MEDIA_STATE_PAUSED, "OBS_MEDIA_STATE_PAUSED"},
-						      {OBS_MEDIA_STATE_STOPPED, "OBS_MEDIA_STATE_STOPPED"},
-						      {OBS_MEDIA_STATE_ENDED, "OBS_MEDIA_STATE_ENDED"},
-						      {OBS_MEDIA_STATE_ERROR, "OBS_MEDIA_STATE_ERROR"},
-					      })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_bounds_type, {
-						      {OBS_BOUNDS_NONE, "OBS_BOUNDS_NONE"},
-						      {OBS_BOUNDS_STRETCH, "OBS_BOUNDS_STRETCH"},
-						      {OBS_BOUNDS_SCALE_INNER, "OBS_BOUNDS_SCALE_INNER"},
-						      {OBS_BOUNDS_SCALE_OUTER, "OBS_BOUNDS_SCALE_OUTER"},
-						      {OBS_BOUNDS_SCALE_TO_WIDTH, "OBS_BOUNDS_SCALE_TO_WIDTH"},
-						      {OBS_BOUNDS_SCALE_TO_HEIGHT, "OBS_BOUNDS_SCALE_TO_HEIGHT"},
-						      {OBS_BOUNDS_MAX_ONLY, "OBS_BOUNDS_MAX_ONLY"},
-					      })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_blending_type, {
-							{OBS_BLEND_NORMAL, "OBS_BLEND_NORMAL"},
-							{OBS_BLEND_ADDITIVE, "OBS_BLEND_ADDITIVE"},
-							{OBS_BLEND_SUBTRACT, "OBS_BLEND_SUBTRACT"},
-							{OBS_BLEND_SCREEN, "OBS_BLEND_SCREEN"},
-							{OBS_BLEND_MULTIPLY, "OBS_BLEND_MULTIPLY"},
-							{OBS_BLEND_LIGHTEN, "OBS_BLEND_LIGHTEN"},
-							{OBS_BLEND_DARKEN, "OBS_BLEND_DARKEN"},
-						})
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_blending_method, {
-							  {OBS_BLEND_METHOD_DEFAULT, "OBS_BLEND_METHOD_DEFAULT"},
-							  {OBS_BLEND_METHOD_SRGB_OFF, "OBS_BLEND_METHOD_SRGB_OFF"},
-						  })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_deinterlace_mode, {
-							   {OBS_DEINTERLACE_MODE_DISABLE, "OBS_DEINTERLACE_MODE_DISABLE"},
-							   {OBS_DEINTERLACE_MODE_DISCARD, "OBS_DEINTERLACE_MODE_DISCARD"},
-							   {OBS_DEINTERLACE_MODE_RETRO, "OBS_DEINTERLACE_MODE_RETRO"},
-							   {OBS_DEINTERLACE_MODE_BLEND, "OBS_DEINTERLACE_MODE_BLEND"},
-							   {OBS_DEINTERLACE_MODE_BLEND_2X, "OBS_DEINTERLACE_MODE_BLEND_2X"},
-							   {OBS_DEINTERLACE_MODE_LINEAR, "OBS_DEINTERLACE_MODE_LINEAR"},
-							   {OBS_DEINTERLACE_MODE_LINEAR_2X, "OBS_DEINTERLACE_MODE_LINEAR_2X"},
-							   {OBS_DEINTERLACE_MODE_YADIF, "OBS_DEINTERLACE_MODE_YADIF"},
-							   {OBS_DEINTERLACE_MODE_YADIF_2X, "OBS_DEINTERLACE_MODE_YADIF_2X"},
-						   })
-
-NLOHMANN_JSON_SERIALIZE_ENUM(obs_deinterlace_field_order,
-			     {
-				     {OBS_DEINTERLACE_FIELD_ORDER_TOP, "OBS_DEINTERLACE_FIELD_ORDER_TOP"},
-				     {OBS_DEINTERLACE_FIELD_ORDER_BOTTOM, "OBS_DEINTERLACE_FIELD_ORDER_BOTTOM"},
-			     })
+#include "../protocol/CommonTypes.h"
+#include "../protocol/Enums.h"
 
 namespace Utils {
 	namespace Json {
-		bool JsonArrayIsValidObsArray(const json &j);
-		obs_data_t *JsonToObsData(json j);
-		json ObsDataToJson(obs_data_t *d, bool includeDefault = false);
-		bool GetJsonFileContent(std::string fileName, json &content);
-		bool SetJsonFileContent(std::string fileName, const json &content, bool makeDirs = true);
-		static inline bool Contains(const json &j, std::string key)
+		// Conversion helpers between libobs C enums and OBS-independent protocol enums
+		inline ObsWebSocket::Protocol::ObsSourceType ToProtocolSourceType(enum obs_source_type t) noexcept
 		{
-			return j.contains(key) && !j[key].is_null();
+			switch (t) {
+			case OBS_SOURCE_TYPE_INPUT:
+				return ObsWebSocket::Protocol::ObsSourceType::OBS_SOURCE_TYPE_INPUT;
+			case OBS_SOURCE_TYPE_FILTER:
+				return ObsWebSocket::Protocol::ObsSourceType::OBS_SOURCE_TYPE_FILTER;
+			case OBS_SOURCE_TYPE_TRANSITION:
+				return ObsWebSocket::Protocol::ObsSourceType::OBS_SOURCE_TYPE_TRANSITION;
+			case OBS_SOURCE_TYPE_SCENE:
+				return ObsWebSocket::Protocol::ObsSourceType::OBS_SOURCE_TYPE_SCENE;
+			default:
+				return ObsWebSocket::Protocol::ObsSourceType::OBS_SOURCE_TYPE_INPUT;
+			}
 		}
+
+		inline ObsWebSocket::Protocol::ObsMonitoringType ToProtocolMonitoringType(enum obs_monitoring_type t) noexcept
+		{
+			switch (t) {
+			case OBS_MONITORING_TYPE_MONITOR_ONLY:
+				return ObsWebSocket::Protocol::ObsMonitoringType::OBS_MONITORING_TYPE_MONITOR_ONLY;
+			case OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT:
+				return ObsWebSocket::Protocol::ObsMonitoringType::OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT;
+			default:
+				return ObsWebSocket::Protocol::ObsMonitoringType::OBS_MONITORING_TYPE_NONE;
+			}
+		}
+
+		inline enum obs_monitoring_type FromProtocolMonitoringType(ObsWebSocket::Protocol::ObsMonitoringType t) noexcept
+		{
+			switch (t) {
+			case ObsWebSocket::Protocol::ObsMonitoringType::OBS_MONITORING_TYPE_MONITOR_ONLY:
+				return OBS_MONITORING_TYPE_MONITOR_ONLY;
+			case ObsWebSocket::Protocol::ObsMonitoringType::OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT:
+				return OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT;
+			default:
+				return OBS_MONITORING_TYPE_NONE;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsMediaState ToProtocolMediaState(enum obs_media_state s) noexcept
+		{
+			switch (s) {
+			case OBS_MEDIA_STATE_PLAYING:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_PLAYING;
+			case OBS_MEDIA_STATE_OPENING:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_OPENING;
+			case OBS_MEDIA_STATE_BUFFERING:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_BUFFERING;
+			case OBS_MEDIA_STATE_PAUSED:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_PAUSED;
+			case OBS_MEDIA_STATE_STOPPED:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_STOPPED;
+			case OBS_MEDIA_STATE_ENDED:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_ENDED;
+			case OBS_MEDIA_STATE_ERROR:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_ERROR;
+			default:
+				return ObsWebSocket::Protocol::ObsMediaState::OBS_MEDIA_STATE_NONE;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsBoundsType ToProtocolBoundsType(enum obs_bounds_type t) noexcept
+		{
+			switch (t) {
+			case OBS_BOUNDS_STRETCH:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_STRETCH;
+			case OBS_BOUNDS_SCALE_INNER:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_INNER;
+			case OBS_BOUNDS_SCALE_OUTER:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_OUTER;
+			case OBS_BOUNDS_SCALE_TO_WIDTH:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_TO_WIDTH;
+			case OBS_BOUNDS_SCALE_TO_HEIGHT:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_TO_HEIGHT;
+			case OBS_BOUNDS_MAX_ONLY:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_MAX_ONLY;
+			default:
+				return ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_NONE;
+			}
+		}
+
+		inline enum obs_bounds_type FromProtocolBoundsType(ObsWebSocket::Protocol::ObsBoundsType t) noexcept
+		{
+			switch (t) {
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_STRETCH:
+				return OBS_BOUNDS_STRETCH;
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_INNER:
+				return OBS_BOUNDS_SCALE_INNER;
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_OUTER:
+				return OBS_BOUNDS_SCALE_OUTER;
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_TO_WIDTH:
+				return OBS_BOUNDS_SCALE_TO_WIDTH;
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_SCALE_TO_HEIGHT:
+				return OBS_BOUNDS_SCALE_TO_HEIGHT;
+			case ObsWebSocket::Protocol::ObsBoundsType::OBS_BOUNDS_MAX_ONLY:
+				return OBS_BOUNDS_MAX_ONLY;
+			default:
+				return OBS_BOUNDS_NONE;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsBlendingType ToProtocolBlendingType(enum obs_blending_type t) noexcept
+		{
+			switch (t) {
+			case OBS_BLEND_ADDITIVE:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_ADDITIVE;
+			case OBS_BLEND_SUBTRACT:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_SUBTRACT;
+			case OBS_BLEND_SCREEN:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_SCREEN;
+			case OBS_BLEND_MULTIPLY:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_MULTIPLY;
+			case OBS_BLEND_LIGHTEN:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_LIGHTEN;
+			case OBS_BLEND_DARKEN:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_DARKEN;
+			default:
+				return ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_NORMAL;
+			}
+		}
+
+		inline enum obs_blending_type FromProtocolBlendingType(ObsWebSocket::Protocol::ObsBlendingType t) noexcept
+		{
+			switch (t) {
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_ADDITIVE:
+				return OBS_BLEND_ADDITIVE;
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_SUBTRACT:
+				return OBS_BLEND_SUBTRACT;
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_SCREEN:
+				return OBS_BLEND_SCREEN;
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_MULTIPLY:
+				return OBS_BLEND_MULTIPLY;
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_LIGHTEN:
+				return OBS_BLEND_LIGHTEN;
+			case ObsWebSocket::Protocol::ObsBlendingType::OBS_BLEND_DARKEN:
+				return OBS_BLEND_DARKEN;
+			default:
+				return OBS_BLEND_NORMAL;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsBlendingMethod ToProtocolBlendingMethod(enum obs_blending_method m) noexcept
+		{
+			switch (m) {
+			case OBS_BLEND_METHOD_SRGB_OFF:
+				return ObsWebSocket::Protocol::ObsBlendingMethod::OBS_BLEND_METHOD_SRGB_OFF;
+			default:
+				return ObsWebSocket::Protocol::ObsBlendingMethod::OBS_BLEND_METHOD_DEFAULT;
+			}
+		}
+
+		inline enum obs_blending_method FromProtocolBlendingMethod(ObsWebSocket::Protocol::ObsBlendingMethod m) noexcept
+		{
+			switch (m) {
+			case ObsWebSocket::Protocol::ObsBlendingMethod::OBS_BLEND_METHOD_SRGB_OFF:
+				return OBS_BLEND_METHOD_SRGB_OFF;
+			default:
+				return OBS_BLEND_METHOD_DEFAULT;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsDeinterlaceMode ToProtocolDeinterlaceMode(enum obs_deinterlace_mode m) noexcept
+		{
+			switch (m) {
+			case OBS_DEINTERLACE_MODE_DISCARD:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_DISCARD;
+			case OBS_DEINTERLACE_MODE_RETRO:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_RETRO;
+			case OBS_DEINTERLACE_MODE_BLEND:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_BLEND;
+			case OBS_DEINTERLACE_MODE_BLEND_2X:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_BLEND_2X;
+			case OBS_DEINTERLACE_MODE_LINEAR:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_LINEAR;
+			case OBS_DEINTERLACE_MODE_LINEAR_2X:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_LINEAR_2X;
+			case OBS_DEINTERLACE_MODE_YADIF:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_YADIF;
+			case OBS_DEINTERLACE_MODE_YADIF_2X:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_YADIF_2X;
+			default:
+				return ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_DISABLE;
+			}
+		}
+
+		inline enum obs_deinterlace_mode FromProtocolDeinterlaceMode(ObsWebSocket::Protocol::ObsDeinterlaceMode m) noexcept
+		{
+			switch (m) {
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_DISCARD:
+				return OBS_DEINTERLACE_MODE_DISCARD;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_RETRO:
+				return OBS_DEINTERLACE_MODE_RETRO;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_BLEND:
+				return OBS_DEINTERLACE_MODE_BLEND;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_BLEND_2X:
+				return OBS_DEINTERLACE_MODE_BLEND_2X;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_LINEAR:
+				return OBS_DEINTERLACE_MODE_LINEAR;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_LINEAR_2X:
+				return OBS_DEINTERLACE_MODE_LINEAR_2X;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_YADIF:
+				return OBS_DEINTERLACE_MODE_YADIF;
+			case ObsWebSocket::Protocol::ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_YADIF_2X:
+				return OBS_DEINTERLACE_MODE_YADIF_2X;
+			default:
+				return OBS_DEINTERLACE_MODE_DISABLE;
+			}
+		}
+
+		inline ObsWebSocket::Protocol::ObsDeinterlaceFieldOrder
+		ToProtocolDeinterlaceFieldOrder(enum obs_deinterlace_field_order o) noexcept
+		{
+			switch (o) {
+			case OBS_DEINTERLACE_FIELD_ORDER_BOTTOM:
+				return ObsWebSocket::Protocol::ObsDeinterlaceFieldOrder::OBS_DEINTERLACE_FIELD_ORDER_BOTTOM;
+			default:
+				return ObsWebSocket::Protocol::ObsDeinterlaceFieldOrder::OBS_DEINTERLACE_FIELD_ORDER_TOP;
+			}
+		}
+
+		inline enum obs_deinterlace_field_order
+		FromProtocolDeinterlaceFieldOrder(ObsWebSocket::Protocol::ObsDeinterlaceFieldOrder o) noexcept
+		{
+			switch (o) {
+			case ObsWebSocket::Protocol::ObsDeinterlaceFieldOrder::OBS_DEINTERLACE_FIELD_ORDER_BOTTOM:
+				return OBS_DEINTERLACE_FIELD_ORDER_BOTTOM;
+			default:
+				return OBS_DEINTERLACE_FIELD_ORDER_TOP;
+			}
+		}
+
+		// Dynamic obs_data_t <-> reflect-cpp JSON adapters (for arbitrary plugin settings & vendor data)
+		bool JsonArrayIsValidObsArray(const rfl::Generic::Array &arr);
+		obs_data_t *GenericObjectToObsData(const rfl::Generic::Object &obj);
+		obs_data_t *RawJsonToObsData(std::string_view rawJson);
+		inline obs_data_t *RawJsonToObsData(const ObsWebSocket::Protocol::RawJsonObject &obj)
+		{
+			return RawJsonToObsData(obj.value().str());
+		}
+		inline obs_data_t *RawJsonToObsData(const ObsWebSocket::Protocol::NonEmptyRawJsonObject &obj)
+		{
+			return RawJsonToObsData(obj.value().str());
+		}
+
+		rfl::Generic::Object ObsDataToGenericObject(obs_data_t *d, bool includeDefault = false);
+		ObsWebSocket::Protocol::RawJsonObject ObsDataToRawJson(obs_data_t *d, bool includeDefault = false);
+
+		// Config / persistent data JSON file I/O
+		bool GetJsonFileContent(const std::string &fileName, rfl::Generic::Object &content);
+		bool SetJsonFileContent(const std::string &fileName, const rfl::Generic::Object &content, bool makeDirs = true);
 	}
 }

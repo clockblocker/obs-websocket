@@ -19,7 +19,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <atomic>
+#include <functional>
+#include <map>
 #include <mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
 #include <QObject>
 #include <QThreadPool>
 #include <QString>
@@ -31,7 +39,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "types/WebSocketCloseCode.h"
 #include "types/WebSocketOpCode.h"
 #include "../requesthandler/rpc/Request.h"
-#include "../utils/Json.h"
+#include "../protocol/Envelopes.h"
+#include "../protocol/MsgPack.h"
+#include "../protocol/RequestCodec.h"
 #include "plugin-macros.generated.h"
 
 class WebSocketServer : QObject {
@@ -49,13 +59,19 @@ public:
 		bool isIdentified;
 	};
 
+	struct ProcessResult {
+		WebSocketCloseCode::WebSocketCloseCode closeCode = WebSocketCloseCode::DontClose;
+		std::string closeReason;
+		std::string resultJson;
+	};
+
 	WebSocketServer();
 	~WebSocketServer();
 
 	void Start();
 	void Stop();
 	void InvalidateSession(websocketpp::connection_hdl hdl);
-	void BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const json &eventData = nullptr,
+	void BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const std::string &eventDataJson = {},
 			    uint8_t rpcVersion = 0);
 	inline void SetObsReady(bool ready) { _obsReady = ready; }
 	inline bool IsListening() { return _server.is_listening(); }
@@ -66,17 +82,17 @@ public:
 	typedef std::function<void(bool, uint64_t)> ClientSubscriptionCallback; // bool type, uint64_t eventSubscriptions
 	inline void SetClientSubscriptionCallback(ClientSubscriptionCallback cb) { _clientSubscriptionCallback = cb; }
 
+	// Protocol-layer helpers (zero-DOM reflect-cpp, also exercised directly by E2E harness)
+	static std::string BuildHelloMessage(SessionPtr session, const std::string &authSecret, const std::string &authSalt);
+	static std::string BuildEventMessage(uint64_t requiredIntent, const std::string &eventType,
+					     std::string_view eventDataJson);
+	void HandleWireMessage(SessionPtr session, ProcessResult &ret, std::string_view jsonPayload);
+
 signals:
 	void ClientConnected(WebSocketSessionState state);
 	void ClientDisconnected(WebSocketSessionState state, uint16_t closeCode);
 
 private:
-	struct ProcessResult {
-		WebSocketCloseCode::WebSocketCloseCode closeCode = WebSocketCloseCode::DontClose;
-		std::string closeReason;
-		json result;
-	};
-
 	void ServerRunner();
 
 	bool onValidate(websocketpp::connection_hdl hdl);
@@ -84,8 +100,8 @@ private:
 	void onClose(websocketpp::connection_hdl hdl);
 	void onMessage(websocketpp::connection_hdl hdl, websocketpp::server<websocketpp::config::asio>::message_ptr message);
 
-	static void SetSessionParameters(SessionPtr session, WebSocketServer::ProcessResult &ret, const json &payloadData);
-	void ProcessMessage(SessionPtr session, ProcessResult &ret, WebSocketOpCode::WebSocketOpCode opCode, json &payloadData);
+	void ProcessMessage(SessionPtr session, ProcessResult &ret, WebSocketOpCode::WebSocketOpCode opCode,
+			    std::string_view payloadDataRaw);
 
 	QThreadPool _threadPool;
 

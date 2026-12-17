@@ -14,10 +14,7 @@ endif()
 # Find Qt
 find_package(Qt6 REQUIRED Core Widgets Svg Network)
 
-# Find nlohmann JSON
-find_package(nlohmann_json 3.11 REQUIRED)
-
-# Fetch reflect-cpp (JSON + nlohmann bridge, bundled yyjson/ctre/enchantum)
+# Fetch reflect-cpp (native zero-DOM JSON, Metadata, SchemaName, RPC contracts)
 include(cmake/reflect-cpp.cmake)
 
 # Find qrcodegencpp
@@ -80,6 +77,48 @@ target_sources(
 target_sources(
   obs-websocket
   PRIVATE # cmake-format: sortable
+          src/protocol/Catalog.h
+          src/protocol/CatalogExporter.h
+          src/protocol/CommonTypes.h
+          src/protocol/ContractMeta.h
+          src/protocol/Envelopes.h
+          src/protocol/Enums.h
+          src/protocol/Events.h
+          src/protocol/MsgPack.cpp
+          src/protocol/MsgPack.h
+          src/protocol/ObsProtocolEnums.h
+          src/protocol/RequestCodec.h
+          src/protocol/Requests.h
+          src/protocol/RflIntrospectShim.h
+          src/protocol/events/Canvases.h
+          src/protocol/events/Config.h
+          src/protocol/events/Filters.h
+          src/protocol/events/General.h
+          src/protocol/events/Inputs.h
+          src/protocol/events/MediaInputs.h
+          src/protocol/events/Outputs.h
+          src/protocol/events/SceneItems.h
+          src/protocol/events/Scenes.h
+          src/protocol/events/Transitions.h
+          src/protocol/events/Ui.h
+          src/protocol/requests/Canvases.h
+          src/protocol/requests/Config.h
+          src/protocol/requests/Filters.h
+          src/protocol/requests/General.h
+          src/protocol/requests/Inputs.h
+          src/protocol/requests/MediaInputs.h
+          src/protocol/requests/Outputs.h
+          src/protocol/requests/Record.h
+          src/protocol/requests/SceneItems.h
+          src/protocol/requests/Scenes.h
+          src/protocol/requests/Sources.h
+          src/protocol/requests/Stream.h
+          src/protocol/requests/Transitions.h
+          src/protocol/requests/Ui.h)
+
+target_sources(
+  obs-websocket
+  PRIVATE # cmake-format: sortable
           src/requesthandler/RequestBatchHandler.cpp
           src/requesthandler/RequestBatchHandler.h
           src/requesthandler/RequestHandler.cpp
@@ -104,6 +143,7 @@ target_sources(
           src/requesthandler/rpc/RequestBatchRequest.h
           src/requesthandler/rpc/RequestResult.cpp
           src/requesthandler/rpc/RequestResult.h
+          src/requesthandler/rpc/TypedRequest.h
           src/requesthandler/types/RequestBatchExecutionType.h
           src/requesthandler/types/RequestStatus.h)
 
@@ -167,7 +207,6 @@ target_link_libraries(
           Qt::Widgets
           Qt::Svg
           Qt::Network
-          nlohmann_json::nlohmann_json
           reflectcpp::reflectcpp
           Websocketpp::Websocketpp
           Asio::Asio

@@ -23,31 +23,27 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../obs-websocket.h"
 #include "plugin-macros.generated.h"
 
-json Utils::Obs::ObjectHelper::GetStats()
+ObsWebSocket::Protocol::ObsStats Utils::Obs::ObjectHelper::GetStats()
 {
-	json ret;
-
 	std::string outputPath = Utils::Obs::StringHelper::GetCurrentRecordOutputPath();
 
 	video_t *video = obs_get_video();
 
-	ret["cpuUsage"] = os_cpu_usage_info_query(GetCpuUsageInfo());
-	ret["memoryUsage"] = (double)os_get_proc_resident_size() / (1024.0 * 1024.0);
-	ret["availableDiskSpace"] = (double)os_get_free_disk_space(outputPath.c_str()) / (1024.0 * 1024.0);
-	ret["activeFps"] = obs_get_active_fps();
-	ret["averageFrameRenderTime"] = (double)obs_get_average_frame_time_ns() / 1000000.0;
-	ret["renderSkippedFrames"] = obs_get_lagged_frames();
-	ret["renderTotalFrames"] = obs_get_total_frames();
-	ret["outputSkippedFrames"] = video_output_get_skipped_frames(video);
-	ret["outputTotalFrames"] = video_output_get_total_frames(video);
-
-	return ret;
+	return ObsWebSocket::Protocol::ObsStats{
+		.cpuUsage = os_cpu_usage_info_query(GetCpuUsageInfo()),
+		.memoryUsage = (double)os_get_proc_resident_size() / (1024.0 * 1024.0),
+		.availableDiskSpace = (double)os_get_free_disk_space(outputPath.c_str()) / (1024.0 * 1024.0),
+		.activeFps = obs_get_active_fps(),
+		.averageFrameRenderTime = (double)obs_get_average_frame_time_ns() / 1000000.0,
+		.renderSkippedFrames = obs_get_lagged_frames(),
+		.renderTotalFrames = obs_get_total_frames(),
+		.outputSkippedFrames = video_output_get_skipped_frames(video),
+		.outputTotalFrames = video_output_get_total_frames(video),
+	};
 }
 
-json Utils::Obs::ObjectHelper::GetSceneItemTransform(obs_sceneitem_t *item)
+ObsWebSocket::Protocol::SceneItemTransform Utils::Obs::ObjectHelper::GetSceneItemTransform(obs_sceneitem_t *item)
 {
-	json ret;
-
 	obs_transform_info osi;
 	obs_sceneitem_crop crop;
 	obs_sceneitem_get_info2(item, &osi);
@@ -57,57 +53,49 @@ json Utils::Obs::ObjectHelper::GetSceneItemTransform(obs_sceneitem_t *item)
 	float sourceWidth = (float)obs_source_get_width(source);
 	float sourceHeight = (float)obs_source_get_height(source);
 
-	ret["sourceWidth"] = sourceWidth;
-	ret["sourceHeight"] = sourceHeight;
-
-	ret["positionX"] = osi.pos.x;
-	ret["positionY"] = osi.pos.y;
-
-	ret["rotation"] = osi.rot;
-
-	ret["scaleX"] = osi.scale.x;
-	ret["scaleY"] = osi.scale.y;
-
-	ret["width"] = osi.scale.x * sourceWidth;
-	ret["height"] = osi.scale.y * sourceHeight;
-
-	ret["alignment"] = osi.alignment;
-
-	ret["boundsType"] = osi.bounds_type;
-	ret["boundsAlignment"] = osi.bounds_alignment;
-	ret["boundsWidth"] = osi.bounds.x;
-	ret["boundsHeight"] = osi.bounds.y;
-
-	ret["cropLeft"] = (int)crop.left;
-	ret["cropRight"] = (int)crop.right;
-	ret["cropTop"] = (int)crop.top;
-	ret["cropBottom"] = (int)crop.bottom;
-
-	ret["cropToBounds"] = osi.crop_to_bounds;
-
-	return ret;
+	return ObsWebSocket::Protocol::SceneItemTransform{
+		.sourceWidth = sourceWidth,
+		.sourceHeight = sourceHeight,
+		.positionX = osi.pos.x,
+		.positionY = osi.pos.y,
+		.rotation = osi.rot,
+		.scaleX = osi.scale.x,
+		.scaleY = osi.scale.y,
+		.width = osi.scale.x * sourceWidth,
+		.height = osi.scale.y * sourceHeight,
+		.alignment = osi.alignment,
+		.boundsType = Utils::Json::ToProtocolBoundsType(osi.bounds_type),
+		.boundsAlignment = osi.bounds_alignment,
+		.boundsWidth = osi.bounds.x,
+		.boundsHeight = osi.bounds.y,
+		.cropLeft = (int)crop.left,
+		.cropRight = (int)crop.right,
+		.cropTop = (int)crop.top,
+		.cropBottom = (int)crop.bottom,
+		.cropToBounds = osi.crop_to_bounds,
+	};
 }
 
-json Utils::Obs::ObjectHelper::GetCanvasVideoSettings(obs_canvas_t *canvas)
+ObsWebSocket::Protocol::CanvasVideoSettings Utils::Obs::ObjectHelper::GetCanvasVideoSettings(obs_canvas_t *canvas)
 {
-	json ret;
-
 	struct obs_video_info ovi;
 	if (canvas && obs_canvas_get_video_info(canvas, &ovi)) {
-		ret["fpsNumerator"] = ovi.fps_num;
-		ret["fpsDenominator"] = ovi.fps_den;
-		ret["baseWidth"] = ovi.base_width;
-		ret["baseHeight"] = ovi.base_height;
-		ret["outputWidth"] = ovi.output_width;
-		ret["outputHeight"] = ovi.output_height;
-	} else {
-		ret["fpsNumerator"] = nullptr;
-		ret["fpsDenominator"] = nullptr;
-		ret["baseWidth"] = nullptr;
-		ret["baseHeight"] = nullptr;
-		ret["outputWidth"] = nullptr;
-		ret["outputHeight"] = nullptr;
+		return ObsWebSocket::Protocol::CanvasVideoSettings{
+			.fpsNumerator = ovi.fps_num,
+			.fpsDenominator = ovi.fps_den,
+			.baseWidth = ovi.base_width,
+			.baseHeight = ovi.base_height,
+			.outputWidth = ovi.output_width,
+			.outputHeight = ovi.output_height,
+		};
 	}
 
-	return ret;
+	return ObsWebSocket::Protocol::CanvasVideoSettings{
+		.fpsNumerator = std::nullopt,
+		.fpsDenominator = std::nullopt,
+		.baseWidth = std::nullopt,
+		.baseHeight = std::nullopt,
+		.outputWidth = std::nullopt,
+		.outputHeight = std::nullopt,
+	};
 }

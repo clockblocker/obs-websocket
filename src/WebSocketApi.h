@@ -46,7 +46,7 @@ public:
 
 	WebSocketApi();
 	~WebSocketApi();
-	void BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const json &eventData = nullptr,
+	void BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const std::string &eventDataJson = {},
 			    uint8_t rpcVersion = 0);
 	void SetObsReady(bool ready) { _obsReady = ready; }
 	enum RequestReturnCode PerformVendorRequest(std::string vendorName, std::string requestName, obs_data_t *requestData,

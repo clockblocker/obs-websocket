@@ -18,11 +18,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestBatchRequest.h"
 
-RequestBatchRequest::RequestBatchRequest(const std::string &requestType, const json &requestData,
+RequestBatchRequest::RequestBatchRequest(std::string requestType, std::string requestDataRaw,
 					 RequestBatchExecutionType::RequestBatchExecutionType executionType,
-					 const json &inputVariables, const json &outputVariables)
-	: Request(requestType, requestData, executionType),
-	  InputVariables(inputVariables),
-	  OutputVariables(outputVariables)
+					 std::string inputVariablesRaw, std::string outputVariablesRaw)
+	: Request(std::move(requestType), std::move(requestDataRaw), executionType),
+	  InputVariablesRaw(std::move(inputVariablesRaw)),
+	  OutputVariablesRaw(std::move(outputVariablesRaw))
 {
 }

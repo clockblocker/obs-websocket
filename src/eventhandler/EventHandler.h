@@ -25,6 +25,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "types/EventSubscription.h"
 #include "../obs-websocket.h"
+#include "../protocol/ContractMeta.h"
 #include "../utils/Obs.h"
 #include "../utils/Obs_VolumeMeter.h"
 #include "plugin-macros.generated.h"
@@ -37,8 +38,8 @@ public:
 	void ProcessSubscriptionChange(bool type, uint64_t eventSubscriptions);
 
 	// Callback when an event fires
-	typedef std::function<void(uint64_t, std::string, json, uint8_t)>
-		EventCallback; // uint64_t requiredIntent, std::string eventType, json eventData, uint8_t rpcVersion
+	typedef std::function<void(uint64_t, std::string, std::string, uint8_t)>
+		EventCallback; // uint64_t requiredIntent, std::string eventType, std::string eventDataJson, uint8_t rpcVersion
 	inline void SetEventCallback(EventCallback cb) { _eventCallback = cb; }
 
 	// Callback when OBS becomes ready or non-ready
@@ -63,7 +64,27 @@ private:
 	void ConnectSourceSignals(obs_source_t *source);
 	void DisconnectSourceSignals(obs_source_t *source);
 
-	void BroadcastEvent(uint64_t requiredIntent, std::string eventType, json eventData = nullptr, uint8_t rpcVersion = 0);
+	void BroadcastEvent(uint64_t requiredIntent, std::string eventType, std::string eventDataJson = {},
+			    uint8_t rpcVersion = 0);
+
+	template <class EventProc>
+	void BroadcastTypedEvent(const typename EventProc::Data &data, uint8_t rpcVersion = 0)
+	{
+		constexpr auto &meta = ObsWebSocket::Protocol::EventContract<EventProc>::meta;
+		if constexpr (std::is_same_v<typename EventProc::Data, ObsWebSocket::Protocol::EmptyPayload>) {
+			BroadcastEvent(meta.subscription, std::string(meta.eventType), {}, rpcVersion);
+		} else {
+			BroadcastEvent(meta.subscription, std::string(meta.eventType), rfl::json::write(data), rpcVersion);
+		}
+	}
+
+	template <class EventProc>
+		requires std::is_same_v<typename EventProc::Data, ObsWebSocket::Protocol::EmptyPayload>
+	void BroadcastTypedEvent(uint8_t rpcVersion = 0)
+	{
+		constexpr auto &meta = ObsWebSocket::Protocol::EventContract<EventProc>::meta;
+		BroadcastEvent(meta.subscription, std::string(meta.eventType), {}, rpcVersion);
+	}
 
 	// Signal handler: frontend
 	static void OnFrontendEvent(enum obs_frontend_event event, void *private_data);
@@ -138,7 +159,7 @@ private:
 						  calldata_t *data); // Direct callback
 	static void HandleInputAudioMonitorTypeChanged(void *param,
 						       calldata_t *data); // Direct callback
-	void HandleInputVolumeMeters(std::vector<json> &inputs);          // AudioMeter::Handler callback
+	void HandleInputVolumeMeters(std::vector<ObsWebSocket::Protocol::InputVolumeMeter> &inputs); // AudioMeter::Handler callback
 
 	// Transitions
 	void HandleCurrentSceneTransitionChanged();

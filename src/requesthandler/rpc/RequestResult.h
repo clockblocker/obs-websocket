@@ -19,16 +19,25 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstddef>
+#include <string>
+
 #include "../types/RequestStatus.h"
-#include "../../utils/Json.h"
+#include "../../protocol/RequestCodec.h"
 
 struct RequestResult {
-	RequestResult(RequestStatus::RequestStatus statusCode = RequestStatus::Success, json responseData = nullptr,
+	RequestResult(RequestStatus::RequestStatus statusCode = RequestStatus::Success, std::string responseDataRaw = {},
 		      std::string comment = "");
-	static RequestResult Success(json responseData = nullptr);
+	static RequestResult Success(std::string responseDataRaw = {});
 	static RequestResult Error(RequestStatus::RequestStatus statusCode, std::string comment = "");
+
+	bool HasResponseData() const noexcept
+	{
+		return ObsWebSocket::Protocol::IsRawJsonObject(ResponseDataRaw);
+	}
+
 	RequestStatus::RequestStatus StatusCode;
-	json ResponseData;
+	std::string ResponseDataRaw;
 	std::string Comment;
 	size_t SleepFrames;
 };
