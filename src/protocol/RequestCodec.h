@@ -299,18 +299,7 @@ inline MappedRequestError MapErrorToRequestStatus(const rfl::Error &err, std::st
 template <class T, class... Ps>
 inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData, std::string_view rawRequestData)
 {
-	if (!hasRequestData) {
-		auto parsed = rfl::json::read<T, rfl::EnumNamesOnly, Ps...>("{}");
-		if (parsed)
-			return std::move(*parsed);
-		return MappedRequestError{
-			.statusCode = RequestStatus::MissingRequestData,
-			.comment = "Your request data is missing or invalid (non-object)",
-			.issues = rfl::rpc::issues_from(parsed.error()),
-		};
-	}
-
-	if (!IsRawJsonObject(rawRequestData)) {
+	if (hasRequestData && !IsRawJsonObject(rawRequestData)) {
 		return MappedRequestError{
 			.statusCode = RequestStatus::MissingRequestData,
 			.comment = "Your request data is missing or invalid (non-object)",
@@ -318,9 +307,18 @@ inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData,
 		};
 	}
 
-	auto parsed = rfl::json::read<T, rfl::EnumNamesOnly, Ps...>(rawRequestData);
-	if (!parsed)
+	const std::string_view payload = hasRequestData ? rawRequestData : std::string_view("{}");
+	auto parsed = rfl::json::read<T, rfl::EnumNamesOnly, Ps...>(payload);
+	if (!parsed) {
+		if (!hasRequestData) {
+			return MappedRequestError{
+				.statusCode = RequestStatus::MissingRequestData,
+				.comment = "Your request data is missing or invalid (non-object)",
+				.issues = rfl::rpc::issues_from(parsed.error()),
+			};
+		}
 		return MapErrorToRequestStatus(parsed.error(), rawRequestData);
+	}
 	return std::move(*parsed);
 }
 

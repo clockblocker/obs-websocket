@@ -48,6 +48,17 @@ endif()
 
 add_test(NAME obs-ws-protocol-test COMMAND obs-ws-protocol-test)
 
+add_executable(obs-ws-protocol-bench bench_protocol.cpp)
+target_link_libraries(obs-ws-protocol-bench PRIVATE obs-websocket-protocol)
+target_compile_options(obs-ws-protocol-bench PRIVATE -Wall -Wextra -Werror)
+if(nlohmann_json_FOUND)
+  target_link_libraries(obs-ws-protocol-bench PRIVATE nlohmann_json::nlohmann_json)
+  target_compile_definitions(obs-ws-protocol-bench PRIVATE OBS_WS_HAVE_NLOHMANN_JSON=1)
+elseif(NLOHMANN_JSON_INCLUDE_DIR)
+  target_include_directories(obs-ws-protocol-bench PRIVATE "${NLOHMANN_JSON_INCLUDE_DIR}")
+  target_compile_definitions(obs-ws-protocol-bench PRIVATE OBS_WS_HAVE_NLOHMANN_JSON=1)
+endif()
+
 option(OBS_WS_BUILD_PLUGIN_SMOKE "Build hermetic mock-OBS real-source smoke harness and loopback server" ON)
 if(OBS_WS_BUILD_PLUGIN_SMOKE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../plugin_smoke/CMakeLists.txt")
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../plugin_smoke" "${CMAKE_CURRENT_BINARY_DIR}/plugin_smoke")
