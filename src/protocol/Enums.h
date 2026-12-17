@@ -283,7 +283,7 @@ struct ProtocolEnumCatalog<RequestBatchExecutionType::RequestBatchExecutionType>
 		 "Note: To introduce artificial delay, use the `Sleep` request and the `sleepMillis` request field.",
 		 "5.0.0", -1, {}},
 		{"SerialFrame",
-		 "A request batch type which processes all requests serially, in sync with the graphics thread. Designed to\n"
+		 "A request batch type which processes all requests serially, in sync with the graphics thread. Designed to "
 		 "provide high accuracy for animations.\n\n"
 		 "Note: To introduce artificial delay, use the `Sleep` request and the `sleepFrames` request field.",
 		 "5.0.0", -1, {}},
