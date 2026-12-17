@@ -18,47 +18,20 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/Ui.h"
 
-/**
- * Studio mode has been enabled or disabled.
- *
- * @dataField studioModeEnabled | Boolean | True == Enabled, False == Disabled
- *
- * @eventType StudioModeStateChanged
- * @eventSubscription Ui
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category ui
- * @api events
- */
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleStudioModeStateChanged(bool enabled)
 {
-	json eventData;
-	eventData["studioModeEnabled"] = enabled;
-	BroadcastEvent(EventSubscription::Ui, "StudioModeStateChanged", eventData);
+	BroadcastTypedEvent<StudioModeStateChangedEvent>({
+		.studioModeEnabled = enabled,
+	});
 }
 
-/**
- * A screenshot has been saved.
- *
- * Note: Triggered for the screenshot feature available in `Settings -> Hotkeys -> Screenshot Output` ONLY.
- * Applications using `Get/SaveSourceScreenshot` should implement a `CustomEvent` if this kind of inter-client
- * communication is desired.
- *
- * @dataField savedScreenshotPath | String | Path of the saved image file
- *
- * @eventType ScreenshotSaved
- * @eventSubscription Ui
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.1.0
- * @api events
- * @category ui
- */
 void EventHandler::HandleScreenshotSaved()
 {
-	json eventData;
-	eventData["savedScreenshotPath"] = Utils::Obs::StringHelper::GetLastScreenshotFileName();
-	BroadcastEvent(EventSubscription::Ui, "ScreenshotSaved", eventData);
+	BroadcastTypedEvent<ScreenshotSavedEvent>({
+		.savedScreenshotPath = Utils::Obs::StringHelper::GetLastScreenshotFileName(),
+	});
 }

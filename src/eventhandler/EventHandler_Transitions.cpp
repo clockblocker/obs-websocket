@@ -18,65 +18,27 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/Transitions.h"
 
-/**
- * The current scene transition has changed.
- *
- * @dataField transitionName | String | Name of the new transition
- * @dataField transitionUuid | String | UUID of the new transition
- *
- * @eventType CurrentSceneTransitionChanged
- * @eventSubscription Transitions
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category transitions
- */
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleCurrentSceneTransitionChanged()
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 
-	json eventData;
-	eventData["transitionName"] = obs_source_get_name(transition);
-	eventData["transitionUuid"] = obs_source_get_uuid(transition);
-	BroadcastEvent(EventSubscription::Transitions, "CurrentSceneTransitionChanged", eventData);
+	BroadcastTypedEvent<CurrentSceneTransitionChangedEvent>({
+		.transitionName = obs_source_get_name(transition),
+		.transitionUuid = obs_source_get_uuid(transition),
+	});
 }
 
-/**
- * The current scene transition duration has changed.
- *
- * @dataField transitionDuration | Number | Transition duration in milliseconds
- *
- * @eventType CurrentSceneTransitionDurationChanged
- * @eventSubscription Transitions
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category transitions
- */
 void EventHandler::HandleCurrentSceneTransitionDurationChanged()
 {
-	json eventData;
-	eventData["transitionDuration"] = obs_frontend_get_transition_duration();
-	BroadcastEvent(EventSubscription::Transitions, "CurrentSceneTransitionDurationChanged", eventData);
+	BroadcastTypedEvent<CurrentSceneTransitionDurationChangedEvent>({
+		.transitionDuration = obs_frontend_get_transition_duration(),
+	});
 }
 
-/**
- * A scene transition has started.
- *
- * @dataField transitionName | String | Scene transition name
- * @dataField transitionUuid | String | Scene transition UUID
- *
- * @eventType SceneTransitionStarted
- * @eventSubscription Transitions
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category transitions
- */
 void EventHandler::HandleSceneTransitionStarted(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -85,28 +47,12 @@ void EventHandler::HandleSceneTransitionStarted(void *param, calldata_t *data)
 	if (!source)
 		return;
 
-	json eventData;
-	eventData["transitionName"] = obs_source_get_name(source);
-	eventData["transitionUuid"] = obs_source_get_uuid(source);
-	eventHandler->BroadcastEvent(EventSubscription::Transitions, "SceneTransitionStarted", eventData);
+	eventHandler->BroadcastTypedEvent<SceneTransitionStartedEvent>({
+		.transitionName = obs_source_get_name(source),
+		.transitionUuid = obs_source_get_uuid(source),
+	});
 }
 
-/**
- * A scene transition has completed fully.
- *
- * Note: Does not appear to trigger when the transition is interrupted by the user.
- *
- * @dataField transitionName | String | Scene transition name
- * @dataField transitionUuid | String | Scene transition UUID
- *
- * @eventType SceneTransitionEnded
- * @eventSubscription Transitions
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category transitions
- */
 void EventHandler::HandleSceneTransitionEnded(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -115,31 +61,12 @@ void EventHandler::HandleSceneTransitionEnded(void *param, calldata_t *data)
 	if (!source)
 		return;
 
-	json eventData;
-	eventData["transitionName"] = obs_source_get_name(source);
-	eventData["transitionUuid"] = obs_source_get_uuid(source);
-	eventHandler->BroadcastEvent(EventSubscription::Transitions, "SceneTransitionEnded", eventData);
+	eventHandler->BroadcastTypedEvent<SceneTransitionEndedEvent>({
+		.transitionName = obs_source_get_name(source),
+		.transitionUuid = obs_source_get_uuid(source),
+	});
 }
 
-/**
- * A scene transition's video has completed fully.
- *
- * Useful for stinger transitions to tell when the video *actually* ends.
- * `SceneTransitionEnded` only signifies the cut point, not the completion of transition playback.
- *
- * Note: Appears to be called by every transition, regardless of relevance.
- *
- * @dataField transitionName | String | Scene transition name
- * @dataField transitionUuid | String | Scene transition UUID
- *
- * @eventType SceneTransitionVideoEnded
- * @eventSubscription Transitions
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category transitions
- */
 void EventHandler::HandleSceneTransitionVideoEnded(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -148,8 +75,8 @@ void EventHandler::HandleSceneTransitionVideoEnded(void *param, calldata_t *data
 	if (!source)
 		return;
 
-	json eventData;
-	eventData["transitionName"] = obs_source_get_name(source);
-	eventData["transitionUuid"] = obs_source_get_uuid(source);
-	eventHandler->BroadcastEvent(EventSubscription::Transitions, "SceneTransitionVideoEnded", eventData);
+	eventHandler->BroadcastTypedEvent<SceneTransitionVideoEndedEvent>({
+		.transitionName = obs_source_get_name(source),
+		.transitionUuid = obs_source_get_uuid(source),
+	});
 }

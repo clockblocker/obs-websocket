@@ -18,6 +18,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/Outputs.h"
+
+using namespace ObsWebSocket::Protocol;
 
 static bool GetOutputStateActive(ObsOutputState state)
 {
@@ -37,138 +40,56 @@ static bool GetOutputStateActive(ObsOutputState state)
 	}
 }
 
-/**
- * The state of the stream output has changed.
- *
- * @dataField outputActive | Boolean | Whether the output is active
- * @dataField outputState  | String  | The specific state of the output
- *
- * @eventType StreamStateChanged
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleStreamStateChanged(ObsOutputState state)
 {
-	json eventData;
-	eventData["outputActive"] = GetOutputStateActive(state);
-	eventData["outputState"] = state;
-	BroadcastEvent(EventSubscription::Outputs, "StreamStateChanged", eventData);
+	BroadcastTypedEvent<StreamStateChangedEvent>({
+		.outputActive = GetOutputStateActive(state),
+		.outputState = state,
+	});
 }
 
-/**
- * The state of the record output has changed.
- *
- * @dataField outputActive | Boolean | Whether the output is active
- * @dataField outputState  | String  | The specific state of the output
- * @dataField outputPath   | String  | File name for the saved recording, if record stopped. `null` otherwise
- *
- * @eventType RecordStateChanged
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleRecordStateChanged(ObsOutputState state)
 {
-	json eventData;
-	eventData["outputActive"] = GetOutputStateActive(state);
-	eventData["outputState"] = state;
+	std::optional<std::string> outputPath;
 	if (state == OBS_WEBSOCKET_OUTPUT_STOPPED || state == OBS_WEBSOCKET_OUTPUT_STARTED) {
-		eventData["outputPath"] = Utils::Obs::StringHelper::GetLastRecordFileName();
-	} else {
-		eventData["outputPath"] = nullptr;
+		outputPath = Utils::Obs::StringHelper::GetLastRecordFileName();
 	}
-	BroadcastEvent(EventSubscription::Outputs, "RecordStateChanged", eventData);
+
+	BroadcastTypedEvent<RecordStateChangedEvent>({
+		.outputActive = GetOutputStateActive(state),
+		.outputState = state,
+		.outputPath = rfl::Present<std::optional<std::string>>(std::move(outputPath)),
+	});
 }
 
-/**
- * The record output has started writing to a new file. For example, when a file split happens.
- *
- * @dataField newOutputPath | String | File name that the output has begun writing to
- *
- * @eventType RecordFileChanged
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.5.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleRecordFileChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
 
-	json eventData;
-	eventData["newOutputPath"] = calldata_string(data, "next_file");
-	eventHandler->BroadcastEvent(EventSubscription::Outputs, "RecordFileChanged", eventData);
+	eventHandler->BroadcastTypedEvent<RecordFileChangedEvent>({
+		.newOutputPath = calldata_string(data, "next_file"),
+	});
 }
 
-/**
- * The state of the replay buffer output has changed.
- *
- * @dataField outputActive | Boolean | Whether the output is active
- * @dataField outputState  | String  | The specific state of the output
- *
- * @eventType ReplayBufferStateChanged
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleReplayBufferStateChanged(ObsOutputState state)
 {
-	json eventData;
-	eventData["outputActive"] = GetOutputStateActive(state);
-	eventData["outputState"] = state;
-	BroadcastEvent(EventSubscription::Outputs, "ReplayBufferStateChanged", eventData);
+	BroadcastTypedEvent<ReplayBufferStateChangedEvent>({
+		.outputActive = GetOutputStateActive(state),
+		.outputState = state,
+	});
 }
 
-/**
- * The state of the virtualcam output has changed.
- *
- * @dataField outputActive | Boolean | Whether the output is active
- * @dataField outputState  | String  | The specific state of the output
- *
- * @eventType VirtualcamStateChanged
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleVirtualcamStateChanged(ObsOutputState state)
 {
-	json eventData;
-	eventData["outputActive"] = GetOutputStateActive(state);
-	eventData["outputState"] = state;
-	BroadcastEvent(EventSubscription::Outputs, "VirtualcamStateChanged", eventData);
+	BroadcastTypedEvent<VirtualcamStateChangedEvent>({
+		.outputActive = GetOutputStateActive(state),
+		.outputState = state,
+	});
 }
 
-/**
- * The replay buffer has been saved.
- *
- * @dataField savedReplayPath | String | Path of the saved replay file
- *
- * @eventType ReplayBufferSaved
- * @eventSubscription Outputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category outputs
- */
 void EventHandler::HandleReplayBufferSaved()
 {
-	json eventData;
-	eventData["savedReplayPath"] = Utils::Obs::StringHelper::GetLastReplayBufferFileName();
-	BroadcastEvent(EventSubscription::Outputs, "ReplayBufferSaved", eventData);
+	BroadcastTypedEvent<ReplayBufferSavedEvent>({
+		.savedReplayPath = Utils::Obs::StringHelper::GetLastReplayBufferFileName(),
+	});
 }

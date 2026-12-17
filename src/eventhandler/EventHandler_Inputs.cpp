@@ -17,135 +17,58 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include "EventHandler.h"
+#include <cmath>
 
-/**
- * An input has been created.
- *
- * @dataField inputName            | String | Name of the input
- * @dataField inputUuid            | String | UUID of the input
- * @dataField inputKind            | String | The kind of the input
- * @dataField unversionedInputKind | String | The unversioned kind of input (aka no `_v2` stuff)
- * @dataField inputKindCaps        | Number | Bitflag value for the caps that an input supports. See obs_source_info.output_flags in the libobs docs
- * @dataField inputSettings        | Object | The settings configured to the input when it was created
- * @dataField defaultInputSettings | Object | The default settings for the input
- *
- * @eventType InputCreated
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
+#include "EventHandler.h"
+#include "../protocol/events/Inputs.h"
+
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleInputCreated(obs_source_t *source)
 {
 	std::string inputKind = obs_source_get_id(source);
 	OBSDataAutoRelease inputSettings = obs_source_get_settings(source);
 	OBSDataAutoRelease defaultInputSettings = obs_get_source_defaults(inputKind.c_str());
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputKind"] = inputKind;
-	eventData["unversionedInputKind"] = obs_source_get_unversioned_id(source);
-	eventData["inputKindCaps"] = obs_source_get_output_flags(source);
-	eventData["inputSettings"] = Utils::Json::ObsDataToJson(inputSettings);
-	eventData["defaultInputSettings"] = Utils::Json::ObsDataToJson(defaultInputSettings, true);
-	BroadcastEvent(EventSubscription::Inputs, "InputCreated", eventData);
+	BroadcastTypedEvent<InputCreatedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputKind = std::move(inputKind),
+		.unversionedInputKind = obs_source_get_unversioned_id(source),
+		.inputKindCaps = obs_source_get_output_flags(source),
+		.inputSettings = Utils::Json::ObsDataToRawJson(inputSettings),
+		.defaultInputSettings = Utils::Json::ObsDataToRawJson(defaultInputSettings, true),
+	});
 }
 
-/**
- * An input has been removed.
- *
- * @dataField inputName | String | Name of the input
- * @dataField inputUuid | String | UUID of the input
- *
- * @eventType InputRemoved
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputRemoved(obs_source_t *source)
 {
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	BroadcastEvent(EventSubscription::Inputs, "InputRemoved", eventData);
+	BroadcastTypedEvent<InputRemovedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+	});
 }
 
-/**
- * The name of an input has changed.
- *
- * @dataField inputUuid    | String | UUID of the input
- * @dataField oldInputName | String | Old name of the input
- * @dataField inputName    | String | New name of the input
- *
- * @eventType InputNameChanged
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputNameChanged(obs_source_t *source, std::string oldInputName, std::string inputName)
 {
-	json eventData;
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["oldInputName"] = oldInputName;
-	eventData["inputName"] = inputName;
-	BroadcastEvent(EventSubscription::Inputs, "InputNameChanged", eventData);
+	BroadcastTypedEvent<InputNameChangedEvent>({
+		.inputUuid = obs_source_get_uuid(source),
+		.oldInputName = std::move(oldInputName),
+		.inputName = std::move(inputName),
+	});
 }
 
-/**
- * An input's settings have changed (been updated).
- *
- * Note: On some inputs, changing values in the properties dialog will cause an immediate update. Pressing the "Cancel" button will revert the settings, resulting in another event being fired.
- *
- * @dataField inputName     | String | Name of the input
- * @dataField inputUuid     | String | UUID of the input
- * @dataField inputSettings | Object | New settings object of the input
- *
- * @eventType InputSettingsChanged
- * @eventSubscription Inputs
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.4.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputSettingsChanged(obs_source_t *source)
 {
 	OBSDataAutoRelease inputSettings = obs_source_get_settings(source);
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputSettings"] = Utils::Json::ObsDataToJson(inputSettings);
-	BroadcastEvent(EventSubscription::Inputs, "InputSettingsChanged", eventData);
+	BroadcastTypedEvent<InputSettingsChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputSettings = Utils::Json::ObsDataToRawJson(inputSettings),
+	});
 }
 
-/**
- * An input's active state has changed.
- *
- * When an input is active, it means it's being shown by the program feed.
- *
- * @dataField inputName   | String  | Name of the input
- * @dataField inputUuid   | String  | UUID of the input
- * @dataField videoActive | Boolean | Whether the input is active
- *
- * @eventType InputActiveStateChanged
- * @eventSubscription InputActiveStateChanged
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputActiveStateChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -160,30 +83,13 @@ void EventHandler::HandleInputActiveStateChanged(void *param, calldata_t *data)
 	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT)
 		return;
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["videoActive"] = obs_source_active(source);
-	eventHandler->BroadcastEvent(EventSubscription::InputActiveStateChanged, "InputActiveStateChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputActiveStateChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.videoActive = obs_source_active(source),
+	});
 }
 
-/**
- * An input's show state has changed.
- *
- * When an input is showing, it means it's being shown by the preview or a dialog.
- *
- * @dataField inputName    | String  | Name of the input
- * @dataField inputUuid    | String  | UUID of the input
- * @dataField videoShowing | Boolean | Whether the input is showing
- *
- * @eventType InputShowStateChanged
- * @eventSubscription InputShowStateChanged
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputShowStateChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -198,28 +104,13 @@ void EventHandler::HandleInputShowStateChanged(void *param, calldata_t *data)
 	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT)
 		return;
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["videoShowing"] = obs_source_showing(source);
-	eventHandler->BroadcastEvent(EventSubscription::InputShowStateChanged, "InputShowStateChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputShowStateChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.videoShowing = obs_source_showing(source),
+	});
 }
 
-/**
- * An input's mute state has changed.
- *
- * @dataField inputName  | String  | Name of the input
- * @dataField inputUuid  | String  | UUID of the input
- * @dataField inputMuted | Boolean | Whether the input is muted
- *
- * @eventType InputMuteStateChanged
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputMuteStateChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -231,29 +122,13 @@ void EventHandler::HandleInputMuteStateChanged(void *param, calldata_t *data)
 	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT)
 		return;
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputMuted"] = obs_source_muted(source);
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputMuteStateChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputMuteStateChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputMuted = obs_source_muted(source),
+	});
 }
 
-/**
- * An input's volume level has changed.
- *
- * @dataField inputName      | String | Name of the input
- * @dataField inputUuid      | String | UUID of the input
- * @dataField inputVolumeMul | Number | New volume level multiplier
- * @dataField inputVolumeDb  | Number | New volume level in dB
- *
- * @eventType InputVolumeChanged
- * @eventSubscription Inputs
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputVolumeChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -272,29 +147,14 @@ void EventHandler::HandleInputVolumeChanged(void *param, calldata_t *data)
 	if (inputVolumeDb == -INFINITY)
 		inputVolumeDb = -100;
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputVolumeMul"] = inputVolumeMul;
-	eventData["inputVolumeDb"] = inputVolumeDb;
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputVolumeChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputVolumeChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputVolumeMul = inputVolumeMul,
+		.inputVolumeDb = inputVolumeDb,
+	});
 }
 
-/**
- * The audio balance value of an input has changed.
- *
- * @dataField inputName         | String | Name of the input
- * @dataField inputUuid         | String | UUID of the input
- * @dataField inputAudioBalance | Number | New audio balance value of the input
- *
- * @eventType InputAudioBalanceChanged
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category inputs
- * @api events
- */
 void EventHandler::HandleInputAudioBalanceChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -308,28 +168,13 @@ void EventHandler::HandleInputAudioBalanceChanged(void *param, calldata_t *data)
 
 	float inputAudioBalance = (float)calldata_float(data, "balance");
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputAudioBalance"] = inputAudioBalance;
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputAudioBalanceChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputAudioBalanceChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputAudioBalance = inputAudioBalance,
+	});
 }
 
-/**
- * The sync offset of an input has changed.
- *
- * @dataField inputName            | String | Name of the input
- * @dataField inputUuid            | String | UUID of the input
- * @dataField inputAudioSyncOffset | Number | New sync offset in milliseconds
- *
- * @eventType InputAudioSyncOffsetChanged
- * @eventSubscription Inputs
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputAudioSyncOffsetChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -343,28 +188,13 @@ void EventHandler::HandleInputAudioSyncOffsetChanged(void *param, calldata_t *da
 
 	long long inputAudioSyncOffset = calldata_int(data, "offset");
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputAudioSyncOffset"] = inputAudioSyncOffset / 1000000;
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputAudioSyncOffsetChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputAudioSyncOffsetChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputAudioSyncOffset = inputAudioSyncOffset / 1000000,
+	});
 }
 
-/**
- * The audio tracks of an input have changed.
- *
- * @dataField inputName        | String | Name of the input
- * @dataField inputUuid        | String | UUID of the input
- * @dataField inputAudioTracks | Object | Object of audio tracks along with their associated enable states
- *
- * @eventType InputAudioTracksChanged
- * @eventSubscription Inputs
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputAudioTracksChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -378,39 +208,23 @@ void EventHandler::HandleInputAudioTracksChanged(void *param, calldata_t *data)
 
 	long long tracks = calldata_int(data, "mixers");
 
-	json inputAudioTracks;
-	for (long long i = 0; i < MAX_AUDIO_MIXES; i++) {
-		inputAudioTracks[std::to_string(i + 1)] = (bool)((tracks >> i) & 1);
-	}
+	static_assert(MAX_AUDIO_MIXES == 6, "InputAudioTracks covers 6 OBS audio tracks");
+	InputAudioTracks inputAudioTracks{
+		.track1 = (bool)((tracks >> 0) & 1),
+		.track2 = (bool)((tracks >> 1) & 1),
+		.track3 = (bool)((tracks >> 2) & 1),
+		.track4 = (bool)((tracks >> 3) & 1),
+		.track5 = (bool)((tracks >> 4) & 1),
+		.track6 = (bool)((tracks >> 5) & 1),
+	};
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["inputAudioTracks"] = inputAudioTracks;
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputAudioTracksChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputAudioTracksChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.inputAudioTracks = inputAudioTracks,
+	});
 }
 
-/**
- * The monitor type of an input has changed.
- *
- * Available types are:
- *
- * - `OBS_MONITORING_TYPE_NONE`
- * - `OBS_MONITORING_TYPE_MONITOR_ONLY`
- * - `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`
- *
- * @dataField inputName   | String | Name of the input
- * @dataField inputUuid   | String | UUID of the input
- * @dataField monitorType | String | New monitor type of the input
- *
- * @eventType InputAudioMonitorTypeChanged
- * @eventSubscription Inputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
 void EventHandler::HandleInputAudioMonitorTypeChanged(void *param, calldata_t *data)
 {
 	auto eventHandler = static_cast<EventHandler *>(param);
@@ -424,29 +238,16 @@ void EventHandler::HandleInputAudioMonitorTypeChanged(void *param, calldata_t *d
 
 	enum obs_monitoring_type monitorType = (obs_monitoring_type)calldata_int(data, "type");
 
-	json eventData;
-	eventData["inputName"] = obs_source_get_name(source);
-	eventData["inputUuid"] = obs_source_get_uuid(source);
-	eventData["monitorType"] = monitorType;
-	eventHandler->BroadcastEvent(EventSubscription::Inputs, "InputAudioMonitorTypeChanged", eventData);
+	eventHandler->BroadcastTypedEvent<InputAudioMonitorTypeChangedEvent>({
+		.inputName = obs_source_get_name(source),
+		.inputUuid = obs_source_get_uuid(source),
+		.monitorType = Utils::Json::ToProtocolMonitoringType(monitorType),
+	});
 }
 
-/**
- * A high-volume event providing volume levels of all active inputs every 50 milliseconds.
- *
- * @dataField inputs | Array<Object> | Array of active inputs with their associated volume levels
- *
- * @eventType InputVolumeMeters
- * @eventSubscription InputVolumeMeters
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category inputs
- */
-void EventHandler::HandleInputVolumeMeters(std::vector<json> &inputs)
+void EventHandler::HandleInputVolumeMeters(std::vector<InputVolumeMeter> &inputs)
 {
-	json eventData;
-	eventData["inputs"] = inputs;
-	BroadcastEvent(EventSubscription::InputVolumeMeters, "InputVolumeMeters", eventData);
+	BroadcastTypedEvent<InputVolumeMetersEvent>({
+		.inputs = inputs,
+	});
 }
