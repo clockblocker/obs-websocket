@@ -6,15 +6,19 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(nlohmann_json 3.11 REQUIRED)
-
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/reflect-cpp.cmake")
+
+add_library(obs-websocket-protocol STATIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../src/protocol/MsgPack.cpp"
+)
+target_include_directories(obs-websocket-protocol PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
+target_link_libraries(obs-websocket-protocol PUBLIC reflectcpp::reflectcpp)
+target_compile_options(obs-websocket-protocol PRIVATE -Wall -Wextra -Werror)
 
 enable_testing()
 
 add_executable(obs-ws-protocol-smoke smoke_test.cpp)
-target_include_directories(obs-ws-protocol-smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
-target_link_libraries(obs-ws-protocol-smoke PRIVATE nlohmann_json::nlohmann_json reflectcpp::reflectcpp)
+target_link_libraries(obs-ws-protocol-smoke PRIVATE obs-websocket-protocol)
 target_compile_options(obs-ws-protocol-smoke PRIVATE -Wall -Wextra -Werror)
 
 add_test(NAME obs-ws-protocol-smoke COMMAND obs-ws-protocol-smoke)
