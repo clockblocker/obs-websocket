@@ -36,6 +36,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/rpc/Validation.hpp>
 
 #include "../requesthandler/types/RequestStatus.h"
+#include "Envelopes.h"
 #include "RflIntrospectShim.h"
 
 namespace ObsWebSocket::Protocol {

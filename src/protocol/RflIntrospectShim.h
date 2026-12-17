@@ -104,56 +104,192 @@ struct UnwrapReadonly<T> {
 template <class T>
 using unwrap_readonly_t = typename UnwrapReadonly<std::remove_cvref_t<T>>::type;
 
+namespace detail {
+
+template <class T>
+struct is_field_meta_span : std::false_type {};
+
+template <std::size_t Extent>
+struct is_field_meta_span<std::span<const rfl::FieldMeta, Extent>> : std::true_type {};
+
+template <std::size_t Extent>
+struct is_field_meta_span<std::span<rfl::FieldMeta, Extent>> : std::true_type {};
+
+template <class T>
+struct is_field_meta_c_array : std::false_type {};
+
+template <std::size_t N>
+struct is_field_meta_c_array<rfl::FieldMeta[N]> : std::true_type {};
+
+template <std::size_t N>
+struct is_field_meta_c_array<const rfl::FieldMeta[N]> : std::true_type {};
+
+template <class R>
+concept ContiguousFieldMetaCollection =
+	is_field_meta_c_array<std::remove_reference_t<R>>::value || requires(const std::remove_reference_t<R> &r) {
+		{ r.data() };
+		{ r.size() };
+		requires std::is_pointer_v<decltype(r.data())>;
+		requires std::is_same_v<std::remove_cv_t<std::remove_pointer_t<decltype(r.data())>>, rfl::FieldMeta>;
+		requires std::is_convertible_v<decltype(r.size()), std::size_t>;
+	};
+
+template <class R>
+constexpr std::span<const rfl::FieldMeta> to_field_meta_span(const R &r) noexcept
+{
+	if constexpr (is_field_meta_c_array<std::remove_reference_t<R>>::value) {
+		return std::span<const rfl::FieldMeta>(r, std::extent_v<std::remove_reference_t<R>>);
+	} else {
+		return std::span<const rfl::FieldMeta>(r.data(), static_cast<std::size_t>(r.size()));
+	}
+}
+
+template <class T>
+concept HasFieldMetaVar = requires {
+	{ rfl::Metadata<T>::fields } -> ContiguousFieldMetaCollection;
+	requires !std::is_member_object_pointer_v<decltype(&rfl::Metadata<T>::fields)>;
+};
+
+template <class T>
+concept HasAnyFieldMetaFn = requires {
+	{ rfl::Metadata<T>::fields() } -> ContiguousFieldMetaCollection;
+};
+
+template <class T>
+concept HasBorrowedFieldMetaFn =
+	HasAnyFieldMetaFn<T> &&
+	(std::is_lvalue_reference_v<decltype(rfl::Metadata<T>::fields())> ||
+	 is_field_meta_span<std::remove_cvref_t<decltype(rfl::Metadata<T>::fields())>>::value);
+
+template <class T>
+concept HasStructDescriptionVar = requires {
+	rfl::Metadata<T>::description;
+	requires std::is_convertible_v<decltype(rfl::Metadata<T>::description), std::string_view>;
+	requires !std::is_member_object_pointer_v<decltype(&rfl::Metadata<T>::description)>;
+};
+
+template <class T>
+concept HasStructDescriptionFn = requires {
+	rfl::Metadata<T>::description();
+	requires std::is_convertible_v<decltype(rfl::Metadata<T>::description()), std::string_view>;
+};
+
+template <class T>
+concept HasStructDefaultIfMissing = requires {
+	rfl::Metadata<T>::default_if_missing;
+	requires std::is_same_v<std::remove_cvref_t<decltype(rfl::Metadata<T>::default_if_missing)>, bool>;
+	requires !std::is_member_object_pointer_v<decltype(&rfl::Metadata<T>::default_if_missing)>;
+};
+
+template <class T>
+concept HasSchemaNameVar = requires {
+	{ rfl::SchemaName<T>::value } -> std::convertible_to<std::string_view>;
+	requires !std::is_member_object_pointer_v<decltype(&rfl::SchemaName<T>::value)>;
+};
+
+template <class T>
+concept HasSchemaNameFn = requires {
+	{ rfl::SchemaName<T>::value() } -> std::convertible_to<std::string_view>;
+};
+
+template <class S>
+inline std::string to_owned_string(S &&s)
+{
+	using Raw = std::remove_cvref_t<S>;
+	if constexpr (std::is_same_v<Raw, std::string>) {
+		return std::forward<S>(s);
+	} else if constexpr (std::is_pointer_v<Raw>) {
+		return s ? std::string(s) : std::string{};
+	} else {
+		return std::string(std::string_view(s));
+	}
+}
+
+} // namespace detail
+
+template <class T>
+inline constexpr bool has_borrowed_field_meta_fn_v =
+	detail::HasBorrowedFieldMetaFn<std::remove_cvref_t<T>> || detail::HasBorrowedFieldMetaFn<unwrap_readonly_t<T>>;
+
+template <class T>
+inline constexpr bool has_owning_field_meta_fn_v =
+	(detail::HasAnyFieldMetaFn<std::remove_cvref_t<T>> && !detail::HasBorrowedFieldMetaFn<std::remove_cvref_t<T>>) ||
+	(detail::HasAnyFieldMetaFn<unwrap_readonly_t<T>> && !detail::HasBorrowedFieldMetaFn<unwrap_readonly_t<T>>);
+
 template <class T>
 inline std::span<const rfl::FieldMeta> field_metadata_of()
 {
-	using U = unwrap_readonly_t<T>;
-	if constexpr (requires {
-			      { rfl::Metadata<U>::fields() };
-		      }) {
-		const auto &r = rfl::Metadata<U>::fields();
-		return std::span<const rfl::FieldMeta>(r.data(), r.size());
-	} else if constexpr (requires {
-				     { rfl::Metadata<U>::fields };
-			     }) {
-		return std::span<const rfl::FieldMeta>(std::data(rfl::Metadata<U>::fields),
-						       std::size(rfl::Metadata<U>::fields));
+	using Raw = std::remove_cvref_t<T>;
+	using U = unwrap_readonly_t<Raw>;
+	static_assert(
+		!detail::HasAnyFieldMetaFn<Raw> || detail::HasBorrowedFieldMetaFn<Raw>,
+		"rfl::Metadata<T>::fields() must return a borrowed contiguous range (e.g. std::span<const rfl::FieldMeta> or const auto&) so the returned span cannot dangle.");
+	static_assert(
+		!detail::HasAnyFieldMetaFn<U> || detail::HasBorrowedFieldMetaFn<U>,
+		"rfl::Metadata<T>::fields() must return a borrowed contiguous range (e.g. std::span<const rfl::FieldMeta> or const auto&) so the returned span cannot dangle.");
+
+	if constexpr (detail::HasBorrowedFieldMetaFn<Raw>) {
+		auto &&r = rfl::Metadata<Raw>::fields();
+		return detail::to_field_meta_span(r);
+	} else if constexpr (detail::HasFieldMetaVar<Raw>) {
+		return detail::to_field_meta_span(rfl::Metadata<Raw>::fields);
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasBorrowedFieldMetaFn<U>) {
+		auto &&r = rfl::Metadata<U>::fields();
+		return detail::to_field_meta_span(r);
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasFieldMetaVar<U>) {
+		return detail::to_field_meta_span(rfl::Metadata<U>::fields);
 	} else {
 		return {};
 	}
 }
 
 template <class T>
-inline std::string_view struct_description_of()
+inline std::string struct_description_of()
 {
-	using U = unwrap_readonly_t<T>;
-	if constexpr (requires {
-			      { rfl::Metadata<U>::description() } -> std::convertible_to<std::string_view>;
-		      }) {
-		return std::string_view(rfl::Metadata<U>::description());
-	} else if constexpr (requires {
-				     { rfl::Metadata<U>::description } -> std::convertible_to<std::string_view>;
-			     }) {
-		return std::string_view(rfl::Metadata<U>::description);
+	using Raw = std::remove_cvref_t<T>;
+	using U = unwrap_readonly_t<Raw>;
+	if constexpr (detail::HasStructDescriptionFn<Raw>) {
+		return detail::to_owned_string(rfl::Metadata<Raw>::description());
+	} else if constexpr (detail::HasStructDescriptionVar<Raw>) {
+		return detail::to_owned_string(rfl::Metadata<Raw>::description);
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasStructDescriptionFn<U>) {
+		return detail::to_owned_string(rfl::Metadata<U>::description());
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasStructDescriptionVar<U>) {
+		return detail::to_owned_string(rfl::Metadata<U>::description);
 	} else {
 		return {};
 	}
 }
 
 template <class T>
-inline std::string_view schema_name_of()
+inline std::string schema_name_of()
 {
-	using U = unwrap_readonly_t<T>;
-	if constexpr (requires {
-			      { rfl::SchemaName<U>::value() } -> std::convertible_to<std::string_view>;
-		      }) {
-		return std::string_view(rfl::SchemaName<U>::value());
-	} else if constexpr (requires {
-				     { rfl::SchemaName<U>::value } -> std::convertible_to<std::string_view>;
-			     }) {
-		return std::string_view(rfl::SchemaName<U>::value);
+	using Raw = std::remove_cvref_t<T>;
+	using U = unwrap_readonly_t<Raw>;
+	if constexpr (detail::HasSchemaNameFn<Raw>) {
+		return detail::to_owned_string(rfl::SchemaName<Raw>::value());
+	} else if constexpr (detail::HasSchemaNameVar<Raw>) {
+		return detail::to_owned_string(rfl::SchemaName<Raw>::value);
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasSchemaNameFn<U>) {
+		return detail::to_owned_string(rfl::SchemaName<U>::value());
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasSchemaNameVar<U>) {
+		return detail::to_owned_string(rfl::SchemaName<U>::value);
 	} else {
 		return {};
+	}
+}
+
+template <class T>
+inline constexpr bool struct_default_if_missing_of() noexcept
+{
+	using Raw = std::remove_cvref_t<T>;
+	using U = unwrap_readonly_t<Raw>;
+	if constexpr (detail::HasStructDefaultIfMissing<Raw>) {
+		return rfl::Metadata<Raw>::default_if_missing;
+	} else if constexpr (!std::is_same_v<Raw, U> && detail::HasStructDefaultIfMissing<U>) {
+		return rfl::Metadata<U>::default_if_missing;
+	} else {
+		return false;
 	}
 }
 
@@ -264,6 +400,7 @@ enum class Presence {
 template <class T>
 struct FieldTypeInfo {
 	using ValueType = std::remove_cvref_t<T>;
+	using ValidatedType = std::remove_cvref_t<T>;
 	static constexpr Presence presence = Presence::Required;
 	static constexpr bool nullable = false;
 	static constexpr std::string_view inlineDescription = {};
@@ -275,6 +412,7 @@ template <class T>
 struct FieldTypeInfo<rfl::Omittable<T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Presence::Omittable;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -286,6 +424,7 @@ template <class T>
 struct FieldTypeInfo<rfl::Present<T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Presence::Required;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -297,6 +436,7 @@ template <class T>
 struct FieldTypeInfo<std::optional<T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Presence::Optional;
 	static constexpr bool nullable = true;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -308,6 +448,7 @@ template <class T>
 struct FieldTypeInfo<rfl::DefaultVal<T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Presence::DefaultVal;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -319,6 +460,7 @@ template <auto Desc, class T>
 struct FieldTypeInfo<rfl::Description<Desc, T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Inner::presence;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Desc.string_view();
@@ -330,6 +472,7 @@ template <auto Msg, auto Desc, class T>
 struct FieldTypeInfo<rfl::Deprecated<Msg, Desc, T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Inner::presence;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Desc.string_view();
@@ -341,6 +484,7 @@ template <auto WireName, class T>
 struct FieldTypeInfo<rfl::Rename<WireName, T>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = typename Inner::ValidatedType;
 	static constexpr Presence presence = Inner::presence;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -352,6 +496,7 @@ template <class T, class V, class... Vs>
 struct FieldTypeInfo<rfl::Validator<T, V, Vs...>> {
 	using Inner = FieldTypeInfo<T>;
 	using ValueType = typename Inner::ValueType;
+	using ValidatedType = rfl::Validator<T, V, Vs...>;
 	static constexpr Presence presence = Inner::presence;
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
@@ -374,6 +519,7 @@ struct FieldDescriptor {
 	using FieldType = RawFieldType;
 	using Info = FieldTypeInfo<RawFieldType>;
 	using ValueType = typename Info::ValueType;
+	using ValidatedType = typename Info::ValidatedType;
 
 	std::string_view wireName;
 	Presence presence;
@@ -390,7 +536,7 @@ struct FieldDescriptor {
 namespace detail {
 
 template <class Owner, class FieldTuple, std::size_t... Is, class Fn>
-void visit_fields_impl(std::span<const rfl::FieldMeta> meta, std::index_sequence<Is...>, Fn &&fn)
+void visit_fields_impl(std::span<const rfl::FieldMeta> meta, bool structDefaultIfMissing, std::index_sequence<Is...>, Fn &&fn)
 {
 	auto visit_one = [&]<std::size_t I>() {
 		using F = rfl::tuple_element_t<I, FieldTuple>;
@@ -401,7 +547,7 @@ void visit_fields_impl(std::span<const rfl::FieldMeta> meta, std::index_sequence
 		const auto m = find_field_meta(meta, wireName);
 
 		Presence pres = Info::presence;
-		if (m && m->default_if_missing && pres == Presence::Required)
+		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == Presence::Required)
 			pres = Presence::DefaultVal;
 
 		std::string_view desc = Info::inlineDescription;
@@ -450,9 +596,10 @@ void for_each_field(Fn &&fn)
 		using NT = rfl::named_tuple_t<U, Ps...>;
 		constexpr std::size_t N = NT::size();
 		if constexpr (N > 0) {
-			const auto meta = field_metadata_of<U>();
-			detail::visit_fields_impl<U, typename NT::Fields>(meta, std::make_index_sequence<N>{},
-									  std::forward<Fn>(fn));
+			const auto meta = field_metadata_of<Struct>();
+			detail::visit_fields_impl<U, typename NT::Fields>(
+				meta, struct_default_if_missing_of<Struct>(), std::make_index_sequence<N>{},
+				std::forward<Fn>(fn));
 		}
 	}
 }
