@@ -1,0 +1,76 @@
+#pragma once
+
+#include <cstdint>
+#include <cstring>
+#include <string>
+
+class QByteArray {
+public:
+	QByteArray() = default;
+	QByteArray(const char *s) : _data(s ? s : "") {}
+	QByteArray(const char *s, size_t len) : _data(s ? std::string(s, len) : std::string{}) {}
+	explicit QByteArray(std::string s) : _data(std::move(s)) {}
+
+	static QByteArray fromStdString(const std::string &s) { return QByteArray(s); }
+	std::string toStdString() const { return _data; }
+	const char *constData() const { return _data.c_str(); }
+	const char *data() const { return _data.data(); }
+	size_t size() const { return _data.size(); }
+	bool isEmpty() const { return _data.empty(); }
+
+	void append(char c) { _data.push_back(c); }
+	void append(const char *s, size_t n) { _data.append(s, n); }
+	void append(const QByteArray &other) { _data.append(other._data); }
+	void clear() { _data.clear(); }
+
+	QByteArray toBase64() const
+	{
+		static constexpr char kTable[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+		std::string out;
+		out.reserve(((_data.size() + 2) / 3) * 4);
+		const auto *bytes = reinterpret_cast<const uint8_t *>(_data.data());
+		const size_t n = _data.size();
+		for (size_t i = 0; i < n; i += 3) {
+			const uint32_t b0 = bytes[i];
+			const uint32_t b1 = (i + 1 < n) ? bytes[i + 1] : 0;
+			const uint32_t b2 = (i + 2 < n) ? bytes[i + 2] : 0;
+			const uint32_t triple = (b0 << 16) | (b1 << 8) | b2;
+			out.push_back(kTable[(triple >> 18) & 0x3F]);
+			out.push_back(kTable[(triple >> 12) & 0x3F]);
+			out.push_back((i + 1 < n) ? kTable[(triple >> 6) & 0x3F] : '=');
+			out.push_back((i + 2 < n) ? kTable[triple & 0x3F] : '=');
+		}
+		return QByteArray(std::move(out));
+	}
+
+	QByteArray toLower() const
+	{
+		std::string out = _data;
+		for (char &c : out) {
+			if (c >= 'A' && c <= 'Z')
+				c = static_cast<char>(c - 'A' + 'a');
+		}
+		return QByteArray(std::move(out));
+	}
+
+	bool operator==(const QByteArray &other) const { return _data == other._data; }
+	bool operator!=(const QByteArray &other) const { return _data != other._data; }
+
+private:
+	std::string _data;
+};
+
+#include <algorithm>
+#include <vector>
+
+class QByteArrayList : public std::vector<QByteArray> {
+public:
+	using std::vector<QByteArray>::vector;
+	QByteArrayList(const std::vector<QByteArray> &v) : std::vector<QByteArray>(v) {}
+	QByteArrayList(std::vector<QByteArray> &&v) : std::vector<QByteArray>(std::move(v)) {}
+
+	bool contains(const QByteArray &item) const
+	{
+		return std::find(begin(), end(), item) != end();
+	}
+};
