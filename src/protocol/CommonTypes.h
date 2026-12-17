@@ -340,12 +340,14 @@ struct SourceFilterEntry {
 /// Single-filter view derived from `SourceFilterEntry` via `rfl::Omit`.
 using SourceFilterDetail = rfl::Omit<SourceFilterEntry, "filterName">;
 
+// Uses rfl::Metadata wire renames so member names never collide with libobs
+// C macros (`#define OBS_OUTPUT_VIDEO ...`, etc.).
 struct OutputFlags {
-	bool OBS_OUTPUT_AUDIO = false;
-	bool OBS_OUTPUT_VIDEO = false;
-	bool OBS_OUTPUT_ENCODED = false;
-	bool OBS_OUTPUT_MULTI_TRACK = false;
-	bool OBS_OUTPUT_SERVICE = false;
+	bool audio = false;
+	bool video = false;
+	bool encoded = false;
+	bool multiTrack = false;
+	bool service = false;
 };
 
 struct OutputEntry {
@@ -447,6 +449,17 @@ struct Metadata<ObsWebSocket::Protocol::InputAudioTracksPatch> {
 		{.name = "track4", .description = "Audio track 4 enabled", .rename = "4"},
 		{.name = "track5", .description = "Audio track 5 enabled", .rename = "5"},
 		{.name = "track6", .description = "Audio track 6 enabled", .rename = "6"},
+	}};
+};
+
+template <>
+struct Metadata<ObsWebSocket::Protocol::OutputFlags> {
+	static constexpr std::array<FieldMeta, 5> fields = {{
+		{.name = "audio", .rename = "OBS_OUTPUT_AUDIO"},
+		{.name = "video", .rename = "OBS_OUTPUT_VIDEO"},
+		{.name = "encoded", .rename = "OBS_OUTPUT_ENCODED"},
+		{.name = "multiTrack", .rename = "OBS_OUTPUT_MULTI_TRACK"},
+		{.name = "service", .rename = "OBS_OUTPUT_SERVICE"},
 	}};
 };
 

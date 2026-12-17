@@ -26,6 +26,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string_view>
 #include <vector>
 
+// Interim Qt keyword collision guard: upstream reflect-cpp headers
+// (rfl/json/internal/DirectJsonReader.hpp, rfl/rpc/internal/JsonFrame.hpp)
+// use `slots` and `emit` as identifiers, which collide with Qt's macros when
+// QT_NO_KEYWORDS is not defined.
+#pragma push_macro("slots")
+#pragma push_macro("emit")
+#undef slots
+#undef emit
 #include <rfl.hpp>
 #include <rfl/Metadata.hpp>
 #include <rfl/Omittable.hpp>
@@ -33,6 +41,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/Validator.hpp>
 #include <rfl/json.hpp>
 #include <rfl/json/Raw.hpp>
+#pragma pop_macro("emit")
+#pragma pop_macro("slots")
 
 #include "Enums.h"
 

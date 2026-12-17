@@ -44,7 +44,7 @@ void EventHandler::HandleSceneItemCreated(void *param, calldata_t *data)
 		.sourceName = obs_source_get_name(obs_sceneitem_get_source(sceneItem)),
 		.sourceUuid = obs_source_get_uuid(obs_sceneitem_get_source(sceneItem)),
 		.sceneItemId = obs_sceneitem_get_id(sceneItem),
-		.sceneItemIndex = obs_sceneitem_get_order_position(sceneItem),
+		.sceneItemIndex = static_cast<size_t>(obs_sceneitem_get_order_position(sceneItem)),
 	});
 }
 

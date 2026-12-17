@@ -84,6 +84,7 @@ struct Request {
 
 	std::string RequestType;
 	bool HasRequestData;
+	bool InvalidRequestDataType;
 	std::string RequestDataRaw;
 	RequestBatchExecutionType::RequestBatchExecutionType ExecutionType;
 };

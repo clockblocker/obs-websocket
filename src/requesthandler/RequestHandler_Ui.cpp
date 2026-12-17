@@ -152,17 +152,13 @@ RequestResult RequestHandler::OpenVideoMixProjector(const Request &request)
 		return RequestResult::Error(statusCode, comment);
 
 	const char *projectorType = nullptr;
-	switch (req->videoMixType) {
-	case VideoMixType::OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW:
+	const std::string mixStr = req->videoMixType.str();
+	if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW")
 		projectorType = "Preview";
-		break;
-	case VideoMixType::OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM:
+	else if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM")
 		projectorType = "StudioProgram";
-		break;
-	case VideoMixType::OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW:
+	else if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW")
 		projectorType = "Multiview";
-		break;
-	}
 
 	const int monitorIndex = req->monitorIndex.has_value() ? req->monitorIndex->value() : -1;
 

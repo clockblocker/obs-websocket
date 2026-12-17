@@ -28,12 +28,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
+// Interim Qt keyword collision guard (see Envelopes.h).
+#pragma push_macro("slots")
+#pragma push_macro("emit")
+#undef slots
+#undef emit
 #include <rfl.hpp>
 #include <rfl/EnumNamesOnly.hpp>
 #include <rfl/Generic.hpp>
 #include <rfl/json.hpp>
 #include <rfl/json/Raw.hpp>
 #include <rfl/rpc/Validation.hpp>
+#pragma pop_macro("emit")
+#pragma pop_macro("slots")
 
 #include "../requesthandler/types/RequestStatus.h"
 #include "Envelopes.h"
@@ -52,6 +59,11 @@ inline std::string_view TrimJsonWs(std::string_view s) noexcept
 	while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\n' || s.back() == '\r'))
 		s.remove_suffix(1);
 	return s;
+}
+
+inline std::string_view TrimJsonWhitespace(std::string_view s) noexcept
+{
+	return TrimJsonWs(s);
 }
 
 inline bool IsRawJsonNull(std::string_view s) noexcept
@@ -193,8 +205,9 @@ inline MappedRequestError MapErrorToRequestStatus(const rfl::Error &err, std::st
 		return msg.empty() ? std::string(fallback) : msg;
 	};
 
-	// 1. Missing required field
-	if (msg.find("Field named '") != std::string::npos && msg.find("' not found") != std::string::npos) {
+	// 1. Missing required field (including NonNullJsonConstraint explicit null)
+	if ((msg.find("Field named '") != std::string::npos && msg.find("' not found") != std::string::npos) ||
+	    msg.find("Field is required.") != std::string::npos) {
 		return MappedRequestError{
 			.statusCode = RequestStatus::MissingRequestField,
 			.comment = fieldPath.empty() ? makeComment("A required request field is missing.")

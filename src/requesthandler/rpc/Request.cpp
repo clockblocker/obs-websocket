@@ -24,6 +24,8 @@ Request::Request(std::string requestType, std::string requestDataRaw,
 		 RequestBatchExecutionType::RequestBatchExecutionType executionType)
 	: RequestType(std::move(requestType)),
 	  HasRequestData(ObsWebSocket::Protocol::IsRawJsonObject(requestDataRaw)),
+	  InvalidRequestDataType(!HasRequestData && !ObsWebSocket::Protocol::TrimJsonWhitespace(requestDataRaw).empty() &&
+				 !ObsWebSocket::Protocol::IsRawJsonNull(requestDataRaw)),
 	  RequestDataRaw(HasRequestData ? std::move(requestDataRaw) : "{}"),
 	  ExecutionType(executionType)
 {

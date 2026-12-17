@@ -64,6 +64,13 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
+// Interim Qt keyword collision guard: upstream reflect-cpp headers
+// (DirectJsonReader.hpp, JsonFrame.hpp, Manifest.hpp, jsonrpc.hpp) use
+// `slots` and `emit` as identifiers, which collide with Qt macros.
+#pragma push_macro("slots")
+#pragma push_macro("emit")
+#undef slots
+#undef emit
 #include <rfl.hpp>
 #include <rfl/DefaultVal.hpp>
 #include <rfl/Deprecated.hpp>
@@ -80,6 +87,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/json/Raw.hpp>
 #include <rfl/named_tuple_t.hpp>
 #include <rfl/rpc.hpp>
+#pragma pop_macro("emit")
+#pragma pop_macro("slots")
 
 namespace ObsWebSocket::Protocol::Introspect {
 

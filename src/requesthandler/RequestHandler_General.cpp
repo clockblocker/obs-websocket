@@ -80,12 +80,10 @@ RequestResult RequestHandler::BroadcastCustomEvent(const Request &request)
 	if (!webSocketServer)
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Unable to send event due to internal error.");
 
+	// OBS v5 CustomEvent emits the client's eventData object directly as
+	// OpCode 5 `d.eventData` (not double-nested under an extra `eventData` key).
 	constexpr auto &meta = EventContract<CustomEventEvent>::meta;
-	CustomEventEventData payload{
-		.eventData = MakeRawJsonObjectFromTrusted(req->eventData.value().str()),
-	};
-
-	webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), rfl::json::write(payload));
+	webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), req->eventData.value().str());
 
 	return RequestResult::Success();
 }

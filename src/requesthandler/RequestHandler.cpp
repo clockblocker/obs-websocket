@@ -214,7 +214,7 @@ RequestResult RequestHandler::ProcessRequest(const Request &request)
 	ScopeProfiler prof{"obs_websocket_request_processing"};
 #endif
 
-	if (!request.RequestData.is_object() && !request.RequestData.is_null())
+	if (request.InvalidRequestDataType)
 		return RequestResult::Error(RequestStatus::InvalidRequestFieldType, "Your request data is not an object.");
 
 	if (request.RequestType.empty())

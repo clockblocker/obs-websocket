@@ -384,11 +384,11 @@ std::vector<ObsWebSocket::Protocol::OutputEntry> Utils::Obs::ArrayHelper::GetOut
 			.outputActive = obs_output_active(output),
 			.outputFlags =
 				ObsWebSocket::Protocol::OutputFlags{
-					.OBS_OUTPUT_AUDIO = !!(rawFlags & OBS_OUTPUT_AUDIO),
-					.OBS_OUTPUT_VIDEO = !!(rawFlags & OBS_OUTPUT_VIDEO),
-					.OBS_OUTPUT_ENCODED = !!(rawFlags & OBS_OUTPUT_ENCODED),
-					.OBS_OUTPUT_MULTI_TRACK = !!(rawFlags & OBS_OUTPUT_MULTI_TRACK),
-					.OBS_OUTPUT_SERVICE = !!(rawFlags & OBS_OUTPUT_SERVICE),
+					.audio = !!(rawFlags & OBS_OUTPUT_AUDIO),
+					.video = !!(rawFlags & OBS_OUTPUT_VIDEO),
+					.encoded = !!(rawFlags & OBS_OUTPUT_ENCODED),
+					.multiTrack = !!(rawFlags & OBS_OUTPUT_MULTI_TRACK),
+					.service = !!(rawFlags & OBS_OUTPUT_SERVICE),
 				},
 		});
 		return true;
