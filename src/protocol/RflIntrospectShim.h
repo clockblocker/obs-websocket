@@ -28,8 +28,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 // serialize-and-reparse).
 //
 // Each helper below marks the concrete public introspection API currently
-// missing from reflect-cpp `trial/nvidia-16-rpc @ e6fdb9ab` so it can be
-// deleted mechanically once upstream exposes these operations publicly:
+// missing from the combined reflect-cpp NVIDIA + RPC lane (public commits
+// `672404f0` + `a3d2a6e0` + `cmake/reflect-cpp-integration.patch`) so it can
+// be deleted mechanically once upstream exposes these operations publicly:
 //
 //   1. `rfl::metadata_fields<T>()` / `rfl::struct_description<T>()` /
 //      `rfl::schema_name<T>()`
