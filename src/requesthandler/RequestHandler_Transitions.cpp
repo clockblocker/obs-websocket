@@ -17,84 +17,38 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include <math.h>
+#include <cmath>
 
 #include "RequestHandler.h"
+#include "../protocol/requests/Transitions.h"
 
-/**
- * Gets an array of all available transition kinds.
- *
- * Similar to `GetInputKindList`
- *
- * @responseField transitionKinds | Array<String> | Array of transition kinds
- *
- * @requestType GetTransitionKindList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
 RequestResult RequestHandler::GetTransitionKindList(const Request &)
 {
-	json responseData;
-	responseData["transitionKinds"] = Utils::Obs::ArrayHelper::GetTransitionKindList();
-	return RequestResult::Success(responseData);
+	GetTransitionKindListResponse resp{
+		.transitionKinds = Utils::Obs::ArrayHelper::GetTransitionKindList(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets an array of all scene transitions in OBS.
- *
- * @responseField currentSceneTransitionName | String         | Name of the current scene transition. Can be null
- * @responseField currentSceneTransitionUuid | String         | UUID of the current scene transition. Can be null
- * @responseField currentSceneTransitionKind | String         | Kind of the current scene transition. Can be null
- * @responseField transitions                | Array<Object> | Array of transitions
- *
- * @requestType GetSceneTransitionList
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::GetSceneTransitionList(const Request &)
 {
-	json responseData;
+	GetSceneTransitionListResponse resp;
 
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (transition) {
-		responseData["currentSceneTransitionName"] = obs_source_get_name(transition);
-		responseData["currentSceneTransitionUuid"] = obs_source_get_uuid(transition);
-		responseData["currentSceneTransitionKind"] = obs_source_get_id(transition);
-	} else {
-		responseData["currentSceneTransitionName"] = nullptr;
-		responseData["currentSceneTransitionUuid"] = nullptr;
-		responseData["currentSceneTransitionKind"] = nullptr;
+		resp.currentSceneTransitionName = obs_source_get_name(transition);
+		resp.currentSceneTransitionUuid = obs_source_get_uuid(transition);
+		resp.currentSceneTransitionKind = obs_source_get_id(transition);
 	}
 
-	responseData["transitions"] = Utils::Obs::ArrayHelper::GetSceneTransitionList();
+	resp.transitions = Utils::Obs::ArrayHelper::GetSceneTransitionList();
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Gets information about the current scene transition.
- *
- * @responseField transitionName         | String  | Name of the transition
- * @responseField transitionUuid         | String  | UUID of the transition
- * @responseField transitionKind         | String  | Kind of the transition
- * @responseField transitionFixed        | Boolean | Whether the transition uses a fixed (unconfigurable) duration
- * @responseField transitionDuration     | Number  | Configured transition duration in milliseconds. `null` if transition is fixed
- * @responseField transitionConfigurable | Boolean | Whether the transition supports being configured
- * @responseField transitionSettings     | Object  | Object of settings for the transition. `null` if transition is not configurable
- *
- * @requestType GetCurrentSceneTransition
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::GetCurrentSceneTransition(const Request &)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
@@ -102,55 +56,41 @@ RequestResult RequestHandler::GetCurrentSceneTransition(const Request &)
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "OBS does not currently have a scene transition set."); // This should not happen!
 
-	json responseData;
-	responseData["transitionName"] = obs_source_get_name(transition);
-	responseData["transitionUuid"] = obs_source_get_uuid(transition);
-	responseData["transitionKind"] = obs_source_get_id(transition);
+	GetCurrentSceneTransitionResponse resp{
+		.transitionName = obs_source_get_name(transition),
+		.transitionUuid = obs_source_get_uuid(transition),
+		.transitionKind = obs_source_get_id(transition),
+	};
 
 	if (obs_transition_fixed(transition)) {
-		responseData["transitionFixed"] = true;
-		responseData["transitionDuration"] = nullptr;
+		resp.transitionFixed = true;
+		resp.transitionDuration = std::nullopt;
 	} else {
-		responseData["transitionFixed"] = false;
-		responseData["transitionDuration"] = obs_frontend_get_transition_duration();
+		resp.transitionFixed = false;
+		resp.transitionDuration = static_cast<int64_t>(obs_frontend_get_transition_duration());
 	}
 
 	if (obs_source_configurable(transition)) {
-		responseData["transitionConfigurable"] = true;
+		resp.transitionConfigurable = true;
 		OBSDataAutoRelease transitionSettings = obs_source_get_settings(transition);
-		responseData["transitionSettings"] = Utils::Json::ObsDataToJson(transitionSettings);
+		resp.transitionSettings = Utils::Json::ObsDataToRawJson(transitionSettings);
 	} else {
-		responseData["transitionConfigurable"] = false;
-		responseData["transitionSettings"] = nullptr;
+		resp.transitionConfigurable = false;
+		resp.transitionSettings = std::nullopt;
 	}
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the current scene transition.
- *
- * Small note: While the namespace of scene transitions is generally unique, that uniqueness is not a guarantee as it is with other resources like inputs.
- *
- * @requestField transitionName | String | Name of the transition to make active
- *
- * @requestType SetCurrentSceneTransition
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::SetCurrentSceneTransition(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("transitionName", statusCode, comment))
+	auto req = ParseRequest<SetCurrentSceneTransitionRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string transitionName = request.RequestData["transitionName"];
-
-	OBSSourceAutoRelease transition = Utils::Obs::SearchHelper::GetSceneTransitionByName(transitionName);
+	OBSSourceAutoRelease transition = Utils::Obs::SearchHelper::GetSceneTransitionByName(req->transitionName.value());
 	if (!transition)
 		return RequestResult::Error(RequestStatus::ResourceNotFound, "No scene transition was found by that name.");
 
@@ -159,50 +99,25 @@ RequestResult RequestHandler::SetCurrentSceneTransition(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Sets the duration of the current scene transition, if it is not fixed.
- *
- * @requestField transitionDuration | Number | Duration in milliseconds | >= 50, <= 20000
- *
- * @requestType SetCurrentSceneTransitionDuration
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::SetCurrentSceneTransitionDuration(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateNumber("transitionDuration", statusCode, comment, 50, 20000))
+	auto req = ParseRequest<SetCurrentSceneTransitionDurationRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	int transitionDuration = request.RequestData["transitionDuration"];
-
-	obs_frontend_set_transition_duration(transitionDuration);
+	obs_frontend_set_transition_duration(static_cast<int>(req->transitionDuration.value()));
 
 	return RequestResult::Success();
 }
 
-/**
- * Sets the settings of the current scene transition.
- *
- * @requestField transitionSettings | Object  | Settings object to apply to the transition. Can be `{}`
- * @requestField ?overlay           | Boolean | Whether to overlay over the current settings or replace them | true
- *
- * @requestType SetCurrentSceneTransitionSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::SetCurrentSceneTransitionSettings(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateObject("transitionSettings", statusCode, comment, true))
+	auto req = ParseRequest<SetCurrentSceneTransitionSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
@@ -214,15 +129,9 @@ RequestResult RequestHandler::SetCurrentSceneTransitionSettings(const Request &r
 		return RequestResult::Error(RequestStatus::ResourceNotConfigurable,
 					    "The current transition does not support custom settings.");
 
-	bool overlay = true;
-	if (request.Contains("overlay")) {
-		if (!request.ValidateOptionalBoolean("overlay", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
+	const bool overlay = req->overlay.value_or(true);
 
-		overlay = request.RequestData["overlay"];
-	}
-
-	OBSDataAutoRelease newSettings = Utils::Json::JsonToObsData(request.RequestData["transitionSettings"]);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->transitionSettings);
 	if (!newSettings)
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
 					    "An internal data conversion operation failed. Please report this!");
@@ -237,20 +146,6 @@ RequestResult RequestHandler::SetCurrentSceneTransitionSettings(const Request &r
 	return RequestResult::Success();
 }
 
-/**
- * Gets the cursor position of the current scene transition.
- *
- * Note: `transitionCursor` will return 1.0 when the transition is inactive.
- *
- * @responseField transitionCursor | Number | Cursor position, between 0.0 and 1.0
- *
- * @requestType GetCurrentSceneTransitionCursor
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::GetCurrentSceneTransitionCursor(const Request &)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
@@ -258,22 +153,12 @@ RequestResult RequestHandler::GetCurrentSceneTransitionCursor(const Request &)
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "OBS does not currently have a scene transition set."); // This should not happen!
 
-	json responseData;
-	responseData["transitionCursor"] = obs_transition_get_time(transition);
-
-	return RequestResult::Success(responseData);
+	GetCurrentSceneTransitionCursorResponse resp{
+		.transitionCursor = obs_transition_get_time(transition),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Triggers the current scene transition. Same functionality as the `Transition` button in studio mode.
- *
- * @requestType TriggerStudioModeTransition
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::TriggerStudioModeTransition(const Request &)
 {
 	if (!obs_frontend_preview_program_mode_active())
@@ -286,21 +171,6 @@ RequestResult RequestHandler::TriggerStudioModeTransition(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Sets the position of the TBar.
- *
- * **Very important note**: This will be deprecated and replaced in a future version of obs-websocket.
- *
- * @requestField position | Number  | New position | >= 0.0, <= 1.0
- * @requestField ?release | Boolean | Whether to release the TBar. Only set `false` if you know that you will be sending another position update | `true`
- *
- * @requestType SetTBarPosition
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category transitions
- */
 RequestResult RequestHandler::SetTBarPosition(const Request &request)
 {
 	if (!obs_frontend_preview_program_mode_active())
@@ -308,26 +178,18 @@ RequestResult RequestHandler::SetTBarPosition(const Request &request)
 
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateNumber("position", statusCode, comment, 0.0, 1.0))
+	auto req = ParseRequest<SetTBarPositionRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
-
-	bool release = true;
-	if (request.Contains("release")) {
-		if (!request.ValidateOptionalBoolean("release", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
-		release = request.RequestData["release"];
-	}
 
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "OBS does not currently have a scene transition set."); // This should not happen!
 
-	float position = request.RequestData["position"];
+	obs_frontend_set_tbar_position(static_cast<int>(std::round(req->position.value() * 1024.0)));
 
-	obs_frontend_set_tbar_position((int)round(position * 1024.0));
-
-	if (release)
+	if (req->release.value_or(true))
 		obs_frontend_release_tbar();
 
 	return RequestResult::Success();

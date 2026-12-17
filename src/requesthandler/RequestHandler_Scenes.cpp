@@ -17,141 +17,90 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include "RequestHandler.h"
+#include <cstring>
 
-/**
- * Gets an array of scenes in OBS.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the scenes are in
- * 
- * @responseField currentProgramSceneName | String        | Current program scene name. Can be `null` if non-main canvas or internal state desync
- * @responseField currentProgramSceneUuid | String        | Current program scene UUID. Can be `null` if non-main canvas or internal state desync
- * @responseField currentPreviewSceneName | String        | Current preview scene name. `null` if not in studio mode or non-main canvas
- * @responseField currentPreviewSceneUuid | String        | Current preview scene UUID. `null` if not in studio mode or non-main canvas
- * @responseField scenes                  | Array<Object> | Array of scenes
- *
- * @requestType GetSceneList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
+#include "RequestHandler.h"
+#include "../protocol/requests/Scenes.h"
+
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
 RequestResult RequestHandler::GetSceneList(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSCanvasAutoRelease canvas = request.AcquireCanvas("canvasUuid", statusCode, comment);
+	auto req = ParseRequest<GetSceneListRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSCanvasAutoRelease canvas = AcquireCanvas(*req, statusCode, comment);
 	if (!canvas)
 		return RequestResult::Error(statusCode, comment);
 
-	json responseData;
+	GetSceneListResponse resp;
 
 	if (obs_canvas_get_flags(canvas) & MAIN) { // Main canvas, which has a program scene, preview scene, and scene order
 		OBSSourceAutoRelease currentProgramScene = obs_frontend_get_current_scene();
 		if (currentProgramScene) {
-			responseData["currentProgramSceneName"] = obs_source_get_name(currentProgramScene);
-			responseData["currentProgramSceneUuid"] = obs_source_get_uuid(currentProgramScene);
-		} else {
-			responseData["currentProgramSceneName"] = nullptr;
-			responseData["currentProgramSceneUuid"] = nullptr;
+			resp.currentProgramSceneName = obs_source_get_name(currentProgramScene);
+			resp.currentProgramSceneUuid = obs_source_get_uuid(currentProgramScene);
 		}
 
 		OBSSourceAutoRelease currentPreviewScene = obs_frontend_get_current_preview_scene();
 		if (currentPreviewScene) {
-			responseData["currentPreviewSceneName"] = obs_source_get_name(currentPreviewScene);
-			responseData["currentPreviewSceneUuid"] = obs_source_get_uuid(currentPreviewScene);
-		} else {
-			responseData["currentPreviewSceneName"] = nullptr;
-			responseData["currentPreviewSceneUuid"] = nullptr;
+			resp.currentPreviewSceneName = obs_source_get_name(currentPreviewScene);
+			resp.currentPreviewSceneUuid = obs_source_get_uuid(currentPreviewScene);
 		}
-		responseData["scenes"] = Utils::Obs::ArrayHelper::GetSceneList();
+		resp.scenes = Utils::Obs::ArrayHelper::GetSceneList();
 	} else { // Non-main canvas, which only has an unordered array of scenes
-		responseData["currentProgramSceneName"] = nullptr;
-		responseData["currentProgramSceneUuid"] = nullptr;
-		responseData["currentProgramSceneName"] = nullptr;
-		responseData["currentProgramSceneUuid"] = nullptr;
-		responseData["scenes"] = Utils::Obs::ArrayHelper::GetCanvasSceneList(canvas);
+		resp.scenes = Utils::Obs::ArrayHelper::GetCanvasSceneList(canvas);
 	}
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Gets an array of all groups in OBS.
- *
- * Groups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.
- *
- * @responseField groups | Array<String> | Array of group names
- *
- * @requestType GetGroupList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::GetGroupList(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSCanvasAutoRelease canvas = request.AcquireCanvas("canvasUuid", statusCode, comment);
+	auto req = ParseRequest<GetGroupListRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSCanvasAutoRelease canvas = AcquireCanvas(*req, statusCode, comment);
 	if (!canvas)
 		return RequestResult::Error(statusCode, comment);
 
-	json responseData;
-	responseData["groups"] = Utils::Obs::ArrayHelper::GetCanvasGroupList(canvas);
-
-	return RequestResult::Success(responseData);
+	GetGroupListResponse resp{
+		.groups = Utils::Obs::ArrayHelper::GetCanvasGroupList(canvas),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets the current program scene.
- *
- * Note 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.
- *
- * Note 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases.
- *
- * @responseField sceneName               | String | Current program scene name
- * @responseField sceneUuid               | String | Current program scene UUID
- * @responseField currentProgramSceneName | String | Current program scene name (Deprecated)
- * @responseField currentProgramSceneUuid | String | Current program scene UUID (Deprecated)
- *
- * @requestType GetCurrentProgramScene
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::GetCurrentProgramScene(const Request &)
 {
-	json responseData;
 	OBSSourceAutoRelease currentProgramScene = obs_frontend_get_current_scene();
-	responseData["sceneName"] = responseData["currentProgramSceneName"] = obs_source_get_name(currentProgramScene);
-	responseData["sceneUuid"] = responseData["currentProgramSceneUuid"] = obs_source_get_uuid(currentProgramScene);
+	std::string name = obs_source_get_name(currentProgramScene);
+	std::string uuid = obs_source_get_uuid(currentProgramScene);
 
-	return RequestResult::Success(responseData);
+	GetCurrentProgramSceneResponse resp{
+		.sceneName = name,
+		.sceneUuid = uuid,
+		.currentProgramSceneName = std::move(name),
+		.currentProgramSceneUuid = std::move(uuid),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the current program scene.
- *
- * @requestField ?sceneName  | String | Scene name to set as the current program scene
- * @requestField ?sceneUuid  | String | Scene UUID to set as the current program scene
- *
- * @requestType SetCurrentProgramScene
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::SetCurrentProgramScene(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
+	auto req = ParseRequest<SetCurrentProgramSceneRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
 	if (!scene)
 		return RequestResult::Error(statusCode, comment);
 
@@ -166,54 +115,24 @@ RequestResult RequestHandler::SetCurrentProgramScene(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the current preview scene.
- *
- * Only available when studio mode is enabled.
- *
- * Note: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version.
- *
- * @responseField sceneName               | String | Current preview scene name
- * @responseField sceneUuid               | String | Current preview scene UUID
- * @responseField currentPreviewSceneName | String | Current preview scene name
- * @responseField currentPreviewSceneUuid | String | Current preview scene UUID
- *
- * @requestType GetCurrentPreviewScene
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::GetCurrentPreviewScene(const Request &)
 {
 	if (!obs_frontend_preview_program_mode_active())
 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
 
 	OBSSourceAutoRelease currentPreviewScene = obs_frontend_get_current_preview_scene();
+	std::string name = obs_source_get_name(currentPreviewScene);
+	std::string uuid = obs_source_get_uuid(currentPreviewScene);
 
-	json responseData;
-	responseData["sceneName"] = responseData["currentPreviewSceneName"] = obs_source_get_name(currentPreviewScene);
-	responseData["sceneUuid"] = responseData["currentPreviewSceneUuid"] = obs_source_get_uuid(currentPreviewScene);
-
-	return RequestResult::Success(responseData);
+	GetCurrentPreviewSceneResponse resp{
+		.sceneName = name,
+		.sceneUuid = uuid,
+		.currentPreviewSceneName = std::move(name),
+		.currentPreviewSceneUuid = std::move(uuid),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the current preview scene.
- *
- * Only available when studio mode is enabled.
- *
- * @requestField ?sceneName  | String | Scene name to set as the current preview scene
- * @requestField ?sceneUuid  | String | Scene UUID to set as the current preview scene
- *
- * @requestType SetCurrentPreviewScene
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::SetCurrentPreviewScene(const Request &request)
 {
 	if (!obs_frontend_preview_program_mode_active())
@@ -221,7 +140,11 @@ RequestResult RequestHandler::SetCurrentPreviewScene(const Request &request)
 
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
+	auto req = ParseRequest<SetCurrentPreviewSceneRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
 	if (!scene)
 		return RequestResult::Error(statusCode, comment);
 
@@ -236,31 +159,17 @@ RequestResult RequestHandler::SetCurrentPreviewScene(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Creates a new scene in OBS.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas to create the new scene in. Leave default to assume main canvas
- * @requestField sceneName   | String | Name for the new scene
- *
- * @responseField sceneUuid | String | UUID of the created scene
- *
- * @requestType CreateScene
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::CreateScene(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("sceneName", statusCode, comment))
+	auto req = ParseRequest<CreateSceneRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string sceneName = request.RequestData["sceneName"];
+	const std::string &sceneName = req->sceneName.value();
 
-	OBSCanvasAutoRelease canvas = request.AcquireCanvas("canvasUuid", statusCode, comment);
+	OBSCanvasAutoRelease canvas = AcquireCanvas(*req, statusCode, comment);
 	if (!canvas)
 		return RequestResult::Error(statusCode, comment);
 
@@ -272,31 +181,21 @@ RequestResult RequestHandler::CreateScene(const Request &request)
 	if (!createdScene)
 		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Failed to create the scene.");
 
-	json responseData;
-	responseData["sceneUuid"] = obs_source_get_uuid(obs_scene_get_source(createdScene));
-
-	return RequestResult::Success(responseData);
+	CreateSceneResponse resp{
+		.sceneUuid = obs_source_get_uuid(obs_scene_get_source(createdScene)),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Removes a scene from OBS.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the scene is in, if using the sceneName field
- * @requestField ?sceneName | String | Name of the scene to remove
- * @requestField ?sceneUuid | String | UUID of the scene to remove
- *
- * @requestType RemoveScene
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::RemoveScene(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
+	auto req = ParseRequest<RemoveSceneRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
 	if (!scene)
 		return RequestResult::Error(statusCode, comment);
 
@@ -313,30 +212,19 @@ RequestResult RequestHandler::RemoveScene(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Sets the name of a scene (rename).
- *
- * @requestField ?canvasUuid  | String | UUID of the canvas the scene is in, if using the sceneName field
- * @requestField ?sceneName   | String | Name of the scene to be renamed
- * @requestField ?sceneUuid   | String | UUID of the scene to be renamed
- * @requestField newSceneName | String | New name for the scene
- *
- * @requestType SetSceneName
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::SetSceneName(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
-	if (!(scene && request.ValidateString("newSceneName", statusCode, comment)))
+	auto req = ParseRequest<SetSceneNameRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string newSceneName = request.RequestData["newSceneName"];
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
+	if (!scene)
+		return RequestResult::Error(statusCode, comment);
+
+	const std::string &newSceneName = req->newSceneName.value();
 
 	OBSCanvasAutoRelease canvas = obs_source_get_canvas(scene);
 	OBSSourceAutoRelease existingSource = obs_canvas_get_source_by_name(canvas, newSceneName.c_str());
@@ -349,90 +237,53 @@ RequestResult RequestHandler::SetSceneName(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the scene transition overridden for a scene.
- *
- * Note: A transition UUID response field is not currently able to be implemented as of 2024-1-18.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the scene is in, if using the sceneName field
- * @requestField ?sceneName  | String | Name of the scene
- * @requestField ?sceneUuid  | String | UUID of the scene
- *
- * @responseField transitionName     | String | Name of the overridden scene transition, else `null`
- * @responseField transitionDuration | Number | Duration of the overridden scene transition, else `null`
- *
- * @requestType GetSceneSceneTransitionOverride
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::GetSceneSceneTransitionOverride(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
+	auto req = ParseRequest<GetSceneSceneTransitionOverrideRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
 	if (!scene)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(scene);
 
-	json responseData;
+	GetSceneSceneTransitionOverrideResponse resp;
 	const char *transitionName = obs_data_get_string(privateSettings, "transition");
 	if (transitionName && strlen(transitionName))
-		responseData["transitionName"] = transitionName;
-	else
-		responseData["transitionName"] = nullptr;
+		resp.transitionName = std::string(transitionName);
 
 	if (obs_data_has_user_value(privateSettings, "transition_duration"))
-		responseData["transitionDuration"] = obs_data_get_int(privateSettings, "transition_duration");
-	else
-		responseData["transitionDuration"] = nullptr;
+		resp.transitionDuration = obs_data_get_int(privateSettings, "transition_duration");
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the scene transition overridden for a scene.
- *
- * @requestField ?canvasUuid         | String | UUID of the canvas the scene is in, if using the sceneName field
- * @requestField ?sceneName          | String | Name of the scene
- * @requestField ?sceneUuid          | String | UUID of the scene
- * @requestField ?transitionName     | String | Name of the scene transition to use as override. Specify `null` to remove | Unchanged
- * @requestField ?transitionDuration | Number | Duration to use for any overridden transition. Specify `null` to remove | >= 50, <= 20000 | Unchanged
- *
- * @requestType SetSceneSceneTransitionOverride
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category scenes
- */
 RequestResult RequestHandler::SetSceneSceneTransitionOverride(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease scene = request.AcquireScene(statusCode, comment);
+	auto req = ParseRequest<SetSceneSceneTransitionOverrideRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease scene = AcquireScene(*req, statusCode, comment);
 	if (!scene)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(scene);
 
-	bool hasName = request.RequestData.contains("transitionName");
-	if (hasName && !request.RequestData["transitionName"].is_null()) {
-		if (!request.ValidateOptionalString("transitionName", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
+	const bool hasName = req->transitionName.has_value();
+	const bool hasDuration = req->transitionDuration.has_value();
+
+	if (hasName && req->transitionName->has_value()) {
 		OBSSourceAutoRelease transition =
-			Utils::Obs::SearchHelper::GetSceneTransitionByName(request.RequestData["transitionName"]);
+			Utils::Obs::SearchHelper::GetSceneTransitionByName((*req->transitionName)->value());
 		if (!transition)
 			return RequestResult::Error(RequestStatus::ResourceNotFound, "No scene transition was found by that name.");
-	}
-
-	bool hasDuration = request.RequestData.contains("transitionDuration");
-	if (hasDuration && !request.RequestData["transitionDuration"].is_null()) {
-		if (!request.ValidateOptionalNumber("transitionDuration", statusCode, comment, 50, 20000))
-			return RequestResult::Error(statusCode, comment);
 	}
 
 	if (!hasName && !hasDuration)
@@ -440,19 +291,18 @@ RequestResult RequestHandler::SetSceneSceneTransitionOverride(const Request &req
 					    "Your request data must include either `transitionName` or `transitionDuration`.");
 
 	if (hasName) {
-		if (request.RequestData["transitionName"].is_null()) {
+		if (!req->transitionName->has_value()) {
 			obs_data_erase(privateSettings, "transition");
 		} else {
-			std::string transitionName = request.RequestData["transitionName"];
-			obs_data_set_string(privateSettings, "transition", transitionName.c_str());
+			obs_data_set_string(privateSettings, "transition", (*req->transitionName)->value().c_str());
 		}
 	}
 
 	if (hasDuration) {
-		if (request.RequestData["transitionDuration"].is_null()) {
+		if (!req->transitionDuration->has_value()) {
 			obs_data_erase(privateSettings, "transition_duration");
 		} else {
-			obs_data_set_int(privateSettings, "transition_duration", request.RequestData["transitionDuration"]);
+			obs_data_set_int(privateSettings, "transition_duration", (*req->transitionDuration)->value());
 		}
 	}
 

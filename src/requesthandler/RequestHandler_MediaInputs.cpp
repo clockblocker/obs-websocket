@@ -18,131 +18,83 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "../protocol/requests/MediaInputs.h"
 
-bool IsMediaTimeValid(obs_source_t *input)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static bool IsMediaTimeValid(obs_source_t *input)
 {
 	auto mediaState = obs_source_media_get_state(input);
 	return mediaState == OBS_MEDIA_STATE_PLAYING || mediaState == OBS_MEDIA_STATE_PAUSED;
 }
 
-/**
- * Gets the status of a media input.
- *
- * Media States:
- *
- * - `OBS_MEDIA_STATE_NONE`
- * - `OBS_MEDIA_STATE_PLAYING`
- * - `OBS_MEDIA_STATE_OPENING`
- * - `OBS_MEDIA_STATE_BUFFERING`
- * - `OBS_MEDIA_STATE_PAUSED`
- * - `OBS_MEDIA_STATE_STOPPED`
- * - `OBS_MEDIA_STATE_ENDED`
- * - `OBS_MEDIA_STATE_ERROR`
- *
- * @requestField ?inputName | String | Name of the media input
- * @requestField ?inputUuid | String | UUID of the media input
- *
- * @responseField mediaState    | String | State of the media input
- * @responseField mediaDuration | Number | Total duration of the playing media in milliseconds. `null` if not playing
- * @responseField mediaCursor   | Number | Position of the cursor in milliseconds. `null` if not playing
- *
- * @requestType GetMediaInputStatus
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category media inputs
- */
 RequestResult RequestHandler::GetMediaInputStatus(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetMediaInputStatusRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
-	json responseData;
-	responseData["mediaState"] = obs_source_media_get_state(input);
-	;
+	GetMediaInputStatusResponse resp{
+		.mediaState = Utils::Json::ToProtocolMediaState(obs_source_media_get_state(input)),
+	};
 
 	if (IsMediaTimeValid(input)) {
-		responseData["mediaDuration"] = obs_source_media_get_duration(input);
-		responseData["mediaCursor"] = obs_source_media_get_time(input);
+		resp.mediaDuration = obs_source_media_get_duration(input);
+		resp.mediaCursor = obs_source_media_get_time(input);
 	} else {
-		responseData["mediaDuration"] = nullptr;
-		responseData["mediaCursor"] = nullptr;
+		resp.mediaDuration = std::nullopt;
+		resp.mediaCursor = std::nullopt;
 	}
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the cursor position of a media input.
- *
- * This request does not perform bounds checking of the cursor position.
- *
- * @requestField ?inputName  | String | Name of the media input
- * @requestField ?inputUuid  | String | UUID of the media input
- * @requestField mediaCursor | Number | New cursor position to set | >= 0
- *
- * @requestType SetMediaInputCursor
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category media inputs
- */
 RequestResult RequestHandler::SetMediaInputCursor(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateNumber("mediaCursor", statusCode, comment, 0)))
+	auto req = ParseRequest<SetMediaInputCursorRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!IsMediaTimeValid(input))
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "The media input must be playing or paused in order to set the cursor position.");
 
-	int64_t mediaCursor = request.RequestData["mediaCursor"];
-
 	// Yes, we're setting the time without checking if it's valid. Can't baby everything.
-	obs_source_media_set_time(input, mediaCursor);
+	obs_source_media_set_time(input, req->mediaCursor.value());
 
 	return RequestResult::Success();
 }
 
-/**
- * Offsets the current cursor position of a media input by the specified value.
- *
- * This request does not perform bounds checking of the cursor position.
- *
- * @requestField ?inputName        | String | Name of the media input
- * @requestField ?inputUuid        | String | UUID of the media input
- * @requestField mediaCursorOffset | Number | Value to offset the current cursor position by | None
- *
- * @requestType OffsetMediaInputCursor
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category media inputs
- */
 RequestResult RequestHandler::OffsetMediaInputCursor(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateNumber("mediaCursorOffset", statusCode, comment)))
+	auto req = ParseRequest<OffsetMediaInputCursorRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!IsMediaTimeValid(input))
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "The media input must be playing or paused in order to set the cursor position.");
 
-	int64_t mediaCursorOffset = request.RequestData["mediaCursorOffset"];
-	int64_t mediaCursor = obs_source_media_get_time(input) + mediaCursorOffset;
-
+	int64_t mediaCursor = obs_source_media_get_time(input) + req->mediaCursorOffset;
 	if (mediaCursor < 0)
 		mediaCursor = 0;
 
@@ -151,31 +103,19 @@ RequestResult RequestHandler::OffsetMediaInputCursor(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Triggers an action on a media input.
- *
- * @requestField ?inputName  | String | Name of the media input
- * @requestField ?inputUuid  | String | UUID of the media input
- * @requestField mediaAction | String | Identifier of the `ObsMediaInputAction` enum
- *
- * @requestType TriggerMediaInputAction
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category media inputs
- */
 RequestResult RequestHandler::TriggerMediaInputAction(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateString("mediaAction", statusCode, comment)))
+	auto req = ParseRequest<TriggerMediaInputActionRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	enum ObsMediaInputAction mediaAction = request.RequestData["mediaAction"];
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
 
-	switch (mediaAction) {
+	switch (req->mediaAction) {
 	default:
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE:
 		return RequestResult::Error(RequestStatus::InvalidRequestField,

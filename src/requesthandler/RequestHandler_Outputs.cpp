@@ -18,6 +18,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "../protocol/requests/Outputs.h"
+
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
 
 static bool VirtualCamAvailable()
 {
@@ -31,67 +35,34 @@ static bool ReplayBufferAvailable()
 	return output != nullptr;
 }
 
-/**
- * Gets the status of the virtualcam output.
- *
- * @responseField outputActive | Boolean | Whether the output is active
- *
- * @requestType GetVirtualCamStatus
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category outputs
- * @api requests
- */
 RequestResult RequestHandler::GetVirtualCamStatus(const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
 
-	json responseData;
-	responseData["outputActive"] = obs_frontend_virtualcam_active();
-	return RequestResult::Success(responseData);
+	GetVirtualCamStatusResponse resp{
+		.outputActive = obs_frontend_virtualcam_active(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Toggles the state of the virtualcam output.
- *
- * @responseField outputActive | Boolean | Whether the output is active
- *
- * @requestType ToggleVirtualCam
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category outputs
- * @api requests
- */
 RequestResult RequestHandler::ToggleVirtualCam(const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
 
 	bool outputActive = obs_frontend_virtualcam_active();
-
 	if (outputActive)
 		obs_frontend_stop_virtualcam();
 	else
 		obs_frontend_start_virtualcam();
 
-	json responseData;
-	responseData["outputActive"] = !outputActive;
-	return RequestResult::Success(responseData);
+	ToggleVirtualCamResponse resp{
+		.outputActive = !outputActive,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Starts the virtualcam output.
- *
- * @requestType StartVirtualCam
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StartVirtualCam(const Request &)
 {
 	if (!VirtualCamAvailable())
@@ -105,16 +76,6 @@ RequestResult RequestHandler::StartVirtualCam(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Stops the virtualcam output.
- *
- * @requestType StopVirtualCam
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StopVirtualCam(const Request &)
 {
 	if (!VirtualCamAvailable())
@@ -128,67 +89,34 @@ RequestResult RequestHandler::StopVirtualCam(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the status of the replay buffer output.
- *
- * @responseField outputActive | Boolean | Whether the output is active
- *
- * @requestType GetReplayBufferStatus
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category outputs
- * @api requests
- */
 RequestResult RequestHandler::GetReplayBufferStatus(const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
 
-	json responseData;
-	responseData["outputActive"] = obs_frontend_replay_buffer_active();
-	return RequestResult::Success(responseData);
+	GetReplayBufferStatusResponse resp{
+		.outputActive = obs_frontend_replay_buffer_active(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Toggles the state of the replay buffer output.
- *
- * @responseField outputActive | Boolean | Whether the output is active
- *
- * @requestType ToggleReplayBuffer
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category outputs
- * @api requests
- */
 RequestResult RequestHandler::ToggleReplayBuffer(const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
 
 	bool outputActive = obs_frontend_replay_buffer_active();
-
 	if (outputActive)
 		obs_frontend_replay_buffer_stop();
 	else
 		obs_frontend_replay_buffer_start();
 
-	json responseData;
-	responseData["outputActive"] = !outputActive;
-	return RequestResult::Success(responseData);
+	ToggleReplayBufferResponse resp{
+		.outputActive = !outputActive,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Starts the replay buffer output.
- *
- * @requestType StartReplayBuffer
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StartReplayBuffer(const Request &)
 {
 	if (!ReplayBufferAvailable())
@@ -202,16 +130,6 @@ RequestResult RequestHandler::StartReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Stops the replay buffer output.
- *
- * @requestType StopReplayBuffer
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StopReplayBuffer(const Request &)
 {
 	if (!ReplayBufferAvailable())
@@ -225,16 +143,6 @@ RequestResult RequestHandler::StopReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Saves the contents of the replay buffer output.
- *
- * @requestType SaveReplayBuffer
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::SaveReplayBuffer(const Request &)
 {
 	if (!ReplayBufferAvailable())
@@ -248,18 +156,6 @@ RequestResult RequestHandler::SaveReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the filename of the last replay buffer save file.
- *
- * @responseField savedReplayPath | String | File path
- *
- * @requestType GetLastReplayBufferReplay
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::GetLastReplayBufferReplay(const Request &)
 {
 	if (!ReplayBufferAvailable())
@@ -268,93 +164,56 @@ RequestResult RequestHandler::GetLastReplayBufferReplay(const Request &)
 	if (!obs_frontend_replay_buffer_active())
 		return RequestResult::Error(RequestStatus::OutputNotRunning);
 
-	json responseData;
-	responseData["savedReplayPath"] = Utils::Obs::StringHelper::GetLastReplayBufferFileName();
-	return RequestResult::Success(responseData);
+	GetLastReplayBufferReplayResponse resp{
+		.savedReplayPath = Utils::Obs::StringHelper::GetLastReplayBufferFileName(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets the list of available outputs.
- * 
- * @responseField outputs | Array<Object> | Array of outputs
- *
- * @requestType GetOutputList
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::GetOutputList(const Request &)
 {
-	json responseData;
-	responseData["outputs"] = Utils::Obs::ArrayHelper::GetOutputList();
-	return RequestResult::Success(responseData);
+	GetOutputListResponse resp{
+		.outputs = Utils::Obs::ArrayHelper::GetOutputList(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets the status of an output.
- *
- * @requestField outputName | String | Output name
- *
- * @responseField outputActive        | Boolean | Whether the output is active
- * @responseField outputReconnecting  | Boolean | Whether the output is reconnecting
- * @responseField outputTimecode      | String  | Current formatted timecode string for the output
- * @responseField outputDuration      | Number  | Current duration in milliseconds for the output
- * @responseField outputCongestion    | Number  | Congestion of the output
- * @responseField outputBytes         | Number  | Number of bytes sent by the output
- * @responseField outputSkippedFrames | Number  | Number of frames skipped by the output's process
- * @responseField outputTotalFrames   | Number  | Total number of frames delivered by the output's process
- *
- * @requestType GetOutputStatus
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::GetOutputStatus(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
+	auto req = ParseRequest<GetOutputStatusRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
 	if (!output)
 		return RequestResult::Error(statusCode, comment);
 
 	uint64_t outputDuration = Utils::Obs::NumberHelper::GetOutputDuration(output);
 
-	json responseData;
-	responseData["outputActive"] = obs_output_active(output);
-	responseData["outputReconnecting"] = obs_output_reconnecting(output);
-	responseData["outputTimecode"] = Utils::Obs::StringHelper::DurationToTimecode(outputDuration);
-	responseData["outputDuration"] = outputDuration;
-	responseData["outputCongestion"] = obs_output_get_congestion(output);
-	responseData["outputBytes"] = obs_output_get_total_bytes(output);
-	responseData["outputSkippedFrames"] = obs_output_get_frames_dropped(output);
-	responseData["outputTotalFrames"] = obs_output_get_total_frames(output);
-
-	return RequestResult::Success(responseData);
+	GetOutputStatusResponse resp{
+		.outputActive = obs_output_active(output),
+		.outputReconnecting = obs_output_reconnecting(output),
+		.outputTimecode = Utils::Obs::StringHelper::DurationToTimecode(outputDuration),
+		.outputDuration = outputDuration,
+		.outputCongestion = obs_output_get_congestion(output),
+		.outputBytes = static_cast<uint64_t>(obs_output_get_total_bytes(output)),
+		.outputSkippedFrames = obs_output_get_frames_dropped(output),
+		.outputTotalFrames = obs_output_get_total_frames(output),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Toggles the status of an output.
- *
- * @requestField outputName | String | Output name
- *
- * @responseField outputActive | Boolean | Whether the output is active
- * 
- * @requestType ToggleOutput
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::ToggleOutput(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
+	auto req = ParseRequest<ToggleOutputRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
 	if (!output)
 		return RequestResult::Error(statusCode, comment);
 
@@ -364,28 +223,21 @@ RequestResult RequestHandler::ToggleOutput(const Request &request)
 	else
 		obs_output_start(output);
 
-	json responseData;
-	responseData["outputActive"] = !outputActive;
-	return RequestResult::Success(responseData);
+	ToggleOutputResponse resp{
+		.outputActive = !outputActive,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Starts an output.
- *
- * @requestField outputName | String | Output name
- *
- * @requestType StartOutput
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StartOutput(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
+	auto req = ParseRequest<StartOutputRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
 	if (!output)
 		return RequestResult::Error(statusCode, comment);
 
@@ -397,23 +249,15 @@ RequestResult RequestHandler::StartOutput(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Stops an output.
- *
- * @requestField outputName | String | Output name
- *
- * @requestType StopOutput
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::StopOutput(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
+	auto req = ParseRequest<StopOutputRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
 	if (!output)
 		return RequestResult::Error(statusCode, comment);
 
@@ -425,59 +269,40 @@ RequestResult RequestHandler::StopOutput(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the settings of an output.
- *
- * @requestField outputName | String | Output name
- *
- * @responseField outputSettings | Object | Output settings
- *
- * @requestType GetOutputSettings
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::GetOutputSettings(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
+	auto req = ParseRequest<GetOutputSettingsRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
 	if (!output)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSDataAutoRelease outputSettings = obs_output_get_settings(output);
 
-	json responseData;
-	responseData["outputSettings"] = Utils::Json::ObsDataToJson(outputSettings);
-	return RequestResult::Success(responseData);
+	GetOutputSettingsResponse resp{
+		.outputSettings = Utils::Json::ObsDataToRawJson(outputSettings),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the settings of an output.
- *
- * @requestField outputName     | String | Output name
- * @requestField outputSettings | Object | Output settings
- *
- * @requestType SetOutputSettings
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category outputs
- */
 RequestResult RequestHandler::SetOutputSettings(const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSOutputAutoRelease output = request.AcquireOutput("outputName", statusCode, comment);
-	if (!(output && request.ValidateObject("outputSettings", statusCode, comment, true)))
+	auto req = ParseRequest<SetOutputSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	OBSDataAutoRelease newSettings = Utils::Json::JsonToObsData(request.RequestData["outputSettings"]);
+	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	if (!output)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->outputSettings);
 	if (!newSettings)
-		// This should never happen
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
 					    "An internal data conversion operation failed. Please report this!");
 

@@ -69,14 +69,22 @@ template <class ReqT>
 inline obs_source_t *AcquireScene(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
 				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	return Request::AcquireScene(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	if constexpr (requires { req.canvasUuid; }) {
+		return Request::AcquireScene(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	} else {
+		return Request::AcquireScene(std::nullopt, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	}
 }
 
 template <class ReqT>
 inline obs_scene_t *AcquireScene2(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
 				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	return Request::AcquireScene2(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	if constexpr (requires { req.canvasUuid; }) {
+		return Request::AcquireScene2(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	} else {
+		return Request::AcquireScene2(std::nullopt, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+	}
 }
 
 template <class ReqT>
