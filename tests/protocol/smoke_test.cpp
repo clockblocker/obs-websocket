@@ -19,6 +19,7 @@
 #include "protocol/Enums.h"
 #include "protocol/MsgPack.h"
 #include "protocol/RequestCodec.h"
+#include "protocol/catalog/CommonProse.h"
 
 using namespace ObsWebSocket::Protocol;
 
@@ -157,11 +158,12 @@ int main()
 	OBS_CHECK(parsedHello->authentication.has_value());
 	OBS_CHECK(parsedHello->authentication->challenge == "abc=");
 
-	// 2. Public-only reflect-cpp introspection check (zero rfl::internal)
+	// 2. Public-only reflect-cpp introspection check (zero rfl::internal) + exporter-only prose separation
 	size_t fieldCount = 0;
 	rfl::for_each_field<HelloData>([&](const auto &fd) {
 		++fieldCount;
-		OBS_CHECK(!fd.description.empty());
+		OBS_CHECK(fd.description.empty());
+		OBS_CHECK(!CatalogMeta::find_field_prose<HelloData>(fd.name).empty());
 		if (fd.name == "authentication") {
 			OBS_CHECK(fd.presence == rfl::FieldPresence::Omittable);
 			OBS_CHECK(!fd.nullable);

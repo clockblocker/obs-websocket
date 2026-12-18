@@ -734,6 +734,64 @@ void TestMsgPackEdgeCasesAndErrors()
 	OBS_CHECK(!MsgPack::DecodeToJson(deepArr).has_value());
 }
 
+template <class StructT>
+void VerifyStructProseMatchesWireFields()
+{
+	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<StructT>>;
+	if constexpr (std::is_same_v<U, rfl::Nothing> || std::is_empty_v<U>)
+		return;
+
+	std::set<std::string_view> wireNames;
+	rfl::for_each_field<U>([&](const auto &fd) {
+		wireNames.insert(fd.name);
+		// Ensure wire-level rfl::Metadata carries zero human prose on OBS DTOs
+		OBS_CHECK(fd.description.empty());
+	});
+
+	for (const auto &entry : CatalogMeta::struct_field_prose<U>()) {
+		OBS_CHECK(wireNames.count(entry.name) == 1);
+		OBS_CHECK(!entry.description.empty());
+	}
+}
+
+void TestWireVsCatalogProseSeparation()
+{
+	// 1. Verify the 4 wire-rename DTOs retain their exact renames while carrying zero prose in rfl::Metadata
+	VerifyStructProseMatchesWireFields<InputAudioTracks>();
+	VerifyStructProseMatchesWireFields<InputAudioTracksPatch>();
+	VerifyStructProseMatchesWireFields<OutputFlags>();
+	VerifyStructProseMatchesWireFields<IncomingWireEnvelope>();
+	OBS_CHECK(CatalogMeta::find_field_prose<InputAudioTracks>("1") == "Audio track 1 enabled");
+	OBS_CHECK(CatalogMeta::find_field_prose<InputAudioTracksPatch>("6") == "Audio track 6 enabled");
+	OBS_CHECK(CatalogMeta::find_field_prose<IncomingWireEnvelope>("request-type") == "Legacy 4.x sentinel");
+	OBS_CHECK(CatalogMeta::find_field_prose<KeyModifiers>("shift") == "Press Shift");
+	OBS_CHECK(CatalogMeta::find_field_prose<CanvasVideoSettings>("fpsNumerator") == "Numerator of the fractional FPS value");
+
+	// 2. Verify all 9 OpCode envelopes match wire fields and carry zero prose in rfl::Metadata
+	rfl::rpc::for_each_procedure<ObsApi::OpCodeEnvelopes>([](auto tag) {
+		using Env = typename decltype(tag)::type;
+		VerifyStructProseMatchesWireFields<Env>();
+	});
+
+	// 3. Verify all 149 published request/response DTOs match wire fields with zero stale prose names
+	rfl::rpc::for_each_procedure<ObsApi::Procedures>([](auto tag) {
+		using Proc = typename decltype(tag)::type;
+		using Traits = rfl::rpc::ProcedureTraits<Proc>;
+		VerifyStructProseMatchesWireFields<typename Traits::Payload>();
+		VerifyStructProseMatchesWireFields<typename Traits::Success>();
+	});
+
+	// 4. Verify all 60 events have identical eventType/subscription across EventRuntimeInfo and EventContract
+	rfl::rpc::for_each_procedure<ObsApi::Events>([](auto tag) {
+		using Ev = typename decltype(tag)::type;
+		constexpr auto &rt = EventRuntimeInfo<Ev>::meta;
+		constexpr auto &cat = EventContract<Ev>::meta;
+		OBS_CHECK(rt.eventType == cat.eventType);
+		OBS_CHECK(rt.subscription == cat.subscription);
+		VerifyStructProseMatchesWireFields<typename Ev::Data>();
+	});
+}
+
 } // namespace
 
 int main()
@@ -745,6 +803,7 @@ int main()
 	TestValidationStatusesAndFieldPaths();
 	TestProjectionsAndPresentNullability();
 	TestMsgPackEdgeCasesAndErrors();
-	std::printf("ALL protocol_test checks passed (149 published + 4 private requests, 60 events, 7 enums, 9 opcodes, MsgPack)!\n");
+	TestWireVsCatalogProseSeparation();
+	std::printf("ALL protocol_test checks passed (149 published + 4 private requests, 60 events, 7 enums, 9 opcodes, MsgPack, layout split)!\n");
 	return 0;
 }

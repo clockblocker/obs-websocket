@@ -579,7 +579,7 @@ void Reset(const std::string &configDir)
 	st.webSocketApi = std::make_shared<WebSocketApi>();
 	st.webSocketApi->SetObsReady(true);
 	st.webSocketApi->SetVendorEventCallback([](std::string vendorName, std::string eventType, obs_data_t *eventData) {
-		constexpr auto &meta = ObsWebSocket::Protocol::EventContract<ObsWebSocket::Protocol::VendorEventEvent>::meta;
+		constexpr auto &meta = ObsWebSocket::Protocol::EventRuntimeInfo<ObsWebSocket::Protocol::VendorEventEvent>::meta;
 		ObsWebSocket::Protocol::VendorEventEventData payload{
 			.vendorName = std::move(vendorName),
 			.eventType = std::move(eventType),
