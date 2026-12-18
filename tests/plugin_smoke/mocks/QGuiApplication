@@ -1,0 +1,14 @@
+#pragma once
+
+#include <QScreen>
+#include <QString>
+
+class QGuiApplication {
+public:
+	static QList<QScreen *> screens()
+	{
+		static QScreen s0("HDMI-1", QRect(0, 0, 1920, 1080));
+		static QScreen s1("DP-1", QRect(1920, 0, 2560, 1440));
+		return {&s0, &s1};
+	}
+};

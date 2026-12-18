@@ -1,0 +1,12 @@
+#pragma once
+
+#include <QByteArray>
+#include <QString>
+
+class QImageWriter {
+public:
+	static QList<QByteArray> supportedImageFormats()
+	{
+		return {QByteArray("bmp"), QByteArray("jpeg"), QByteArray("jpg"), QByteArray("png"), QByteArray("webp")};
+	}
+};
