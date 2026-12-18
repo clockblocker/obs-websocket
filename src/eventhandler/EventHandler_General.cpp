@@ -18,19 +18,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/General.h"
 
-/**
- * OBS has begun the shutdown process.
- *
- * @eventType ExitStarted
- * @eventSubscription General
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category general
- * @api events
- */
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleExitStarted()
 {
-	BroadcastEvent(EventSubscription::General, "ExitStarted");
+	BroadcastTypedEvent<ExitStartedEvent>();
 }

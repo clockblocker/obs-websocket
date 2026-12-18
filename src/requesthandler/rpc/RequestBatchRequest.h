@@ -18,13 +18,28 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <string>
+
 #include "Request.h"
+#include "../../protocol/RawJsonHelpers.h"
 
 struct RequestBatchRequest : Request {
-	RequestBatchRequest(const std::string &requestType, const json &requestData,
+	RequestBatchRequest(std::string requestType, std::string requestDataRaw,
 			    RequestBatchExecutionType::RequestBatchExecutionType executionType,
-			    const json &inputVariables = nullptr, const json &outputVariables = nullptr);
+			    std::string inputVariablesRaw = {}, std::string outputVariablesRaw = {});
 
-	json InputVariables;
-	json OutputVariables;
+	bool HasInputVariables() const noexcept
+	{
+		return ObsWebSocket::Protocol::IsRawJsonObject(InputVariablesRaw) &&
+		       !ObsWebSocket::Protocol::IsRawJsonEmptyObject(InputVariablesRaw);
+	}
+
+	bool HasOutputVariables() const noexcept
+	{
+		return ObsWebSocket::Protocol::IsRawJsonObject(OutputVariablesRaw) &&
+		       !ObsWebSocket::Protocol::IsRawJsonEmptyObject(OutputVariablesRaw);
+	}
+
+	std::string InputVariablesRaw;
+	std::string OutputVariablesRaw;
 };

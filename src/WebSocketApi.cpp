@@ -18,7 +18,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "WebSocketApi.h"
 #include "requesthandler/RequestHandler.h"
-#include "utils/Json.h"
 
 #define RETURN_STATUS(status)                             \
 	{                                                 \
@@ -87,7 +86,8 @@ WebSocketApi::~WebSocketApi()
 	blog_debug("[WebSocketApi::~WebSocketApi] Finished.");
 }
 
-void WebSocketApi::BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const json &eventData, uint8_t rpcVersion)
+void WebSocketApi::BroadcastEvent(uint64_t requiredIntent, const std::string &eventType, const std::string &eventDataJson,
+				  uint8_t rpcVersion)
 {
 	if (!_obsReady)
 		return;
@@ -96,7 +96,7 @@ void WebSocketApi::BroadcastEvent(uint64_t requiredIntent, const std::string &ev
 	if (rpcVersion && rpcVersion != CURRENT_RPC_VERSION)
 		return;
 
-	std::string eventDataString = eventData.dump();
+	const std::string eventDataString = eventDataJson.empty() ? "null" : eventDataJson;
 
 	std::shared_lock l(_mutex);
 
@@ -171,20 +171,17 @@ void WebSocketApi::call_request(void *priv_data, calldata_t *cd)
 	if (!response)
 		RETURN_FAILURE();
 
-	json requestData;
-	if (request_data)
-		requestData = json::parse(request_data);
+	std::string requestDataRaw = request_data ? std::string(request_data) : std::string{};
 
 	RequestHandler requestHandler;
-	Request request(request_type, requestData);
+	Request request(request_type, std::move(requestDataRaw));
 	RequestResult requestResult = requestHandler.ProcessRequest(request);
 
 	response->status_code = (unsigned int)requestResult.StatusCode;
 	if (!requestResult.Comment.empty())
 		response->comment = bstrdup(requestResult.Comment.c_str());
-	if (requestResult.ResponseData.is_object()) {
-		std::string responseData = requestResult.ResponseData.dump();
-		response->response_data = bstrdup(responseData.c_str());
+	if (requestResult.HasResponseData()) {
+		response->response_data = bstrdup(requestResult.ResponseDataRaw.c_str());
 	}
 
 	calldata_set_ptr(cd, "response", response);

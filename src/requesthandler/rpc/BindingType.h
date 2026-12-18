@@ -1,0 +1,42 @@
+/*
+obs-websocket
+Copyright (C) 2016-2021 Stephane Lepin <stephane.lepin@gmail.com>
+Copyright (C) 2020-2021 Kyle Manning <tt2468@gmail.com>
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+#include "../RequestHandler.h"
+
+namespace ObsWebSocket::Rpc {
+
+using InvokeFn = RequestResult (*)(const Request &, const SessionPtr &);
+
+/// Compact per-category wire-name -> handler table exported by each category TU.
+/// Wire names are packed into one buffer with 1-byte lengths in pure `.rodata`
+/// (zero per-request name-pointer PIE relocations), while keeping central
+/// `RequestHandler.cpp` completely free of `reflect-cpp` headers.
+struct BindingGroup {
+	const char *names;
+	const std::uint8_t *nameLengths;
+	const InvokeFn *handlers;
+	std::size_t count;
+};
+
+} // namespace ObsWebSocket::Rpc

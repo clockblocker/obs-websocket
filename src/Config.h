@@ -20,14 +20,17 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <atomic>
+#include <optional>
+#include <string>
+
 #include <QString>
+#include <rfl/Generic.hpp>
 #include <util/config-file.h>
 
-#include "utils/Json.h"
 #include "plugin-macros.generated.h"
 
 struct Config {
-	void Load(json config = nullptr);
+	void Load(std::optional<rfl::Generic::Object> config = std::nullopt);
 	void Save();
 
 	std::atomic<bool> PortOverridden = false;
@@ -43,5 +46,5 @@ struct Config {
 	std::string ServerPassword;
 };
 
-json MigrateGlobalConfigData();
+std::optional<rfl::Generic::Object> MigrateGlobalConfigData();
 bool MigratePersistentData();

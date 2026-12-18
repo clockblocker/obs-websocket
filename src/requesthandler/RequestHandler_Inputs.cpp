@@ -17,202 +17,135 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <algorithm>
+#include <cmath>
+
+#include <rfl/Omittable.hpp>
+#include <rfl/json/Raw.hpp>
+
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "rpc/TypedRequest.h"
+#include "../protocol/procedures/Inputs.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ActionHelper.h"
+#include "../utils/Obs_ArrayHelper.h"
 
-/**
- * Gets an array of all inputs in OBS.
- *
- * @requestField ?inputKind | String | Restrict the array to only inputs of the specified kind | All kinds included
- *
- * @responseField inputs | Array<Object> | Array of inputs
- *
- * @requestType GetInputList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputList(const Request &request)
-{
-	std::string inputKind;
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
 
-	if (request.Contains("inputKind")) {
-		RequestStatus::RequestStatus statusCode;
-		std::string comment;
-		if (!request.ValidateOptionalString("inputKind", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
+namespace {
 
-		inputKind = request.RequestData["inputKind"];
-	}
+struct AudioTracksObjectProbe {
+	rfl::Omittable<rfl::json::Raw> inputAudioTracks;
+};
 
-	json responseData;
-	responseData["inputs"] = Utils::Obs::ArrayHelper::GetInputList(inputKind);
-	return RequestResult::Success(responseData);
-}
+} // namespace
 
-/**
- * Gets an array of all available input kinds in OBS.
- *
- * @requestField ?unversioned | Boolean | True == Return all kinds as unversioned, False == Return with version suffixes (if available) | false
- *
- * @responseField inputKinds | Array<String> | Array of input kinds
- *
- * @requestType GetInputKindList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputKindList(const Request &request)
-{
-	bool unversioned = false;
-
-	if (request.Contains("unversioned")) {
-		RequestStatus::RequestStatus statusCode;
-		std::string comment;
-		if (!request.ValidateOptionalBoolean("unversioned", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
-
-		unversioned = request.RequestData["unversioned"];
-	}
-
-	json responseData;
-	responseData["inputKinds"] = Utils::Obs::ArrayHelper::GetInputKindList(unversioned);
-	return RequestResult::Success(responseData);
-}
-
-/**
- * Gets the names of all special inputs.
- *
- * @responseField desktop1 | String | Name of the Desktop Audio input
- * @responseField desktop2 | String | Name of the Desktop Audio 2 input
- * @responseField mic1     | String | Name of the Mic/Auxiliary Audio input
- * @responseField mic2     | String | Name of the Mic/Auxiliary Audio 2 input
- * @responseField mic3     | String | Name of the Mic/Auxiliary Audio 3 input
- * @responseField mic4     | String | Name of the Mic/Auxiliary Audio 4 input
- *
- * @requestType GetSpecialInputs
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetSpecialInputs(const Request &)
-{
-	json responseData;
-
-	std::vector<std::string> channels = {"desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"};
-
-	uint32_t channelId = 1;
-	for (auto &channel : channels) {
-		OBSSourceAutoRelease input = obs_get_output_source(channelId);
-		if (!input)
-			responseData[channel] = nullptr;
-		else
-			responseData[channel] = obs_source_get_name(input);
-
-		channelId++;
-	}
-
-	return RequestResult::Success(responseData);
-}
-
-/**
- * Creates a new input, adding it as a scene item to the specified scene.
- *
- * @requestField ?canvasUuid       | String | UUID of the canvas the scene is in, if using the sceneName field
- * @requestField ?sceneName        | String | Name of the scene to add the input to as a scene item
- * @requestField ?sceneUuid        | String | UUID of the scene to add the input to as a scene item
- * @requestField inputName         | String | Name of the new input to created
- * @requestField inputKind         | String | The kind of input to be created
- * @requestField ?inputSettings    | Object | Settings object to initialize the input with                  | Default settings used
- * @requestField ?sceneItemEnabled | Boolean | Whether to set the created scene item to enabled or disabled | True
- *
- * @responseField inputUuid   | String | UUID of the newly created input
- * @responseField sceneItemId | Number | ID of the newly created scene item
- *
- * @requestType CreateInput
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::CreateInput(const Request &request)
+static RequestResult Handle(Of<GetInputListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease sceneSource = request.AcquireScene(statusCode, comment);
-	if (!(sceneSource && request.ValidateString("inputName", statusCode, comment) &&
-	      request.ValidateString("inputKind", statusCode, comment)))
+	auto req = ParseRequest<GetInputListRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string inputName = request.RequestData["inputName"];
+	std::string inputKind = req->inputKind.has_value() ? req->inputKind->value() : std::string{};
+
+	GetInputListResponse resp{
+		.inputs = Utils::Obs::ArrayHelper::GetInputList(std::move(inputKind)),
+	};
+	return MakeResponse(resp);
+}
+
+static RequestResult Handle(Of<GetInputKindListProc>, const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	auto req = ParseRequest<GetInputKindListRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	const bool unversioned = req->unversioned.value_or(false);
+
+	GetInputKindListResponse resp{
+		.inputKinds = Utils::Obs::ArrayHelper::GetInputKindList(unversioned),
+	};
+	return MakeResponse(resp);
+}
+
+static RequestResult Handle(Of<GetSpecialInputsProc>, const Request &)
+{
+	auto getChannelName = [](uint32_t channelId) -> std::optional<std::string> {
+		OBSSourceAutoRelease input = obs_get_output_source(channelId);
+		if (!input)
+			return std::nullopt;
+		return std::string(obs_source_get_name(input));
+	};
+
+	GetSpecialInputsResponse resp{
+		.desktop1 = getChannelName(1),
+		.desktop2 = getChannelName(2),
+		.mic1 = getChannelName(3),
+		.mic2 = getChannelName(4),
+		.mic3 = getChannelName(5),
+		.mic4 = getChannelName(6),
+	};
+	return MakeResponse(resp);
+}
+
+static RequestResult Handle(Of<CreateInputProc>, const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	auto req = ParseRequest<CreateInputRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease sceneSource = AcquireScene(*req, statusCode, comment);
+	if (!sceneSource)
+		return RequestResult::Error(statusCode, comment);
+
+	const std::string &inputName = req->inputName.value();
 	OBSSourceAutoRelease existingInput = obs_get_source_by_name(inputName.c_str());
 	if (existingInput)
 		return RequestResult::Error(RequestStatus::ResourceAlreadyExists, "A source already exists by that input name.");
 
-	std::string inputKind = request.RequestData["inputKind"];
+	const std::string &inputKind = req->inputKind.value();
 	auto kinds = Utils::Obs::ArrayHelper::GetInputKindList();
 	if (std::find(kinds.begin(), kinds.end(), inputKind) == kinds.end())
 		return RequestResult::Error(
 			RequestStatus::InvalidInputKind,
 			"Your specified input kind is not supported by OBS. Check that your specified kind is properly versioned and that any necessary plugins are loaded.");
 
-	OBSDataAutoRelease inputSettings = nullptr;
-	if (request.Contains("inputSettings")) {
-		if (!request.ValidateOptionalObject("inputSettings", statusCode, comment, true))
-			return RequestResult::Error(statusCode, comment);
-
-		inputSettings = Utils::Json::JsonToObsData(request.RequestData["inputSettings"]);
-	}
+	OBSDataAutoRelease inputSettings =
+		req->inputSettings.has_value() ? Utils::Json::RawJsonToObsData(*req->inputSettings) : nullptr;
 
 	OBSScene scene = obs_scene_from_source(sceneSource);
-
-	bool sceneItemEnabled = true;
-	if (request.Contains("sceneItemEnabled")) {
-		if (!request.ValidateOptionalBoolean("sceneItemEnabled", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
-
-		sceneItemEnabled = request.RequestData["sceneItemEnabled"];
-	}
+	const bool sceneItemEnabled = req->sceneItemEnabled.value_or(true);
 
 	// Create the input and add it as a scene item to the destination scene
 	OBSSceneItemAutoRelease sceneItem =
 		Utils::Obs::ActionHelper::CreateInput(inputName, inputKind, inputSettings, scene, sceneItemEnabled);
-
 	if (!sceneItem)
 		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Creation of the input or scene item failed.");
 
-	json responseData;
-	responseData["inputUuid"] = obs_source_get_uuid(obs_sceneitem_get_source(sceneItem));
-	responseData["sceneItemId"] = obs_sceneitem_get_id(sceneItem);
-	return RequestResult::Success(responseData);
+	CreateInputResponse resp{
+		.inputUuid = obs_source_get_uuid(obs_sceneitem_get_source(sceneItem)),
+		.sceneItemId = obs_sceneitem_get_id(sceneItem),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Removes an existing input.
- *
- * Note: Will immediately remove all associated scene items.
- *
- * @requestField ?inputName | String | Name of the input to remove
- * @requestField ?inputUuid | String | UUID of the input to remove
- *
- * @requestType RemoveInput
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::RemoveInput(const Request &request)
+static RequestResult Handle(Of<RemoveInputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<RemoveInputRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
@@ -224,29 +157,19 @@ RequestResult RequestHandler::RemoveInput(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Sets the name of an input (rename).
- *
- * @requestField ?inputName   | String | Current input name
- * @requestField ?inputUuid   | String | Current input UUID
- * @requestField newInputName | String | New name for the input
- *
- * @requestType SetInputName
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputName(const Request &request)
+static RequestResult Handle(Of<SetInputNameProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateString("newInputName", statusCode, comment)))
+	auto req = ParseRequest<SetInputNameRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string newInputName = request.RequestData["newInputName"];
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
+
+	const std::string &newInputName = req->newInputName.value();
 
 	OBSSourceAutoRelease existingSource = obs_get_source_by_name(newInputName.c_str());
 	if (existingSource)
@@ -258,28 +181,15 @@ RequestResult RequestHandler::SetInputName(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the default settings for an input kind.
- *
- * @requestField inputKind | String | Input kind to get the default settings for
- *
- * @responseField defaultInputSettings | Object | Object of default settings for the input kind
- *
- * @requestType GetInputDefaultSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputDefaultSettings(const Request &request)
+static RequestResult Handle(Of<GetInputDefaultSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("inputKind", statusCode, comment))
+	auto req = ParseRequest<GetInputDefaultSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string inputKind = request.RequestData["inputKind"];
+	const std::string &inputKind = req->inputKind.value();
 	auto kinds = Utils::Obs::ArrayHelper::GetInputKindList();
 	if (std::find(kinds.begin(), kinds.end(), inputKind) == kinds.end())
 		return RequestResult::Error(RequestStatus::InvalidInputKind);
@@ -288,88 +198,55 @@ RequestResult RequestHandler::GetInputDefaultSettings(const Request &request)
 	if (!defaultSettings)
 		return RequestResult::Error(RequestStatus::InvalidInputKind);
 
-	json responseData;
-	responseData["defaultInputSettings"] = Utils::Json::ObsDataToJson(defaultSettings, true);
-	return RequestResult::Success(responseData);
+	GetInputDefaultSettingsResponse resp{
+		.defaultInputSettings = Utils::Json::ObsDataToRawJson(defaultSettings, true),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets the settings of an input.
- *
- * Note: Does not include defaults. To create the entire settings object, overlay `inputSettings` over the `defaultInputSettings` provided by `GetInputDefaultSettings`.
- *
- * @requestField ?inputName | String | Name of the input to get the settings of
- * @requestField ?inputUuid | String | UUID of the input to get the settings of
- *
- * @responseField inputSettings | Object | Object of settings for the input
- * @responseField inputKind     | String | The kind of the input
- *
- * @requestType GetInputSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputSettings(const Request &request)
+static RequestResult Handle(Of<GetInputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputSettingsRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSDataAutoRelease inputSettings = obs_source_get_settings(input);
 
-	json responseData;
-	responseData["inputSettings"] = Utils::Json::ObsDataToJson(inputSettings);
-	responseData["inputKind"] = obs_source_get_id(input);
-	return RequestResult::Success(responseData);
+	GetInputSettingsResponse resp{
+		.inputSettings = Utils::Json::ObsDataToRawJson(inputSettings),
+		.inputKind = obs_source_get_id(input),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the settings of an input.
- *
- * @requestField ?inputName    | String  | Name of the input to set the settings of
- * @requestField ?inputUuid    | String  | UUID of the input to set the settings of
- * @requestField inputSettings | Object  | Object of settings to apply
- * @requestField ?overlay      | Boolean | True == apply the settings on top of existing ones, False == reset the input to its defaults, then apply settings. | true
- *
- * @requestType SetInputSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputSettings(const Request &request)
+static RequestResult Handle(Of<SetInputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateObject("inputSettings", statusCode, comment, true)))
+	auto req = ParseRequest<SetInputSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	bool overlay = true;
-	if (request.Contains("overlay")) {
-		if (!request.ValidateOptionalBoolean("overlay", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
 
-		overlay = request.RequestData["overlay"];
-	}
+	const bool overlay = req->overlay.value_or(true);
 
-	// Get the new settings and convert it to obs_data_t*
-	OBSDataAutoRelease newSettings = Utils::Json::JsonToObsData(request.RequestData["inputSettings"]);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->inputSettings);
 	if (!newSettings)
-		// This should never happen
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
 					    "An internal data conversion operation failed. Please report this!");
 
 	if (overlay)
-		// Applies the new settings on top of the existing user settings
 		obs_source_update(input, newSettings);
 	else
-		// Clears all user settings (leaving defaults) then applies the new settings
 		obs_source_reset_settings(input, newSettings);
 
 	// Tells any open source properties windows to perform a UI refresh
@@ -378,87 +255,49 @@ RequestResult RequestHandler::SetInputSettings(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the audio mute state of an input.
- *
- * @requestField ?inputName | String | Name of input to get the mute state of
- * @requestField ?inputUuid | String | UUID of input to get the mute state of
- *
- * @responseField inputMuted | Boolean | Whether the input is muted
- *
- * @requestType GetInputMute
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputMute(const Request &request)
+static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInputMuteRequest &req)
+{
+	auto input = TryAcquireInput(req);
+	if (!input)
+		return std::move(input).error();
+
+	if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
+		return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
+
+	return GetInputMuteResponse{
+		.inputMuted = obs_source_muted(*input),
+	};
+}
+
+static RequestResult Handle(Of<SetInputMuteProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<SetInputMuteRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	json responseData;
-	responseData["inputMuted"] = obs_source_muted(input);
-	return RequestResult::Success(responseData);
-}
-
-/**
- * Sets the audio mute state of an input.
- *
- * @requestField ?inputName | String  | Name of the input to set the mute state of
- * @requestField ?inputUuid | String  | UUID of the input to set the mute state of
- * @requestField inputMuted | Boolean | Whether to mute the input or not
- *
- * @requestType SetInputMute
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputMute(const Request &request)
-{
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateBoolean("inputMuted", statusCode, comment)))
-		return RequestResult::Error(statusCode, comment);
-
-	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
-
-	obs_source_set_muted(input, request.RequestData["inputMuted"]);
+	obs_source_set_muted(input, req->inputMuted);
 
 	return RequestResult::Success();
 }
 
-/**
- * Toggles the audio mute state of an input.
- *
- * @requestField ?inputName | String | Name of the input to toggle the mute state of
- * @requestField ?inputUuid | String | UUID of the input to toggle the mute state of
- *
- * @responseField inputMuted | Boolean | Whether the input has been muted or unmuted
- *
- * @requestType ToggleInputMute
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::ToggleInputMute(const Request &request)
+static RequestResult Handle(Of<ToggleInputMuteProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<ToggleInputMuteRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
@@ -468,32 +307,21 @@ RequestResult RequestHandler::ToggleInputMute(const Request &request)
 	bool inputMuted = !obs_source_muted(input);
 	obs_source_set_muted(input, inputMuted);
 
-	json responseData;
-	responseData["inputMuted"] = inputMuted;
-	return RequestResult::Success(responseData);
+	ToggleInputMuteResponse resp{
+		.inputMuted = inputMuted,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Gets the current volume setting of an input.
- *
- * @requestField ?inputName | String | Name of the input to get the volume of
- * @requestField ?inputUuid | String | UUID of the input to get the volume of
- *
- * @responseField inputVolumeMul | Number | Volume setting in mul
- * @responseField inputVolumeDb  | Number | Volume setting in dB
- *
- * @requestType GetInputVolume
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputVolume(const Request &request)
+static RequestResult Handle(Of<GetInputVolumeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputVolumeRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
@@ -503,47 +331,32 @@ RequestResult RequestHandler::GetInputVolume(const Request &request)
 	float inputVolumeMul = obs_source_get_volume(input);
 	float inputVolumeDb = obs_mul_to_db(inputVolumeMul);
 	if (inputVolumeDb == -INFINITY)
-		inputVolumeDb = -100.0;
+		inputVolumeDb = -100.0f;
 
-	json responseData;
-	responseData["inputVolumeMul"] = inputVolumeMul;
-	responseData["inputVolumeDb"] = inputVolumeDb;
-	return RequestResult::Success(responseData);
+	GetInputVolumeResponse resp{
+		.inputVolumeMul = inputVolumeMul,
+		.inputVolumeDb = inputVolumeDb,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the volume setting of an input.
- *
- * @requestField ?inputName      | String | Name of the input to set the volume of
- * @requestField ?inputUuid      | String | UUID of the input to set the volume of
- * @requestField ?inputVolumeMul | Number | Volume setting in mul | >= 0, <= 20     | `inputVolumeDb` should be specified
- * @requestField ?inputVolumeDb  | Number | Volume setting in dB  | >= -100, <= 26 | `inputVolumeMul` should be specified
- *
- * @requestType SetInputVolume
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputVolume(const Request &request)
+static RequestResult Handle(Of<SetInputVolumeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<SetInputVolumeRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	bool hasMul = request.Contains("inputVolumeMul");
-	if (hasMul && !request.ValidateOptionalNumber("inputVolumeMul", statusCode, comment, 0, 20))
-		return RequestResult::Error(statusCode, comment);
-
-	bool hasDb = request.Contains("inputVolumeDb");
-	if (hasDb && !request.ValidateOptionalNumber("inputVolumeDb", statusCode, comment, -100, 26))
-		return RequestResult::Error(statusCode, comment);
+	const bool hasMul = req->inputVolumeMul.has_value();
+	const bool hasDb = req->inputVolumeDb.has_value();
 
 	if (hasMul && hasDb)
 		return RequestResult::Error(RequestStatus::TooManyRequestFields, "You may only specify one volume field.");
@@ -551,204 +364,128 @@ RequestResult RequestHandler::SetInputVolume(const Request &request)
 	if (!hasMul && !hasDb)
 		return RequestResult::Error(RequestStatus::MissingRequestField, "You must specify one volume field.");
 
-	float inputVolumeMul;
-	if (hasMul)
-		inputVolumeMul = request.RequestData["inputVolumeMul"];
-	else
-		inputVolumeMul = obs_db_to_mul(request.RequestData["inputVolumeDb"]);
+	const float inputVolumeMul = hasMul ? static_cast<float>(req->inputVolumeMul->value())
+					    : obs_db_to_mul(static_cast<float>(req->inputVolumeDb->value()));
 
 	obs_source_set_volume(input, inputVolumeMul);
 
 	return RequestResult::Success();
 }
 
-/**
- * Gets the audio balance of an input.
- *
- * @requestField ?inputName | String | Name of the input to get the audio balance of
- * @requestField ?inputUuid | String | UUID of the input to get the audio balance of
- *
- * @responseField inputAudioBalance | Number | Audio balance value from 0.0-1.0
- *
- * @requestType GetInputAudioBalance
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputAudioBalance(const Request &request)
+static RequestResult Handle(Of<GetInputAudioBalanceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputAudioBalanceRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	json responseData;
-	responseData["inputAudioBalance"] = obs_source_get_balance_value(input);
-
-	return RequestResult::Success(responseData);
+	GetInputAudioBalanceResponse resp{
+		.inputAudioBalance = obs_source_get_balance_value(input),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the audio balance of an input.
- *
- * @requestField ?inputName        | String | Name of the input to set the audio balance of
- * @requestField ?inputUuid        | String | UUID of the input to set the audio balance of
- * @requestField inputAudioBalance | Number | New audio balance value | >= 0.0, <= 1.0
- *
- * @requestType SetInputAudioBalance
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputAudioBalance(const Request &request)
+static RequestResult Handle(Of<SetInputAudioBalanceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateNumber("inputAudioBalance", statusCode, comment, 0.0, 1.0)))
+	auto req = ParseRequest<SetInputAudioBalanceRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	float inputAudioBalance = request.RequestData["inputAudioBalance"];
-	obs_source_set_balance_value(input, inputAudioBalance);
+	obs_source_set_balance_value(input, static_cast<float>(req->inputAudioBalance.value()));
 
 	return RequestResult::Success();
 }
 
-/**
- * Gets the audio sync offset of an input.
- *
- * Note: The audio sync offset can be negative too!
- *
- * @requestField ?inputName | String | Name of the input to get the audio sync offset of
- * @requestField ?inputUuid | String | UUID of the input to get the audio sync offset of
- *
- * @responseField inputAudioSyncOffset | Number | Audio sync offset in milliseconds
- *
- * @requestType GetInputAudioSyncOffset
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputAudioSyncOffset(const Request &request)
+static RequestResult Handle(Of<GetInputAudioSyncOffsetProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputAudioSyncOffsetRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	json responseData;
-	//									   Offset is stored in nanoseconds in OBS.
-	responseData["inputAudioSyncOffset"] = obs_source_get_sync_offset(input) / 1000000;
-
-	return RequestResult::Success(responseData);
+	GetInputAudioSyncOffsetResponse resp{
+		// Offset is stored in nanoseconds in OBS.
+		.inputAudioSyncOffset = obs_source_get_sync_offset(input) / 1000000,
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the audio sync offset of an input.
- *
- * @requestField ?inputName           | String | Name of the input to set the audio sync offset of
- * @requestField ?inputUuid           | String | UUID of the input to set the audio sync offset of
- * @requestField inputAudioSyncOffset | Number | New audio sync offset in milliseconds | >= -950, <= 20000
- *
- * @requestType SetInputAudioSyncOffset
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputAudioSyncOffset(const Request &request)
+static RequestResult Handle(Of<SetInputAudioSyncOffsetProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateNumber("inputAudioSyncOffset", statusCode, comment, -950, 20000)))
+	auto req = ParseRequest<SetInputAudioSyncOffsetRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	int64_t syncOffset = request.RequestData["inputAudioSyncOffset"];
-	obs_source_set_sync_offset(input, syncOffset * 1000000);
+	obs_source_set_sync_offset(input, req->inputAudioSyncOffset.value() * 1000000);
 
 	return RequestResult::Success();
 }
 
-/**
- * Gets the audio monitor type of an input.
- *
- * The available audio monitor types are:
- *
- * - `OBS_MONITORING_TYPE_NONE`
- * - `OBS_MONITORING_TYPE_MONITOR_ONLY`
- * - `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`
- *
- * @requestField ?inputName | String | Name of the input to get the audio monitor type of
- * @requestField ?inputUuid | String | UUID of the input to get the audio monitor type of
- *
- * @responseField monitorType | String | Audio monitor type
- *
- * @requestType GetInputAudioMonitorType
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputAudioMonitorType(const Request &request)
+static RequestResult Handle(Of<GetInputAudioMonitorTypeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputAudioMonitorTypeRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	json responseData;
-	responseData["monitorType"] = obs_source_get_monitoring_type(input);
-
-	return RequestResult::Success(responseData);
+	GetInputAudioMonitorTypeResponse resp{
+		.monitorType = Utils::Json::ToProtocolMonitoringType(obs_source_get_monitoring_type(input)),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the audio monitor type of an input.
- *
- * @requestField ?inputName  | String | Name of the input to set the audio monitor type of
- * @requestField ?inputUuid  | String | UUID of the input to set the audio monitor type of
- * @requestField monitorType | String | Audio monitor type
- *
- * @requestType SetInputAudioMonitorType
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputAudioMonitorType(const Request &request)
+static RequestResult Handle(Of<SetInputAudioMonitorTypeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateString("monitorType", statusCode, comment)))
+	auto req = ParseRequest<SetInputAudioMonitorTypeRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
@@ -758,107 +495,80 @@ RequestResult RequestHandler::SetInputAudioMonitorType(const Request &request)
 		return RequestResult::Error(RequestStatus::InvalidResourceState,
 					    "Audio monitoring is not available on this platform.");
 
-	enum obs_monitoring_type monitorType;
-	std::string monitorTypeString = request.RequestData["monitorType"];
-	if (monitorTypeString == "OBS_MONITORING_TYPE_NONE")
-		monitorType = OBS_MONITORING_TYPE_NONE;
-	else if (monitorTypeString == "OBS_MONITORING_TYPE_MONITOR_ONLY")
-		monitorType = OBS_MONITORING_TYPE_MONITOR_ONLY;
-	else if (monitorTypeString == "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT")
-		monitorType = OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT;
-	else
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    std::string("Unknown monitor type: ") + monitorTypeString);
-
-	obs_source_set_monitoring_type(input, monitorType);
+	obs_source_set_monitoring_type(input, Utils::Json::FromProtocolMonitoringType(req->monitorType));
 
 	return RequestResult::Success();
 }
 
-/**
- * Gets the enable state of all audio tracks of an input.
- *
- * @requestField ?inputName | String | Name of the input
- * @requestField ?inputUuid | String | UUID of the input
- *
- * @responseField inputAudioTracks | Object | Object of audio tracks and associated enable states
- *
- * @requestType GetInputAudioTracks
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputAudioTracks(const Request &request)
+static RequestResult Handle(Of<GetInputAudioTracksProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputAudioTracksRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	long long tracks = obs_source_get_audio_mixers(input);
+	uint32_t tracks = obs_source_get_audio_mixers(input);
 
-	json inputAudioTracks;
-	for (long long i = 0; i < MAX_AUDIO_MIXES; i++) {
-		inputAudioTracks[std::to_string(i + 1)] = (bool)((tracks >> i) & 1);
-	}
-
-	json responseData;
-	responseData["inputAudioTracks"] = inputAudioTracks;
-
-	return RequestResult::Success(responseData);
+	GetInputAudioTracksResponse resp{
+		.inputAudioTracks =
+			InputAudioTracks{
+				.track1 = static_cast<bool>((tracks >> 0) & 1),
+				.track2 = static_cast<bool>((tracks >> 1) & 1),
+				.track3 = static_cast<bool>((tracks >> 2) & 1),
+				.track4 = static_cast<bool>((tracks >> 3) & 1),
+				.track5 = static_cast<bool>((tracks >> 4) & 1),
+				.track6 = static_cast<bool>((tracks >> 5) & 1),
+			},
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the enable state of audio tracks of an input.
- *
- * @requestField ?inputName       | String | Name of the input
- * @requestField ?inputUuid       | String | UUID of the input
- * @requestField inputAudioTracks | Object | Track settings to apply
- *
- * @requestType SetInputAudioTracks
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputAudioTracks(const Request &request)
+static RequestResult Handle(Of<SetInputAudioTracksProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!input || !request.ValidateObject("inputAudioTracks", statusCode, comment))
+	auto req = ParseRequest<SetInputAudioTracksRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
 
-	json inputAudioTracks = request.RequestData["inputAudioTracks"];
+	const InputAudioTracksPatch &patch = req->inputAudioTracks;
+	const std::array<std::optional<bool>, 6> trackValues = {
+		patch.track1, patch.track2, patch.track3, patch.track4, patch.track5, patch.track6,
+	};
 
+	bool anyTrackSpecified = false;
 	uint32_t mixers = obs_source_get_audio_mixers(input);
-
-	for (uint32_t i = 0; i < MAX_AUDIO_MIXES; i++) {
-		std::string track = std::to_string(i + 1);
-
-		if (!Utils::Json::Contains(inputAudioTracks, track))
+	for (uint32_t i = 0; i < 6; ++i) {
+		if (!trackValues[i].has_value())
 			continue;
-
-		if (!inputAudioTracks[track].is_boolean())
-			return RequestResult::Error(RequestStatus::InvalidRequestFieldType,
-						    "The value of one of your tracks is not a boolean.");
-
-		bool enabled = inputAudioTracks[track];
-
-		if (enabled)
-			mixers |= (1 << i);
+		anyTrackSpecified = true;
+		if (*trackValues[i])
+			mixers |= (1U << i);
 		else
-			mixers &= ~(1 << i);
+			mixers &= ~(1U << i);
+	}
+
+	if (!anyTrackSpecified) {
+		if (auto probe = rfl::json::read<AudioTracksObjectProbe>(request.RequestDataRaw);
+		    probe && probe->inputAudioTracks.has_value() && IsRawJsonEmptyObject(probe->inputAudioTracks->str())) {
+			return RequestResult::Error(RequestStatus::RequestFieldEmpty,
+						    "The field value of `inputAudioTracks` must not be empty.");
+		}
 	}
 
 	// Decided that checking if tracks have actually changed is unnecessary
@@ -867,240 +577,129 @@ RequestResult RequestHandler::SetInputAudioTracks(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the deinterlace mode of an input.
- *
- * Deinterlace Modes:
- *
- * - `OBS_DEINTERLACE_MODE_DISABLE`
- * - `OBS_DEINTERLACE_MODE_DISCARD`
- * - `OBS_DEINTERLACE_MODE_RETRO`
- * - `OBS_DEINTERLACE_MODE_BLEND`
- * - `OBS_DEINTERLACE_MODE_BLEND_2X`
- * - `OBS_DEINTERLACE_MODE_LINEAR`
- * - `OBS_DEINTERLACE_MODE_LINEAR_2X`
- * - `OBS_DEINTERLACE_MODE_YADIF`
- * - `OBS_DEINTERLACE_MODE_YADIF_2X`
- *
- * Note: Deinterlacing functionality is restricted to async inputs only.
- *
- * @requestField ?inputName | String | Name of the input
- * @requestField ?inputUuid | String | UUID of the input
- *
- * @responseField inputDeinterlaceMode | String | Deinterlace mode of the input
- *
- * @requestType GetInputDeinterlaceMode
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.6.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputDeinterlaceMode(const Request &request)
+static RequestResult Handle(Of<GetInputDeinterlaceModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	auto req = ParseRequest<GetInputDeinterlaceModeRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_ASYNC))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input is not async.");
 
-	json responseData;
-	responseData["inputDeinterlaceMode"] = obs_source_get_deinterlace_mode(input);
-
-	return RequestResult::Success(responseData);
+	GetInputDeinterlaceModeResponse resp{
+		.inputDeinterlaceMode = Utils::Json::ToProtocolDeinterlaceMode(obs_source_get_deinterlace_mode(input)),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the deinterlace mode of an input.
- *
- * Note: Deinterlacing functionality is restricted to async inputs only.
- *
- * @requestField ?inputName           | String | Name of the input
- * @requestField ?inputUuid           | String | UUID of the input
- * @requestField inputDeinterlaceMode | String | Deinterlace mode for the input
- *
- * @requestType SetInputDeinterlaceMode
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.6.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputDeinterlaceMode(const Request &request)
+static RequestResult Handle(Of<SetInputDeinterlaceModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!input || !request.ValidateString("inputDeinterlaceMode", statusCode, comment))
+	auto req = ParseRequest<SetInputDeinterlaceModeRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_ASYNC))
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input is not async.");
-
-	enum obs_deinterlace_mode deinterlaceMode = request.RequestData["inputDeinterlaceMode"];
-	if (deinterlaceMode == OBS_DEINTERLACE_MODE_DISABLE &&
-	    request.RequestData["inputDeinterlaceMode"] != "OBS_DEINTERLACE_MODE_DISABLE")
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "The field inputDeinterlaceMode has an invalid value.");
-
-	obs_source_set_deinterlace_mode(input, deinterlaceMode);
-
-	return RequestResult::Success();
-}
-
-/**
- * Gets the deinterlace field order of an input.
- *
- * Deinterlace Field Orders:
- *
- * - `OBS_DEINTERLACE_FIELD_ORDER_TOP`
- * - `OBS_DEINTERLACE_FIELD_ORDER_BOTTOM`
- *
- * Note: Deinterlacing functionality is restricted to async inputs only.
- *
- * @requestField ?inputName | String | Name of the input
- * @requestField ?inputUuid | String | UUID of the input
- *
- * @responseField inputDeinterlaceFieldOrder | String | Deinterlace field order of the input
- *
- * @requestType GetInputDeinterlaceFieldOrder
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.6.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputDeinterlaceFieldOrder(const Request &request)
-{
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
 	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_ASYNC))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input is not async.");
 
-	json responseData;
-	responseData["inputDeinterlaceFieldOrder"] = obs_source_get_deinterlace_field_order(input);
+	obs_source_set_deinterlace_mode(input, Utils::Json::FromProtocolDeinterlaceMode(req->inputDeinterlaceMode));
 
-	return RequestResult::Success(responseData);
+	return RequestResult::Success();
 }
 
-/**
- * Sets the deinterlace field order of an input.
- *
- * Note: Deinterlacing functionality is restricted to async inputs only.
- *
- * @requestField ?inputName                 | String | Name of the input
- * @requestField ?inputUuid                 | String | UUID of the input
- * @requestField inputDeinterlaceFieldOrder | String | Deinterlace field order for the input
- *
- * @requestType SetInputDeinterlaceFieldOrder
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.6.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::SetInputDeinterlaceFieldOrder(const Request &request)
+static RequestResult Handle(Of<GetInputDeinterlaceFieldOrderProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!input || !request.ValidateString("inputDeinterlaceFieldOrder", statusCode, comment))
+	auto req = ParseRequest<GetInputDeinterlaceFieldOrderRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
 		return RequestResult::Error(statusCode, comment);
 
 	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_ASYNC))
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input is not async.");
 
-	enum obs_deinterlace_field_order deinterlaceFieldOrder = request.RequestData["inputDeinterlaceFieldOrder"];
-	if (deinterlaceFieldOrder == OBS_DEINTERLACE_FIELD_ORDER_TOP &&
-	    request.RequestData["inputDeinterlaceFieldOrder"] != "OBS_DEINTERLACE_FIELD_ORDER_TOP")
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "The field inputDeinterlaceFieldOrder has an invalid value.");
+	GetInputDeinterlaceFieldOrderResponse resp{
+		.inputDeinterlaceFieldOrder =
+			Utils::Json::ToProtocolDeinterlaceFieldOrder(obs_source_get_deinterlace_field_order(input)),
+	};
+	return MakeResponse(resp);
+}
 
-	obs_source_set_deinterlace_field_order(input, deinterlaceFieldOrder);
+static RequestResult Handle(Of<SetInputDeinterlaceFieldOrderProc>, const Request &request)
+{
+	RequestStatus::RequestStatus statusCode;
+	std::string comment;
+	auto req = ParseRequest<SetInputDeinterlaceFieldOrderRequest>(request, statusCode, comment);
+	if (!req)
+		return RequestResult::Error(statusCode, comment);
+
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
+
+	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_ASYNC))
+		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input is not async.");
+
+	obs_source_set_deinterlace_field_order(input,
+					       Utils::Json::FromProtocolDeinterlaceFieldOrder(req->inputDeinterlaceFieldOrder));
 
 	return RequestResult::Success();
 }
 
-/**
- * Gets the items of a list property from an input's properties.
- *
- * Note: Use this in cases where an input provides a dynamic, selectable list of items. For example, display capture, where it provides a list of available displays.
- *
- * @requestField ?inputName   | String | Name of the input
- * @requestField ?inputUuid   | String | UUID of the input
- * @requestField propertyName | String | Name of the list property to get the items of
- *
- * @responseField propertyItems | Array<Object> | Array of items in the list property
- *
- * @requestType GetInputPropertiesListPropertyItems
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::GetInputPropertiesListPropertyItems(const Request &request)
+static RequestResult Handle(Of<GetInputPropertiesListPropertyItemsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateString("propertyName", statusCode, comment)))
+	auto req = ParseRequest<GetInputPropertiesListPropertyItemsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string propertyName = request.RequestData["propertyName"];
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
 
 	OBSPropertiesAutoDestroy inputProperties = obs_source_properties(input);
-	obs_property_t *property = obs_properties_get(inputProperties, propertyName.c_str());
+	obs_property_t *property = obs_properties_get(inputProperties, req->propertyName.value().c_str());
 	if (!property)
 		return RequestResult::Error(RequestStatus::ResourceNotFound, "Unable to find a property by that name.");
 	if (obs_property_get_type(property) != OBS_PROPERTY_LIST)
 		return RequestResult::Error(RequestStatus::InvalidResourceType, "The property found is not a list.");
 
-	json responseData;
-	responseData["propertyItems"] = Utils::Obs::ArrayHelper::GetListPropertyItems(property);
-
-	return RequestResult::Success(responseData);
+	GetInputPropertiesListPropertyItemsResponse resp{
+		.propertyItems = Utils::Obs::ArrayHelper::GetListPropertyItems(property),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Presses a button in the properties of an input.
- *
- * Some known `propertyName` values are:
- *
- * - `refreshnocache` - Browser source reload button
- *
- * Note: Use this in cases where there is a button in the properties of an input that cannot be accessed in any other way. For example, browser sources, where there is a refresh button.
- *
- * @requestField ?inputName   | String | Name of the input
- * @requestField ?inputUuid   | String | UUID of the input
- * @requestField propertyName | String | Name of the button property to press
- *
- * @requestType PressInputPropertiesButton
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category inputs
- */
-RequestResult RequestHandler::PressInputPropertiesButton(const Request &request)
+static RequestResult Handle(Of<PressInputPropertiesButtonProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	OBSSourceAutoRelease input = request.AcquireInput(statusCode, comment);
-	if (!(input && request.ValidateString("propertyName", statusCode, comment)))
+	auto req = ParseRequest<PressInputPropertiesButtonRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string propertyName = request.RequestData["propertyName"];
+	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	if (!input)
+		return RequestResult::Error(statusCode, comment);
 
 	OBSPropertiesAutoDestroy inputProperties = obs_source_properties(input);
-	obs_property_t *property = obs_properties_get(inputProperties, propertyName.c_str());
+	obs_property_t *property = obs_properties_get(inputProperties, req->propertyName.value().c_str());
 	if (!property)
 		return RequestResult::Error(RequestStatus::ResourceNotFound, "Unable to find a property by that name.");
 	if (obs_property_get_type(property) != OBS_PROPERTY_BUTTON)
@@ -1112,3 +711,5 @@ RequestResult RequestHandler::PressInputPropertiesButton(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Inputs, InputsRequestProcedures)

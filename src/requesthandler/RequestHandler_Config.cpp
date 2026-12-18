@@ -17,37 +17,36 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <algorithm>
+
 #include <QMainWindow>
 #include <util/config-file.h>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "rpc/TypedRequest.h"
+#include "../protocol/procedures/Config.h"
+#include "../protocol/types/Video.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_ObjectHelper.h"
+#include "../utils/Obs_StringHelper.h"
 
 #define GLOBAL_PERSISTENT_DATA_FILE_NAME "persistent_data.json"
 
-/**
- * Gets the value of a "slot" from the selected persistent data realm.
- *
- * @requestField realm    | String | The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`
- * @requestField slotName | String | The name of the slot to retrieve data from
- *
- * @responseField slotValue | Any | Value associated with the slot. `null` if not set
- *
- * @requestType GetPersistentData
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetPersistentData(const Request &request)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static RequestResult Handle(Of<GetPersistentDataProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!(request.ValidateString("realm", statusCode, comment) && request.ValidateString("slotName", statusCode, comment)))
+	auto req = ParseRequest<GetPersistentDataRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string realm = request.RequestData["realm"];
-	std::string slotName = request.RequestData["slotName"];
+	const std::string &realm = req->realm.value();
+	const std::string &slotName = req->slotName.value();
 
 	std::string persistentDataPath;
 	if (realm == "OBS_WEBSOCKET_DATA_REALM_GLOBAL")
@@ -58,41 +57,26 @@ RequestResult RequestHandler::GetPersistentData(const Request &request)
 		return RequestResult::Error(RequestStatus::ResourceNotFound,
 					    "You have specified an invalid persistent data realm.");
 
-	json responseData;
-	json persistentData;
-	if (Utils::Json::GetJsonFileContent(persistentDataPath, persistentData) && persistentData.contains(slotName))
-		responseData["slotValue"] = persistentData[slotName];
-	else
-		responseData["slotValue"] = nullptr;
+	GetPersistentDataResponse resp;
+	std::map<std::string, rfl::json::Raw> persistentData;
+	if (Utils::Json::GetJsonFileContent(persistentDataPath, persistentData)) {
+		if (const auto it = persistentData.find(slotName); it != persistentData.end())
+			resp.slotValue = std::move(it->second);
+	}
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the value of a "slot" from the selected persistent data realm.
- *
- * @requestField realm     | String | The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`
- * @requestField slotName  | String | The name of the slot to retrieve data from
- * @requestField slotValue | Any    | The value to apply to the slot
- *
- * @requestType SetPersistentData
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetPersistentData(const Request &request)
+static RequestResult Handle(Of<SetPersistentDataProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!(request.ValidateString("realm", statusCode, comment) && request.ValidateString("slotName", statusCode, comment) &&
-	      request.ValidateBasic("slotValue", statusCode, comment)))
+	auto req = ParseRequest<SetPersistentDataRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string realm = request.RequestData["realm"];
-	std::string slotName = request.RequestData["slotName"];
-	json slotValue = request.RequestData["slotValue"];
+	const std::string &realm = req->realm.value();
+	const std::string &slotName = req->slotName.value();
 
 	std::string persistentDataPath;
 	if (realm == "OBS_WEBSOCKET_DATA_REALM_GLOBAL")
@@ -103,9 +87,12 @@ RequestResult RequestHandler::SetPersistentData(const Request &request)
 		return RequestResult::Error(RequestStatus::ResourceNotFound,
 					    "You have specified an invalid persistent data realm.");
 
-	json persistentData;
-	Utils::Json::GetJsonFileContent(persistentDataPath, persistentData);
-	persistentData[slotName] = slotValue;
+	std::map<std::string, rfl::json::Raw> persistentData;
+	bool fileMissing = false;
+	if (!Utils::Json::GetJsonFileContent(persistentDataPath, persistentData, &fileMissing) && !fileMissing)
+		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+					    "Unable to read existing persistent data file.");
+	persistentData.insert_or_assign(slotName, req->slotValue.value());
 	if (!Utils::Json::SetJsonFileContent(persistentDataPath, persistentData))
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
 					    "Unable to write persistent data. No permissions?");
@@ -113,49 +100,24 @@ RequestResult RequestHandler::SetPersistentData(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets an array of all scene collections
- *
- * @responseField currentSceneCollectionName | String        | The name of the current scene collection
- * @responseField sceneCollections           | Array<String> | Array of all available scene collections
- *
- * @requestType GetSceneCollectionList
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetSceneCollectionList(const Request &)
+static RequestResult Handle(Of<GetSceneCollectionListProc>, const Request &)
 {
-	json responseData;
-	responseData["currentSceneCollectionName"] = Utils::Obs::StringHelper::GetCurrentSceneCollection();
-	responseData["sceneCollections"] = Utils::Obs::ArrayHelper::GetSceneCollectionList();
-	return RequestResult::Success(responseData);
+	GetSceneCollectionListResponse resp{
+		.currentSceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection(),
+		.sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Switches to a scene collection.
- *
- * Note: This will block until the collection has finished changing.
- *
- * @requestField sceneCollectionName | String | Name of the scene collection to switch to
- *
- * @requestType SetCurrentSceneCollection
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetCurrentSceneCollection(const Request &request)
+static RequestResult Handle(Of<SetCurrentSceneCollectionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("sceneCollectionName", statusCode, comment))
+	auto req = ParseRequest<SetCurrentSceneCollectionRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string sceneCollectionName = request.RequestData["sceneCollectionName"];
+	const std::string &sceneCollectionName = req->sceneCollectionName.value();
 
 	auto sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList();
 	if (std::find(sceneCollections.begin(), sceneCollections.end(), sceneCollectionName) == sceneCollections.end())
@@ -173,28 +135,15 @@ RequestResult RequestHandler::SetCurrentSceneCollection(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Creates a new scene collection, switching to it in the process.
- *
- * Note: This will block until the collection has finished changing.
- *
- * @requestField sceneCollectionName | String | Name for the new scene collection
- *
- * @requestType CreateSceneCollection
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::CreateSceneCollection(const Request &request)
+static RequestResult Handle(Of<CreateSceneCollectionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("sceneCollectionName", statusCode, comment))
+	auto req = ParseRequest<CreateSceneCollectionRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string sceneCollectionName = request.RequestData["sceneCollectionName"];
+	const std::string &sceneCollectionName = req->sceneCollectionName.value();
 
 	auto sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList();
 	if (std::find(sceneCollections.begin(), sceneCollections.end(), sceneCollectionName) != sceneCollections.end())
@@ -207,47 +156,24 @@ RequestResult RequestHandler::CreateSceneCollection(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets an array of all profiles
- *
- * @responseField currentProfileName | String        | The name of the current profile
- * @responseField profiles           | Array<String> | Array of all available profiles
- *
- * @requestType GetProfileList
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetProfileList(const Request &)
+static RequestResult Handle(Of<GetProfileListProc>, const Request &)
 {
-	json responseData;
-	responseData["currentProfileName"] = Utils::Obs::StringHelper::GetCurrentProfile();
-	responseData["profiles"] = Utils::Obs::ArrayHelper::GetProfileList();
-	return RequestResult::Success(responseData);
+	GetProfileListResponse resp{
+		.currentProfileName = Utils::Obs::StringHelper::GetCurrentProfile(),
+		.profiles = Utils::Obs::ArrayHelper::GetProfileList(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Switches to a profile.
- *
- * @requestField profileName | String | Name of the profile to switch to
- *
- * @requestType SetCurrentProfile
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetCurrentProfile(const Request &request)
+static RequestResult Handle(Of<SetCurrentProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("profileName", statusCode, comment))
+	auto req = ParseRequest<SetCurrentProfileRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string profileName = request.RequestData["profileName"];
+	const std::string &profileName = req->profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) == profiles.end())
@@ -264,26 +190,15 @@ RequestResult RequestHandler::SetCurrentProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Creates a new profile, switching to it in the process
- *
- * @requestField profileName | String | Name for the new profile
- *
- * @requestType CreateProfile
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::CreateProfile(const Request &request)
+static RequestResult Handle(Of<CreateProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("profileName", statusCode, comment))
+	auto req = ParseRequest<CreateProfileRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string profileName = request.RequestData["profileName"];
+	const std::string &profileName = req->profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) != profiles.end())
@@ -294,26 +209,15 @@ RequestResult RequestHandler::CreateProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Removes a profile. If the current profile is chosen, it will change to a different profile first.
- *
- * @requestField profileName | String | Name of the profile to remove
- *
- * @requestType RemoveProfile
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::RemoveProfile(const Request &request)
+static RequestResult Handle(Of<RemoveProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("profileName", statusCode, comment))
+	auto req = ParseRequest<RemoveProfileRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string profileName = request.RequestData["profileName"];
+	const std::string &profileName = req->profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) == profiles.end())
@@ -327,91 +231,58 @@ RequestResult RequestHandler::RemoveProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets a parameter from the current profile's configuration.
- *
- * @requestField parameterCategory | String | Category of the parameter to get
- * @requestField parameterName     | String | Name of the parameter to get
- *
- * @responseField parameterValue        | String | Value associated with the parameter. `null` if not set and no default
- * @responseField defaultParameterValue | String | Default value associated with the parameter. `null` if no default
- *
- * @requestType GetProfileParameter
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetProfileParameter(const Request &request)
+static RequestResult Handle(Of<GetProfileParameterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!(request.ValidateString("parameterCategory", statusCode, comment) &&
-	      request.ValidateString("parameterName", statusCode, comment)))
+	auto req = ParseRequest<GetProfileParameterRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string parameterCategory = request.RequestData["parameterCategory"];
-	std::string parameterName = request.RequestData["parameterName"];
+	const std::string &parameterCategory = req->parameterCategory.value();
+	const std::string &parameterName = req->parameterName.value();
 
 	config_t *profile = obs_frontend_get_profile_config();
-
 	if (!profile)
 		blog(LOG_ERROR, "[RequestHandler::GetProfileParameter] Profile is invalid.");
 
-	json responseData;
+	GetProfileParameterResponse resp;
 	if (config_has_default_value(profile, parameterCategory.c_str(), parameterName.c_str())) {
-		responseData["parameterValue"] = config_get_string(profile, parameterCategory.c_str(), parameterName.c_str());
-		responseData["defaultParameterValue"] =
-			config_get_default_string(profile, parameterCategory.c_str(), parameterName.c_str());
+		const char *val = config_get_string(profile, parameterCategory.c_str(), parameterName.c_str());
+		const char *defVal = config_get_default_string(profile, parameterCategory.c_str(), parameterName.c_str());
+		resp.parameterValue = val ? std::optional<std::string>(val) : std::nullopt;
+		resp.defaultParameterValue = defVal ? std::optional<std::string>(defVal) : std::nullopt;
 	} else if (config_has_user_value(profile, parameterCategory.c_str(), parameterName.c_str())) {
-		responseData["parameterValue"] = config_get_string(profile, parameterCategory.c_str(), parameterName.c_str());
-		responseData["defaultParameterValue"] = nullptr;
+		const char *val = config_get_string(profile, parameterCategory.c_str(), parameterName.c_str());
+		resp.parameterValue = val ? std::optional<std::string>(val) : std::nullopt;
+		resp.defaultParameterValue = std::nullopt;
 	} else {
-		responseData["parameterValue"] = nullptr;
-		responseData["defaultParameterValue"] = nullptr;
+		resp.parameterValue = std::nullopt;
+		resp.defaultParameterValue = std::nullopt;
 	}
 
-	return RequestResult::Success(responseData);
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the value of a parameter in the current profile's configuration.
- *
- * @requestField parameterCategory | String | Category of the parameter to set
- * @requestField parameterName     | String | Name of the parameter to set
- * @requestField parameterValue    | String | Value of the parameter to set. Use `null` to delete
- *
- * @requestType SetProfileParameter
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetProfileParameter(const Request &request)
+static RequestResult Handle(Of<SetProfileParameterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!(request.ValidateString("parameterCategory", statusCode, comment) &&
-	      request.ValidateString("parameterName", statusCode, comment)))
+	auto req = ParseRequest<SetProfileParameterRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string parameterCategory = request.RequestData["parameterCategory"];
-	std::string parameterName = request.RequestData["parameterName"];
+	const std::string &parameterCategory = req->parameterCategory.value();
+	const std::string &parameterName = req->parameterName.value();
 
 	config_t *profile = obs_frontend_get_profile_config();
 
-	// Using check helpers here would just make the logic more complicated
-	if (!request.RequestData.contains("parameterValue") || request.RequestData["parameterValue"].is_null()) {
+	if (!req->parameterValue.has_value()) {
 		if (!config_remove_value(profile, parameterCategory.c_str(), parameterName.c_str()))
 			return RequestResult::Error(RequestStatus::ResourceNotFound,
 						    "There are no existing instances of that profile parameter.");
-	} else if (request.RequestData["parameterValue"].is_string()) {
-		std::string parameterValue = request.RequestData["parameterValue"];
-		config_set_string(profile, parameterCategory.c_str(), parameterName.c_str(), parameterValue.c_str());
 	} else {
-		return RequestResult::Error(RequestStatus::InvalidRequestFieldType, "The field `parameterValue` must be a string.");
+		config_set_string(profile, parameterCategory.c_str(), parameterName.c_str(), req->parameterValue->c_str());
 	}
 
 	config_save(profile);
@@ -419,94 +290,47 @@ RequestResult RequestHandler::SetProfileParameter(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the current video settings.
- *
- * Note: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`
- *
- * @responseField fpsNumerator   | Number | Numerator of the fractional FPS value
- * @responseField fpsDenominator | Number | Denominator of the fractional FPS value
- * @responseField baseWidth      | Number | Width of the base (canvas) resolution in pixels
- * @responseField baseHeight     | Number | Height of the base (canvas) resolution in pixels
- * @responseField outputWidth    | Number | Width of the output resolution in pixels
- * @responseField outputHeight   | Number | Height of the output resolution in pixels
- *
- * @requestType GetVideoSettings
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetVideoSettings(const Request &)
+static RequestResult Handle(Of<GetVideoSettingsProc>, const Request &)
 {
 	OBSCanvasAutoRelease mainCanvas = obs_get_main_canvas();
 	if (!mainCanvas)
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Unable to get internal main OBS canvas.");
 
-	json responseData = Utils::Obs::ObjectHelper::GetCanvasVideoSettings(mainCanvas);
-
-	return RequestResult::Success(responseData);
+	return MakeResponse(Utils::Obs::ObjectHelper::GetCanvasVideoSettings(mainCanvas));
 }
 
-/**
- * Sets the current video settings.
- *
- * Note: Fields must be specified in pairs. For example, you cannot set only `baseWidth` without needing to specify `baseHeight`.
- *
- * @requestField ?fpsNumerator   | Number | Numerator of the fractional FPS value            | >= 1          | Not changed
- * @requestField ?fpsDenominator | Number | Denominator of the fractional FPS value          | >= 1          | Not changed
- * @requestField ?baseWidth      | Number | Width of the base (canvas) resolution in pixels  | >= 1, <= 4096 | Not changed
- * @requestField ?baseHeight     | Number | Height of the base (canvas) resolution in pixels | >= 1, <= 4096 | Not changed
- * @requestField ?outputWidth    | Number | Width of the output resolution in pixels         | >= 1, <= 4096 | Not changed
- * @requestField ?outputHeight   | Number | Height of the output resolution in pixels        | >= 1, <= 4096 | Not changed
- *
- * @requestType SetVideoSettings
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetVideoSettings(const Request &request)
+static RequestResult Handle(Of<SetVideoSettingsProc>, const Request &request)
 {
 	if (obs_video_active())
 		return RequestResult::Error(RequestStatus::OutputRunning,
 					    "Video settings cannot be changed while an output is active.");
 
-	RequestStatus::RequestStatus statusCode = RequestStatus::NoError;
+	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	bool changeFps = (request.Contains("fpsNumerator") && request.Contains("fpsDenominator"));
-	if (changeFps && !(request.ValidateOptionalNumber("fpsNumerator", statusCode, comment, 1) &&
-			   request.ValidateOptionalNumber("fpsDenominator", statusCode, comment, 1)))
+	auto req = ParseRequest<SetVideoSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	bool changeBaseRes = (request.Contains("baseWidth") && request.Contains("baseHeight"));
-	if (changeBaseRes && !(request.ValidateOptionalNumber("baseWidth", statusCode, comment, 8, 4096) &&
-			       request.ValidateOptionalNumber("baseHeight", statusCode, comment, 8, 4096)))
-		return RequestResult::Error(statusCode, comment);
-
-	bool changeOutputRes = (request.Contains("outputWidth") && request.Contains("outputHeight"));
-	if (changeOutputRes && !(request.ValidateOptionalNumber("outputWidth", statusCode, comment, 8, 4096) &&
-				 request.ValidateOptionalNumber("outputHeight", statusCode, comment, 8, 4096)))
-		return RequestResult::Error(statusCode, comment);
+	const bool changeFps = req->fpsNumerator.has_value() && req->fpsDenominator.has_value();
+	const bool changeBaseRes = req->baseWidth.has_value() && req->baseHeight.has_value();
+	const bool changeOutputRes = req->outputWidth.has_value() && req->outputHeight.has_value();
 
 	config_t *config = obs_frontend_get_profile_config();
 
 	if (changeFps) {
 		config_set_uint(config, "Video", "FPSType", 2);
-		config_set_uint(config, "Video", "FPSNum", request.RequestData["fpsNumerator"]);
-		config_set_uint(config, "Video", "FPSDen", request.RequestData["fpsDenominator"]);
+		config_set_uint(config, "Video", "FPSNum", req->fpsNumerator->value());
+		config_set_uint(config, "Video", "FPSDen", req->fpsDenominator->value());
 	}
 
 	if (changeBaseRes) {
-		config_set_uint(config, "Video", "BaseCX", request.RequestData["baseWidth"]);
-		config_set_uint(config, "Video", "BaseCY", request.RequestData["baseHeight"]);
+		config_set_uint(config, "Video", "BaseCX", req->baseWidth->value());
+		config_set_uint(config, "Video", "BaseCY", req->baseHeight->value());
 	}
 
 	if (changeOutputRes) {
-		config_set_uint(config, "Video", "OutputCX", request.RequestData["outputWidth"]);
-		config_set_uint(config, "Video", "OutputCY", request.RequestData["outputHeight"]);
+		config_set_uint(config, "Video", "OutputCX", req->outputWidth->value());
+		config_set_uint(config, "Video", "OutputCY", req->outputHeight->value());
 	}
 
 	if (changeFps || changeBaseRes || changeOutputRes) {
@@ -518,47 +342,19 @@ RequestResult RequestHandler::SetVideoSettings(const Request &request)
 	return RequestResult::Error(RequestStatus::MissingRequestField, "You must specify at least one video-changing pair.");
 }
 
-/**
- * Gets the current stream service settings (stream destination).
- *
- * @responseField streamServiceType     | String | Stream service type, like `rtmp_custom` or `rtmp_common`
- * @responseField streamServiceSettings | Object | Stream service settings
- *
- * @requestType GetStreamServiceSettings
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::GetStreamServiceSettings(const Request &)
+static RequestResult Handle(Of<GetStreamServiceSettingsProc>, const Request &)
 {
-	json responseData;
-
 	OBSService service = obs_frontend_get_streaming_service();
-	responseData["streamServiceType"] = obs_service_get_type(service);
 	OBSDataAutoRelease serviceSettings = obs_service_get_settings(service);
-	responseData["streamServiceSettings"] = Utils::Json::ObsDataToJson(serviceSettings, true);
 
-	return RequestResult::Success(responseData);
+	GetStreamServiceSettingsResponse resp{
+		.streamServiceType = obs_service_get_type(service),
+		.streamServiceSettings = Utils::Json::ObsDataToRawJson(serviceSettings, true),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the current stream service settings (stream destination).
- *
- * Note: Simple RTMP settings can be set with type `rtmp_custom` and the settings fields `server` and `key`.
- *
- * @requestField streamServiceType     | String | Type of stream service to apply. Example: `rtmp_common` or `rtmp_custom`
- * @requestField streamServiceSettings | Object | Settings to apply to the service
- *
- * @requestType SetStreamServiceSettings
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api requests
- */
-RequestResult RequestHandler::SetStreamServiceSettings(const Request &request)
+static RequestResult Handle(Of<SetStreamServiceSettingsProc>, const Request &request)
 {
 	if (obs_frontend_streaming_active())
 		return RequestResult::Error(RequestStatus::OutputRunning,
@@ -566,16 +362,15 @@ RequestResult RequestHandler::SetStreamServiceSettings(const Request &request)
 
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!(request.ValidateString("streamServiceType", statusCode, comment) &&
-	      request.ValidateObject("streamServiceSettings", statusCode, comment)))
+	auto req = ParseRequest<SetStreamServiceSettingsRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
 	OBSService currentStreamService = obs_frontend_get_streaming_service();
 
 	std::string streamServiceType = obs_service_get_type(currentStreamService);
-	std::string requestedStreamServiceType = request.RequestData["streamServiceType"];
-	OBSDataAutoRelease requestedStreamServiceSettings =
-		Utils::Json::JsonToObsData(request.RequestData["streamServiceSettings"]);
+	const std::string &requestedStreamServiceType = req->streamServiceType.value();
+	OBSDataAutoRelease requestedStreamServiceSettings = Utils::Json::RawJsonToObsData(req->streamServiceSettings);
 
 	// Don't create a new service if the current service is the same type.
 	if (streamServiceType == requestedStreamServiceType) {
@@ -605,49 +400,26 @@ RequestResult RequestHandler::SetStreamServiceSettings(const Request &request)
 	return RequestResult::Success();
 }
 
-/**
- * Gets the current directory that the record output is set to.
- *
- * @responseField recordDirectory | String | Output directory
- *
- * @requestType GetRecordDirectory
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category config
- */
-RequestResult RequestHandler::GetRecordDirectory(const Request &)
+static RequestResult Handle(Of<GetRecordDirectoryProc>, const Request &)
 {
-	json responseData;
-	responseData["recordDirectory"] = Utils::Obs::StringHelper::GetCurrentRecordOutputPath();
-
-	return RequestResult::Success(responseData);
+	GetRecordDirectoryResponse resp{
+		.recordDirectory = Utils::Obs::StringHelper::GetCurrentRecordOutputPath(),
+	};
+	return MakeResponse(resp);
 }
 
-/**
- * Sets the current directory that the record output writes files to.
- *
- * @requestField recordDirectory | String | Output directory
- *
- * @requestType SetRecordDirectory
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.3.0
- * @api requests
- * @category config
- */
-RequestResult RequestHandler::SetRecordDirectory(const Request &request)
+static RequestResult Handle(Of<SetRecordDirectoryProc>, const Request &request)
 {
 	if (obs_frontend_recording_active())
 		return RequestResult::Error(RequestStatus::OutputRunning);
 
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
-	if (!request.ValidateString("recordDirectory", statusCode, comment))
+	auto req = ParseRequest<SetRecordDirectoryRequest>(request, statusCode, comment);
+	if (!req)
 		return RequestResult::Error(statusCode, comment);
 
-	std::string recordDirectory = request.RequestData["recordDirectory"];
+	const std::string &recordDirectory = req->recordDirectory.value();
 
 	config_t *config = obs_frontend_get_profile_config();
 	config_set_string(config, "AdvOut", "RecFilePath", recordDirectory.c_str());
@@ -656,3 +428,5 @@ RequestResult RequestHandler::SetRecordDirectory(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Config, ConfigRequestProcedures)

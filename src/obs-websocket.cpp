@@ -28,6 +28,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "websocketserver/WebSocketServer.h"
 #include "eventhandler/EventHandler.h"
 #include "forms/SettingsDialog.h"
+#include "protocol/events/General.h"
+#include "utils/Json.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("obs-websocket", "en-US")
@@ -50,7 +52,7 @@ SettingsDialog *_settingsDialog = nullptr;
 static bool _serverOffBySafeMode = false;
 
 void OnWebSocketApiVendorEvent(std::string vendorName, std::string eventType, obs_data_t *obsEventData);
-void OnEvent(uint64_t requiredIntent, std::string eventType, json eventData, uint8_t rpcVersion);
+void OnEvent(uint64_t requiredIntent, std::string eventType, std::string eventDataJson, uint8_t rpcVersion);
 void OnObsReady(bool ready);
 
 bool obs_module_load(void)
@@ -68,11 +70,11 @@ bool obs_module_load(void)
 		os_cpu_usage_info_destroy(_cpuUsageInfo);
 		return false;
 	}
-	json migratedConfig = MigrateGlobalConfigData();
+	auto migratedConfig = MigrateGlobalConfigData();
 
 	// Create the config manager then load the parameters from storage
 	_config = std::make_shared<Config>();
-	_config->Load(migratedConfig);
+	_config->Load(std::move(migratedConfig));
 
 	// Initialize the event handler
 	_eventHandler = std::make_shared<EventHandler>();
@@ -202,43 +204,28 @@ void ClearServerOffBySafeMode()
 	_serverOffBySafeMode = false;
 }
 
-/**
- * An event has been emitted from a vendor. 
- *
- * A vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.
- * If a plugin or script implements vendor requests or events, documentation is expected to be provided with them.
- *
- * @dataField vendorName | String | Name of the vendor emitting the event
- * @dataField eventType  | String | Vendor-provided event typedef
- * @dataField eventData  | Object | Vendor-provided event data. {} if event does not provide any data
- *
- * @eventSubscription Vendors
- * @eventType VendorEvent
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category general
- */
+// Emits VendorEvent (contract declared in src/protocol/events/General.h)
 void OnWebSocketApiVendorEvent(std::string vendorName, std::string eventType, obs_data_t *obsEventData)
 {
-	json eventData = Utils::Json::ObsDataToJson(obsEventData);
+	using namespace ObsWebSocket::Protocol;
+	constexpr auto &meta = EventRuntimeInfo<VendorEventEvent>::meta;
 
-	json broadcastEventData;
-	broadcastEventData["vendorName"] = vendorName;
-	broadcastEventData["eventType"] = eventType;
-	broadcastEventData["eventData"] = eventData;
+	VendorEventEventData payload{
+		.vendorName = std::move(vendorName),
+		.eventType = std::move(eventType),
+		.eventData = Utils::Json::ObsDataToRawJson(obsEventData),
+	};
 
-	_webSocketServer->BroadcastEvent(EventSubscription::Vendors, "VendorEvent", broadcastEventData);
+	_webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), rfl::json::write(payload));
 }
 
 // Sent from: EventHandler
-void OnEvent(uint64_t requiredIntent, std::string eventType, json eventData, uint8_t rpcVersion)
+void OnEvent(uint64_t requiredIntent, std::string eventType, std::string eventDataJson, uint8_t rpcVersion)
 {
 	if (_webSocketServer)
-		_webSocketServer->BroadcastEvent(requiredIntent, eventType, eventData, rpcVersion);
+		_webSocketServer->BroadcastEvent(requiredIntent, eventType, eventDataJson, rpcVersion);
 	if (_webSocketApi)
-		_webSocketApi->BroadcastEvent(requiredIntent, eventType, eventData, rpcVersion);
+		_webSocketApi->BroadcastEvent(requiredIntent, eventType, eventDataJson, rpcVersion);
 }
 
 // Sent from: EventHandler

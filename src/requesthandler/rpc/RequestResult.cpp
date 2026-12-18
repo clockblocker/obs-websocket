@@ -19,20 +19,20 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestResult.h"
 
-RequestResult::RequestResult(RequestStatus::RequestStatus statusCode, json responseData, std::string comment)
+RequestResult::RequestResult(RequestStatus::RequestStatus statusCode, std::string responseDataRaw, std::string comment)
 	: StatusCode(statusCode),
-	  ResponseData(responseData),
-	  Comment(comment),
+	  ResponseDataRaw(std::move(responseDataRaw)),
+	  Comment(std::move(comment)),
 	  SleepFrames(0)
 {
 }
 
-RequestResult RequestResult::Success(json responseData)
+RequestResult RequestResult::Success(std::string responseDataRaw)
 {
-	return RequestResult(RequestStatus::Success, responseData, "");
+	return RequestResult(RequestStatus::Success, std::move(responseDataRaw), "");
 }
 
 RequestResult RequestResult::Error(RequestStatus::RequestStatus statusCode, std::string comment)
 {
-	return RequestResult(statusCode, nullptr, comment);
+	return RequestResult(statusCode, {}, std::move(comment));
 }

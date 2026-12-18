@@ -1,0 +1,61 @@
+/*
+obs-websocket
+Copyright (C) 2016-2021 Stephane Lepin <stephane.lepin@gmail.com>
+Copyright (C) 2020-2021 Kyle Manning <tt2468@gmail.com>
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+#pragma once
+
+#include "../../events/General.h"
+#include "../CatalogMeta.h"
+
+namespace ObsWebSocket::Protocol {
+
+consteval auto DescribeFields(DocFor<VendorEventEventData>)
+{
+	return rfl::doc({
+		{.name = "vendorName", .description = "Name of the vendor emitting the event"},
+		{.name = "eventType", .description = "Vendor-provided event typedef"},
+		{.name = "eventData", .description = "Vendor-provided event data. {} if event does not provide any data"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<CustomEventEventData>)
+{
+	return rfl::doc({
+		{.name = "eventData", .description = "Custom event data"},
+	});
+}
+
+consteval ContractDoc Describe(DocFor<ExitStartedEvent>)
+{
+	return {.description = "OBS has begun the shutdown process.",
+		.category = "general"};
+}
+
+consteval ContractDoc Describe(DocFor<VendorEventEvent>)
+{
+	return {.description = "An event has been emitted from a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
+		.category = "general", .complexity = 3};
+}
+
+consteval ContractDoc Describe(DocFor<CustomEventEvent>)
+{
+	return {.description = "Custom event emitted by `BroadcastCustomEvent`.",
+		.category = "general"};
+}
+
+} // namespace ObsWebSocket::Protocol

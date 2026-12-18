@@ -17,41 +17,47 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <filesystem>
 #include <fstream>
+#include <sstream>
+#include <variant>
+
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
 
 #include "Json.h"
 #include "plugin-macros.generated.h"
 
-bool Utils::Json::JsonArrayIsValidObsArray(const json &j)
+bool Utils::Json::JsonArrayIsValidObsArray(const rfl::Generic::Array &arr)
 {
-	for (auto it : j) {
-		if (!it.is_object())
+	for (const auto &it : arr) {
+		if (!std::holds_alternative<rfl::Generic::Object>(it.get()))
 			return false;
 	}
-
 	return true;
 }
 
-void obs_data_set_json_object_item(obs_data_t *d, json j);
+static void obs_data_set_generic_object_item(obs_data_t *d, const rfl::Generic::Object &obj);
 
-void obs_data_set_json_object(obs_data_t *d, const char *key, json j)
+static void obs_data_set_generic_object(obs_data_t *d, const char *key, const rfl::Generic::Object &obj)
 {
 	obs_data_t *subObj = obs_data_create();
-	obs_data_set_json_object_item(subObj, j);
+	obs_data_set_generic_object_item(subObj, obj);
 	obs_data_set_obj(d, key, subObj);
 	obs_data_release(subObj);
 }
 
-void obs_data_set_json_array(obs_data_t *d, const char *key, json j)
+static void obs_data_set_generic_array(obs_data_t *d, const char *key, const rfl::Generic::Array &arr)
 {
 	obs_data_array_t *array = obs_data_array_create();
 
-	for (auto &[key, value] : j.items()) {
-		if (!value.is_object())
+	for (const auto &value : arr) {
+		const auto *subObj = std::get_if<rfl::Generic::Object>(&value.get());
+		if (!subObj)
 			continue;
 
 		obs_data_t *item = obs_data_create();
-		obs_data_set_json_object_item(item, value);
+		obs_data_set_generic_object_item(item, *subObj);
 		obs_data_array_push_back(array, item);
 		obs_data_release(item);
 	}
@@ -60,95 +66,106 @@ void obs_data_set_json_array(obs_data_t *d, const char *key, json j)
 	obs_data_array_release(array);
 }
 
-void obs_data_set_json_object_item(obs_data_t *d, json j)
+static void obs_data_set_generic_object_item(obs_data_t *d, const rfl::Generic::Object &obj)
 {
-	for (auto &[key, value] : j.items()) {
-		if (value.is_object()) {
-			obs_data_set_json_object(d, key.c_str(), value);
-		} else if (value.is_array()) {
-			obs_data_set_json_array(d, key.c_str(), value);
-		} else if (value.is_string()) {
-			obs_data_set_string(d, key.c_str(), value.get<std::string>().c_str());
-		} else if (value.is_number_integer()) {
-			obs_data_set_int(d, key.c_str(), value.get<int64_t>());
-		} else if (value.is_number_float()) {
-			obs_data_set_double(d, key.c_str(), value.get<double>());
-		} else if (value.is_boolean()) {
-			obs_data_set_bool(d, key.c_str(), value.get<bool>());
-		} else if (value.is_null()) {
-			obs_data_set_obj(d, key.c_str(), NULL);
-		}
+	for (const auto &[key, value] : obj) {
+		std::visit(
+			[&](const auto &v) {
+				using T = std::decay_t<decltype(v)>;
+				if constexpr (std::is_same_v<T, rfl::Generic::Object>) {
+					obs_data_set_generic_object(d, key.c_str(), v);
+				} else if constexpr (std::is_same_v<T, rfl::Generic::Array>) {
+					obs_data_set_generic_array(d, key.c_str(), v);
+				} else if constexpr (std::is_same_v<T, std::string>) {
+					obs_data_set_string(d, key.c_str(), v.c_str());
+				} else if constexpr (std::is_same_v<T, int64_t>) {
+					obs_data_set_int(d, key.c_str(), v);
+				} else if constexpr (std::is_same_v<T, double>) {
+					obs_data_set_double(d, key.c_str(), v);
+				} else if constexpr (std::is_same_v<T, bool>) {
+					obs_data_set_bool(d, key.c_str(), v);
+				} else if constexpr (std::is_same_v<T, std::nullopt_t>) {
+					obs_data_set_obj(d, key.c_str(), nullptr);
+				}
+			},
+			value.get());
 	}
 }
 
-obs_data_t *Utils::Json::JsonToObsData(json j)
+obs_data_t *Utils::Json::GenericObjectToObsData(const rfl::Generic::Object &obj)
 {
 	obs_data_t *data = obs_data_create();
-
-	if (!j.is_object()) {
-		obs_data_release(data);
-		return nullptr;
-	}
-
-	obs_data_set_json_object_item(data, j);
-
+	obs_data_set_generic_object_item(data, obj);
 	return data;
 }
 
-void set_json_string(json *j, const char *name, obs_data_item_t *item)
+obs_data_t *Utils::Json::RawJsonToObsData(std::string_view rawJson)
+{
+	auto parsed = rfl::json::read<rfl::Generic>(rawJson);
+	if (!parsed)
+		return nullptr;
+	const auto *obj = std::get_if<rfl::Generic::Object>(&parsed->get());
+	if (!obj)
+		return nullptr;
+	return GenericObjectToObsData(*obj);
+}
+
+static void set_generic_string(rfl::Generic::Object &obj, const char *name, obs_data_item_t *item)
 {
 	const char *val = obs_data_item_get_string(item);
-	j->emplace(name, val);
+	obj[name] = std::string(val ? val : "");
 }
-void set_json_number(json *j, const char *name, obs_data_item_t *item)
+
+static void set_generic_number(rfl::Generic::Object &obj, const char *name, obs_data_item_t *item)
 {
 	enum obs_data_number_type type = obs_data_item_numtype(item);
 
 	if (type == OBS_DATA_NUM_INT) {
-		long long val = obs_data_item_get_int(item);
-		j->emplace(name, val);
+		int64_t val = obs_data_item_get_int(item);
+		obj[name] = val;
 	} else {
 		double val = obs_data_item_get_double(item);
-		j->emplace(name, val);
+		obj[name] = val;
 	}
 }
-void set_json_bool(json *j, const char *name, obs_data_item_t *item)
+
+static void set_generic_bool(rfl::Generic::Object &obj, const char *name, obs_data_item_t *item)
 {
 	bool val = obs_data_item_get_bool(item);
-	j->emplace(name, val);
+	obj[name] = val;
 }
-void set_json_object(json *j, const char *name, obs_data_item_t *item, bool includeDefault)
+
+static void set_generic_object(rfl::Generic::Object &obj, const char *name, obs_data_item_t *item, bool includeDefault)
 {
-	obs_data_t *obj = obs_data_item_get_obj(item);
-	j->emplace(name, Utils::Json::ObsDataToJson(obj, includeDefault));
-	obs_data_release(obj);
+	obs_data_t *sub = obs_data_item_get_obj(item);
+	obj[name] = Utils::Json::ObsDataToGenericObject(sub, includeDefault);
+	obs_data_release(sub);
 }
-void set_json_array(json *j, const char *name, obs_data_item_t *item, bool includeDefault)
+
+static void set_generic_array(rfl::Generic::Object &obj, const char *name, obs_data_item_t *item, bool includeDefault)
 {
-	json jArray = json::array();
+	rfl::Generic::Array arr;
 	obs_data_array_t *array = obs_data_item_get_array(item);
 	size_t count = obs_data_array_count(array);
+	arr.reserve(count);
 
 	for (size_t idx = 0; idx < count; idx++) {
 		obs_data_t *subItem = obs_data_array_item(array, idx);
-		json jItem = Utils::Json::ObsDataToJson(subItem, includeDefault);
+		arr.emplace_back(Utils::Json::ObsDataToGenericObject(subItem, includeDefault));
 		obs_data_release(subItem);
-		jArray.push_back(jItem);
 	}
 
 	obs_data_array_release(array);
-	j->emplace(name, jArray);
+	obj[name] = std::move(arr);
 }
 
-json Utils::Json::ObsDataToJson(obs_data_t *d, bool includeDefault)
+rfl::Generic::Object Utils::Json::ObsDataToGenericObject(obs_data_t *d, bool includeDefault)
 {
-	json j = json::object();
-	obs_data_item_t *item = nullptr;
-
+	rfl::Generic::Object obj;
 	if (!d)
-		return j;
+		return obj;
 
-	for (item = obs_data_first(d); item; obs_data_item_next(&item)) {
+	for (obs_data_item_t *item = obs_data_first(d); item; obs_data_item_next(&item)) {
 		enum obs_data_type type = obs_data_item_gettype(item);
 		const char *name = obs_data_item_get_name(item);
 
@@ -157,52 +174,70 @@ json Utils::Json::ObsDataToJson(obs_data_t *d, bool includeDefault)
 
 		switch (type) {
 		case OBS_DATA_STRING:
-			set_json_string(&j, name, item);
+			set_generic_string(obj, name, item);
 			break;
 		case OBS_DATA_NUMBER:
-			set_json_number(&j, name, item);
+			set_generic_number(obj, name, item);
 			break;
 		case OBS_DATA_BOOLEAN:
-			set_json_bool(&j, name, item);
+			set_generic_bool(obj, name, item);
 			break;
 		case OBS_DATA_OBJECT:
-			set_json_object(&j, name, item, includeDefault);
+			set_generic_object(obj, name, item, includeDefault);
 			break;
 		case OBS_DATA_ARRAY:
-			set_json_array(&j, name, item, includeDefault);
+			set_generic_array(obj, name, item, includeDefault);
 			break;
-		default:;
+		default:
+			break;
 		}
 	}
 
-	return j;
+	return obj;
 }
 
-bool Utils::Json::GetJsonFileContent(std::string fileName, json &content)
+ObsWebSocket::Protocol::RawJsonObject Utils::Json::ObsDataToRawJson(obs_data_t *d, bool includeDefault)
+{
+	if (!d)
+		return ObsWebSocket::Protocol::MakeEmptyRawJsonObject();
+	const auto obj = ObsDataToGenericObject(d, includeDefault);
+	return ObsWebSocket::Protocol::MakeRawJsonObjectFromTrusted(rfl::json::write(rfl::Generic(obj)));
+}
+
+bool Utils::Json::GetJsonFileContent(const std::string &fileName, rfl::Generic::Object &content)
 {
 	std::ifstream f(std::filesystem::u8path(fileName));
 	if (!f.is_open())
 		return false;
 
-	try {
-		content = json::parse(f);
-	} catch (json::parse_error &e) {
+	std::ostringstream buffer;
+	buffer << f.rdbuf();
+
+	auto parsed = rfl::json::read<rfl::Generic>(buffer.str());
+	if (!parsed) {
 		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to decode content of JSON file `%s`. Error: %s",
-		     fileName.c_str(), e.what());
+		     fileName.c_str(), parsed.error().what().c_str());
 		return false;
 	}
 
+	auto *obj = std::get_if<rfl::Generic::Object>(&parsed->get());
+	if (!obj) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Root of JSON file `%s` is not an object.", fileName.c_str());
+		return false;
+	}
+
+	content = std::move(*obj);
 	return true;
 }
 
-bool Utils::Json::SetJsonFileContent(std::string fileName, const json &content, bool makeDirs)
+static bool OpenJsonOutputFile(const std::string &fileName, bool makeDirs, std::ofstream &f)
 {
 	auto jsonFilePath = std::filesystem::u8path(fileName);
 
 	if (makeDirs) {
 		auto p = jsonFilePath.parent_path();
 		std::error_code ec;
-		if (!ec && !std::filesystem::exists(p, ec))
+		if (!p.empty() && !std::filesystem::exists(p, ec))
 			std::filesystem::create_directories(p, ec);
 		if (ec) {
 			blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to create path directories: %s",
@@ -211,14 +246,79 @@ bool Utils::Json::SetJsonFileContent(std::string fileName, const json &content, 
 		}
 	}
 
-	std::ofstream f(jsonFilePath);
+	f.open(jsonFilePath);
 	if (!f.is_open()) {
 		blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to open file `%s` for writing", fileName.c_str());
 		return false;
 	}
 
-	// Set indent to 2 spaces, then dump content
-	f << std::setw(2) << content;
-
 	return true;
+}
+
+bool Utils::Json::SetJsonFileContent(const std::string &fileName, const rfl::Generic::Object &content, bool makeDirs)
+{
+	std::ofstream f;
+	if (!OpenJsonOutputFile(fileName, makeDirs, f))
+		return false;
+
+	f << rfl::json::write(rfl::Generic(content), rfl::json::pretty_two_spaces);
+	f.close();
+	return static_cast<bool>(f);
+}
+
+bool Utils::Json::GetJsonFileContent(const std::string &fileName, std::map<std::string, rfl::json::Raw> &content,
+				     bool *fileMissing)
+{
+	if (fileMissing)
+		*fileMissing = false;
+
+	const auto jsonFilePath = std::filesystem::u8path(fileName);
+	std::error_code ec;
+	const bool exists = std::filesystem::exists(jsonFilePath, ec);
+	if (ec) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to inspect JSON file `%s`: %s", fileName.c_str(),
+		     ec.message().c_str());
+		return false;
+	}
+	if (!exists) {
+		if (fileMissing)
+			*fileMissing = true;
+		return false;
+	}
+
+	std::ifstream f(jsonFilePath);
+	if (!f.is_open()) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to open JSON file `%s` for reading.",
+		     fileName.c_str());
+		return false;
+	}
+
+	std::ostringstream buffer;
+	buffer << f.rdbuf();
+	if (f.bad()) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to read JSON file `%s`.", fileName.c_str());
+		return false;
+	}
+
+	auto parsed = rfl::json::read<std::map<std::string, rfl::json::Raw>>(buffer.str());
+	if (!parsed) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to decode content of JSON file `%s`. Error: %s",
+		     fileName.c_str(), parsed.error().what().c_str());
+		return false;
+	}
+
+	content = std::move(*parsed);
+	return true;
+}
+
+bool Utils::Json::SetJsonFileContent(const std::string &fileName, const std::map<std::string, rfl::json::Raw> &content,
+				     bool makeDirs)
+{
+	std::ofstream f;
+	if (!OpenJsonOutputFile(fileName, makeDirs, f))
+		return false;
+
+	f << rfl::json::write(content);
+	f.close();
+	return static_cast<bool>(f);
 }
