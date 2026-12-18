@@ -58,58 +58,16 @@ struct ReplayBufferSavedEventData {
 	std::string savedReplayPath;
 };
 
-using StreamStateChangedEvent = EventProcedure<"StreamStateChanged", StreamStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<StreamStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "StreamStateChanged",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using StreamStateChangedEvent = EventProcedure<"StreamStateChanged", StreamStateChangedEventData, EventSubscription::Outputs>;
 
-using RecordStateChangedEvent = EventProcedure<"RecordStateChanged", RecordStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<RecordStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "RecordStateChanged",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using RecordStateChangedEvent = EventProcedure<"RecordStateChanged", RecordStateChangedEventData, EventSubscription::Outputs>;
 
-using RecordFileChangedEvent = EventProcedure<"RecordFileChanged", RecordFileChangedEventData>;
-template <>
-struct EventRuntimeInfo<RecordFileChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "RecordFileChanged",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using RecordFileChangedEvent = EventProcedure<"RecordFileChanged", RecordFileChangedEventData, EventSubscription::Outputs>;
 
-using ReplayBufferStateChangedEvent = EventProcedure<"ReplayBufferStateChanged", ReplayBufferStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<ReplayBufferStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "ReplayBufferStateChanged",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using ReplayBufferStateChangedEvent = EventProcedure<"ReplayBufferStateChanged", ReplayBufferStateChangedEventData, EventSubscription::Outputs>;
 
-using VirtualcamStateChangedEvent = EventProcedure<"VirtualcamStateChanged", VirtualcamStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<VirtualcamStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "VirtualcamStateChanged",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using VirtualcamStateChangedEvent = EventProcedure<"VirtualcamStateChanged", VirtualcamStateChangedEventData, EventSubscription::Outputs>;
 
-using ReplayBufferSavedEvent = EventProcedure<"ReplayBufferSaved", ReplayBufferSavedEventData>;
-template <>
-struct EventRuntimeInfo<ReplayBufferSavedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "ReplayBufferSaved",
-		.subscription = EventSubscription::Outputs,
-	};
-};
+using ReplayBufferSavedEvent = EventProcedure<"ReplayBufferSaved", ReplayBufferSavedEventData, EventSubscription::Outputs>;
 
 } // namespace ObsWebSocket::Protocol

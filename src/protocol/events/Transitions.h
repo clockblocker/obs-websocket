@@ -50,49 +50,14 @@ struct SceneTransitionVideoEndedEventData {
 	std::string transitionUuid;
 };
 
-using CurrentSceneTransitionChangedEvent = EventProcedure<"CurrentSceneTransitionChanged", CurrentSceneTransitionChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentSceneTransitionChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentSceneTransitionChanged",
-		.subscription = EventSubscription::Transitions,
-	};
-};
+using CurrentSceneTransitionChangedEvent = EventProcedure<"CurrentSceneTransitionChanged", CurrentSceneTransitionChangedEventData, EventSubscription::Transitions>;
 
-using CurrentSceneTransitionDurationChangedEvent = EventProcedure<"CurrentSceneTransitionDurationChanged", CurrentSceneTransitionDurationChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentSceneTransitionDurationChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentSceneTransitionDurationChanged",
-		.subscription = EventSubscription::Transitions,
-	};
-};
+using CurrentSceneTransitionDurationChangedEvent = EventProcedure<"CurrentSceneTransitionDurationChanged", CurrentSceneTransitionDurationChangedEventData, EventSubscription::Transitions>;
 
-using SceneTransitionStartedEvent = EventProcedure<"SceneTransitionStarted", SceneTransitionStartedEventData>;
-template <>
-struct EventRuntimeInfo<SceneTransitionStartedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneTransitionStarted",
-		.subscription = EventSubscription::Transitions,
-	};
-};
+using SceneTransitionStartedEvent = EventProcedure<"SceneTransitionStarted", SceneTransitionStartedEventData, EventSubscription::Transitions>;
 
-using SceneTransitionEndedEvent = EventProcedure<"SceneTransitionEnded", SceneTransitionEndedEventData>;
-template <>
-struct EventRuntimeInfo<SceneTransitionEndedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneTransitionEnded",
-		.subscription = EventSubscription::Transitions,
-	};
-};
+using SceneTransitionEndedEvent = EventProcedure<"SceneTransitionEnded", SceneTransitionEndedEventData, EventSubscription::Transitions>;
 
-using SceneTransitionVideoEndedEvent = EventProcedure<"SceneTransitionVideoEnded", SceneTransitionVideoEndedEventData>;
-template <>
-struct EventRuntimeInfo<SceneTransitionVideoEndedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneTransitionVideoEnded",
-		.subscription = EventSubscription::Transitions,
-	};
-};
+using SceneTransitionVideoEndedEvent = EventProcedure<"SceneTransitionVideoEnded", SceneTransitionVideoEndedEventData, EventSubscription::Transitions>;
 
 } // namespace ObsWebSocket::Protocol

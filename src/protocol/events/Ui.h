@@ -33,22 +33,8 @@ struct ScreenshotSavedEventData {
 	std::string savedScreenshotPath;
 };
 
-using StudioModeStateChangedEvent = EventProcedure<"StudioModeStateChanged", StudioModeStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<StudioModeStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "StudioModeStateChanged",
-		.subscription = EventSubscription::Ui,
-	};
-};
+using StudioModeStateChangedEvent = EventProcedure<"StudioModeStateChanged", StudioModeStateChangedEventData, EventSubscription::Ui>;
 
-using ScreenshotSavedEvent = EventProcedure<"ScreenshotSaved", ScreenshotSavedEventData>;
-template <>
-struct EventRuntimeInfo<ScreenshotSavedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "ScreenshotSaved",
-		.subscription = EventSubscription::Ui,
-	};
-};
+using ScreenshotSavedEvent = EventProcedure<"ScreenshotSaved", ScreenshotSavedEventData, EventSubscription::Ui>;
 
 } // namespace ObsWebSocket::Protocol

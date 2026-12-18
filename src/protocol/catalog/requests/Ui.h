@@ -129,9 +129,6 @@ struct RequestContract<GetStudioModeEnabledProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets whether studio is enabled.",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -140,9 +137,6 @@ struct RequestContract<SetStudioModeEnabledProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Enables or disables studio mode",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -151,9 +145,6 @@ struct RequestContract<OpenInputPropertiesDialogProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Opens the properties dialog of an input.",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -162,9 +153,6 @@ struct RequestContract<OpenInputFiltersDialogProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Opens the filters dialog of an input.",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -173,9 +161,6 @@ struct RequestContract<OpenInputInteractDialogProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Opens the interact dialog of an input.",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -185,8 +170,6 @@ struct RequestContract<GetMonitorListProc> {
 		.description = "Gets a list of connected monitors and information about them.",
 		.category = "ui",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -196,8 +179,6 @@ struct RequestContract<OpenVideoMixProjectorProc> {
 		.description = "Opens a projector for a specific output video mix.\n\nMix types:\n\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW`\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
 		.category = "ui",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -207,8 +188,6 @@ struct RequestContract<OpenSourceProjectorProc> {
 		.description = "Opens a projector for a source.\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
 		.category = "ui",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

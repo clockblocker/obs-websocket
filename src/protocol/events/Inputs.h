@@ -111,121 +111,30 @@ struct InputVolumeMetersEventData {
 	std::vector<InputVolumeMeter> inputs;
 };
 
-using InputCreatedEvent = EventProcedure<"InputCreated", InputCreatedEventData>;
-template <>
-struct EventRuntimeInfo<InputCreatedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputCreated",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputCreatedEvent = EventProcedure<"InputCreated", InputCreatedEventData, EventSubscription::Inputs>;
 
-using InputRemovedEvent = EventProcedure<"InputRemoved", InputRemovedEventData>;
-template <>
-struct EventRuntimeInfo<InputRemovedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputRemoved",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputRemovedEvent = EventProcedure<"InputRemoved", InputRemovedEventData, EventSubscription::Inputs>;
 
-using InputNameChangedEvent = EventProcedure<"InputNameChanged", InputNameChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputNameChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputNameChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputNameChangedEvent = EventProcedure<"InputNameChanged", InputNameChangedEventData, EventSubscription::Inputs>;
 
-using InputSettingsChangedEvent = EventProcedure<"InputSettingsChanged", InputSettingsChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputSettingsChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputSettingsChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputSettingsChangedEvent = EventProcedure<"InputSettingsChanged", InputSettingsChangedEventData, EventSubscription::Inputs>;
 
-using InputActiveStateChangedEvent = EventProcedure<"InputActiveStateChanged", InputActiveStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputActiveStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputActiveStateChanged",
-		.subscription = EventSubscription::InputActiveStateChanged,
-	};
-};
+using InputActiveStateChangedEvent = EventProcedure<"InputActiveStateChanged", InputActiveStateChangedEventData, EventSubscription::InputActiveStateChanged>;
 
-using InputShowStateChangedEvent = EventProcedure<"InputShowStateChanged", InputShowStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputShowStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputShowStateChanged",
-		.subscription = EventSubscription::InputShowStateChanged,
-	};
-};
+using InputShowStateChangedEvent = EventProcedure<"InputShowStateChanged", InputShowStateChangedEventData, EventSubscription::InputShowStateChanged>;
 
-using InputMuteStateChangedEvent = EventProcedure<"InputMuteStateChanged", InputMuteStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputMuteStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputMuteStateChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputMuteStateChangedEvent = EventProcedure<"InputMuteStateChanged", InputMuteStateChangedEventData, EventSubscription::Inputs>;
 
-using InputVolumeChangedEvent = EventProcedure<"InputVolumeChanged", InputVolumeChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputVolumeChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputVolumeChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputVolumeChangedEvent = EventProcedure<"InputVolumeChanged", InputVolumeChangedEventData, EventSubscription::Inputs>;
 
-using InputAudioBalanceChangedEvent = EventProcedure<"InputAudioBalanceChanged", InputAudioBalanceChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputAudioBalanceChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputAudioBalanceChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputAudioBalanceChangedEvent = EventProcedure<"InputAudioBalanceChanged", InputAudioBalanceChangedEventData, EventSubscription::Inputs>;
 
-using InputAudioSyncOffsetChangedEvent = EventProcedure<"InputAudioSyncOffsetChanged", InputAudioSyncOffsetChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputAudioSyncOffsetChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputAudioSyncOffsetChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputAudioSyncOffsetChangedEvent = EventProcedure<"InputAudioSyncOffsetChanged", InputAudioSyncOffsetChangedEventData, EventSubscription::Inputs>;
 
-using InputAudioTracksChangedEvent = EventProcedure<"InputAudioTracksChanged", InputAudioTracksChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputAudioTracksChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputAudioTracksChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputAudioTracksChangedEvent = EventProcedure<"InputAudioTracksChanged", InputAudioTracksChangedEventData, EventSubscription::Inputs>;
 
-using InputAudioMonitorTypeChangedEvent = EventProcedure<"InputAudioMonitorTypeChanged", InputAudioMonitorTypeChangedEventData>;
-template <>
-struct EventRuntimeInfo<InputAudioMonitorTypeChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputAudioMonitorTypeChanged",
-		.subscription = EventSubscription::Inputs,
-	};
-};
+using InputAudioMonitorTypeChangedEvent = EventProcedure<"InputAudioMonitorTypeChanged", InputAudioMonitorTypeChangedEventData, EventSubscription::Inputs>;
 
-using InputVolumeMetersEvent = EventProcedure<"InputVolumeMeters", InputVolumeMetersEventData>;
-template <>
-struct EventRuntimeInfo<InputVolumeMetersEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "InputVolumeMeters",
-		.subscription = EventSubscription::InputVolumeMeters,
-	};
-};
+using InputVolumeMetersEvent = EventProcedure<"InputVolumeMeters", InputVolumeMetersEventData, EventSubscription::InputVolumeMeters>;
 
 } // namespace ObsWebSocket::Protocol

@@ -38,14 +38,17 @@ struct EventRuntimeMeta {
 };
 
 template <class EventProc>
-struct EventRuntimeInfo;
+struct EventRuntimeInfo {
+	static constexpr EventRuntimeMeta meta{EventProc::name.string_view(), EventProc::subscription};
+};
 
 /// Helper tag wrapper for event contracts where two events share an identical
 /// payload struct or empty payload (`ExitStartedEvent`), ensuring every event
 /// has its own distinct C++ type for `EventRuntimeInfo<E>` and `EventContract<E>`.
-template <rfl::StringLiteral EventName, class DataT>
+template <rfl::StringLiteral EventName, class DataT, EventSubscription::EventSubscription Intent>
 struct EventProcedure {
 	static constexpr auto name = EventName;
+	static constexpr auto subscription = Intent;
 	using Data = DataT;
 	using Payload = DataT;
 };

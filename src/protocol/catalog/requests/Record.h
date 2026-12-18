@@ -92,8 +92,6 @@ struct RequestContract<GetRecordStatusProc> {
 		.description = "Gets the status of the record output.",
 		.category = "record",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -102,9 +100,6 @@ struct RequestContract<ToggleRecordProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Toggles the status of the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -113,9 +108,6 @@ struct RequestContract<StartRecordProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Starts the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -124,9 +116,6 @@ struct RequestContract<StopRecordProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Stops the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -135,9 +124,6 @@ struct RequestContract<ToggleRecordPauseProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Toggles pause on the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -146,9 +132,6 @@ struct RequestContract<PauseRecordProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Pauses the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -157,9 +140,6 @@ struct RequestContract<ResumeRecordProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Resumes the record output.",
 		.category = "record",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -170,7 +150,6 @@ struct RequestContract<SplitRecordFileProc> {
 		.category = "record",
 		.complexity = 2,
 		.initialVersion = "5.5.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -181,7 +160,6 @@ struct RequestContract<CreateRecordChapterProc> {
 		.category = "record",
 		.complexity = 2,
 		.initialVersion = "5.5.0",
-		.rpcVersion = -1,
 	};
 };
 

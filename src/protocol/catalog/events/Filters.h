@@ -105,8 +105,6 @@ struct EventContract<SourceFilterListReindexedEvent> {
 		.eventSubscriptionName = "Filters",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -119,8 +117,6 @@ struct EventContract<SourceFilterCreatedEvent> {
 		.eventSubscriptionName = "Filters",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -133,8 +129,6 @@ struct EventContract<SourceFilterRemovedEvent> {
 		.eventSubscriptionName = "Filters",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -147,8 +141,6 @@ struct EventContract<SourceFilterNameChangedEvent> {
 		.eventSubscriptionName = "Filters",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -162,7 +154,6 @@ struct EventContract<SourceFilterSettingsChangedEvent> {
 		.category = "filters",
 		.complexity = 3,
 		.initialVersion = "5.4.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -175,8 +166,6 @@ struct EventContract<SourceFilterEnableStateChangedEvent> {
 		.eventSubscriptionName = "Filters",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

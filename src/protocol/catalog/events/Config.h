@@ -91,9 +91,6 @@ struct EventContract<CurrentSceneCollectionChangingEvent> {
 		.subscription = EventRuntimeInfo<CurrentSceneCollectionChangingEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -105,9 +102,6 @@ struct EventContract<CurrentSceneCollectionChangedEvent> {
 		.subscription = EventRuntimeInfo<CurrentSceneCollectionChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -119,9 +113,6 @@ struct EventContract<SceneCollectionListChangedEvent> {
 		.subscription = EventRuntimeInfo<SceneCollectionListChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -133,9 +124,6 @@ struct EventContract<CurrentProfileChangingEvent> {
 		.subscription = EventRuntimeInfo<CurrentProfileChangingEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -147,9 +135,6 @@ struct EventContract<CurrentProfileChangedEvent> {
 		.subscription = EventRuntimeInfo<CurrentProfileChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -161,9 +146,6 @@ struct EventContract<ProfileListChangedEvent> {
 		.subscription = EventRuntimeInfo<ProfileListChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Config",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

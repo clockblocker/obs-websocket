@@ -72,8 +72,6 @@ struct RequestContract<GetStreamStatusProc> {
 		.description = "Gets the status of the stream output.",
 		.category = "stream",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -82,9 +80,6 @@ struct RequestContract<ToggleStreamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Toggles the status of the stream output.",
 		.category = "stream",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -93,9 +88,6 @@ struct RequestContract<StartStreamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Starts the stream output.",
 		.category = "stream",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -104,9 +96,6 @@ struct RequestContract<StopStreamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Stops the stream output.",
 		.category = "stream",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -116,8 +105,6 @@ struct RequestContract<SendStreamCaptionProc> {
 		.description = "Sends CEA-608 caption text over the stream output.",
 		.category = "stream",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

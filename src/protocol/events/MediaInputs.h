@@ -42,31 +42,10 @@ struct MediaInputActionTriggeredEventData {
 	ObsMediaInputAction mediaAction = OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE;
 };
 
-using MediaInputPlaybackStartedEvent = EventProcedure<"MediaInputPlaybackStarted", MediaInputPlaybackStartedEventData>;
-template <>
-struct EventRuntimeInfo<MediaInputPlaybackStartedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "MediaInputPlaybackStarted",
-		.subscription = EventSubscription::MediaInputs,
-	};
-};
+using MediaInputPlaybackStartedEvent = EventProcedure<"MediaInputPlaybackStarted", MediaInputPlaybackStartedEventData, EventSubscription::MediaInputs>;
 
-using MediaInputPlaybackEndedEvent = EventProcedure<"MediaInputPlaybackEnded", MediaInputPlaybackEndedEventData>;
-template <>
-struct EventRuntimeInfo<MediaInputPlaybackEndedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "MediaInputPlaybackEnded",
-		.subscription = EventSubscription::MediaInputs,
-	};
-};
+using MediaInputPlaybackEndedEvent = EventProcedure<"MediaInputPlaybackEnded", MediaInputPlaybackEndedEventData, EventSubscription::MediaInputs>;
 
-using MediaInputActionTriggeredEvent = EventProcedure<"MediaInputActionTriggered", MediaInputActionTriggeredEventData>;
-template <>
-struct EventRuntimeInfo<MediaInputActionTriggeredEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "MediaInputActionTriggered",
-		.subscription = EventSubscription::MediaInputs,
-	};
-};
+using MediaInputActionTriggeredEvent = EventProcedure<"MediaInputActionTriggered", MediaInputActionTriggeredEventData, EventSubscription::MediaInputs>;
 
 } // namespace ObsWebSocket::Protocol

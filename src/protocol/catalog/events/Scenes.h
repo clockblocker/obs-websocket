@@ -100,8 +100,6 @@ struct EventContract<SceneCreatedEvent> {
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -114,8 +112,6 @@ struct EventContract<SceneRemovedEvent> {
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -128,8 +124,6 @@ struct EventContract<SceneNameChangedEvent> {
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -141,9 +135,6 @@ struct EventContract<CurrentProgramSceneChangedEvent> {
 		.subscription = EventRuntimeInfo<CurrentProgramSceneChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -155,9 +146,6 @@ struct EventContract<CurrentPreviewSceneChangedEvent> {
 		.subscription = EventRuntimeInfo<CurrentPreviewSceneChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -170,8 +158,6 @@ struct EventContract<SceneListChangedEvent> {
 		.eventSubscriptionName = "Scenes",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

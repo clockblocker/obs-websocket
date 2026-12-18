@@ -130,8 +130,6 @@ struct RequestContract<GetTransitionKindListProc> {
 		.description = "Gets an array of all available transition kinds.\n\nSimilar to `GetInputKindList`",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -141,8 +139,6 @@ struct RequestContract<GetSceneTransitionListProc> {
 		.description = "Gets an array of all scene transitions in OBS.",
 		.category = "transitions",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -152,8 +148,6 @@ struct RequestContract<GetCurrentSceneTransitionProc> {
 		.description = "Gets information about the current scene transition.",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -163,8 +157,6 @@ struct RequestContract<SetCurrentSceneTransitionProc> {
 		.description = "Sets the current scene transition.\n\nSmall note: While the namespace of scene transitions is generally unique, that uniqueness is not a guarantee as it is with other resources like inputs.",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -174,8 +166,6 @@ struct RequestContract<SetCurrentSceneTransitionDurationProc> {
 		.description = "Sets the duration of the current scene transition, if it is not fixed.",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -185,8 +175,6 @@ struct RequestContract<SetCurrentSceneTransitionSettingsProc> {
 		.description = "Sets the settings of the current scene transition.",
 		.category = "transitions",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -196,8 +184,6 @@ struct RequestContract<GetCurrentSceneTransitionCursorProc> {
 		.description = "Gets the cursor position of the current scene transition.\n\nNote: `transitionCursor` will return 1.0 when the transition is inactive.",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -206,9 +192,6 @@ struct RequestContract<TriggerStudioModeTransitionProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Triggers the current scene transition. Same functionality as the `Transition` button in studio mode.",
 		.category = "transitions",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -218,8 +201,6 @@ struct RequestContract<SetTBarPositionProc> {
 		.description = "Sets the position of the TBar.\n\n**Very important note**: This will be deprecated and replaced in a future version of obs-websocket.",
 		.category = "transitions",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

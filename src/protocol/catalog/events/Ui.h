@@ -59,9 +59,6 @@ struct EventContract<StudioModeStateChangedEvent> {
 		.subscription = EventRuntimeInfo<StudioModeStateChangedEvent>::meta.subscription,
 		.eventSubscriptionName = "Ui",
 		.category = "ui",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -75,7 +72,6 @@ struct EventContract<ScreenshotSavedEvent> {
 		.category = "ui",
 		.complexity = 2,
 		.initialVersion = "5.1.0",
-		.rpcVersion = -1,
 	};
 };
 

@@ -199,7 +199,6 @@ struct RequestContract<GetSourceFilterKindListProc> {
 		.category = "filters",
 		.complexity = 2,
 		.initialVersion = "5.4.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -209,8 +208,6 @@ struct RequestContract<GetSourceFilterListProc> {
 		.description = "Gets an array of all of a source's filters.",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -220,8 +217,6 @@ struct RequestContract<GetSourceFilterDefaultSettingsProc> {
 		.description = "Gets the default settings for a filter kind.",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -231,8 +226,6 @@ struct RequestContract<CreateSourceFilterProc> {
 		.description = "Creates a new filter, adding it to the specified source.",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -242,8 +235,6 @@ struct RequestContract<RemoveSourceFilterProc> {
 		.description = "Removes a filter from a source.",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -253,8 +244,6 @@ struct RequestContract<SetSourceFilterNameProc> {
 		.description = "Sets the name of a source filter (rename).",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -264,8 +253,6 @@ struct RequestContract<GetSourceFilterProc> {
 		.description = "Gets the info for a specific source filter.",
 		.category = "filters",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -275,8 +262,6 @@ struct RequestContract<SetSourceFilterIndexProc> {
 		.description = "Sets the index position of a filter on a source.",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -286,8 +271,6 @@ struct RequestContract<SetSourceFilterSettingsProc> {
 		.description = "Sets the settings of a source filter.",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -297,8 +280,6 @@ struct RequestContract<SetSourceFilterEnabledProc> {
 		.description = "Sets the enable state of a source filter.",
 		.category = "filters",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

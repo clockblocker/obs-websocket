@@ -36,31 +36,10 @@ struct CustomEventEventData {
 	RawJsonObject eventData = MakeEmptyRawJsonObject();
 };
 
-using ExitStartedEvent = EventProcedure<"ExitStarted", EmptyPayload>;
-template <>
-struct EventRuntimeInfo<ExitStartedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "ExitStarted",
-		.subscription = EventSubscription::General,
-	};
-};
+using ExitStartedEvent = EventProcedure<"ExitStarted", EmptyPayload, EventSubscription::General>;
 
-using VendorEventEvent = EventProcedure<"VendorEvent", VendorEventEventData>;
-template <>
-struct EventRuntimeInfo<VendorEventEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "VendorEvent",
-		.subscription = EventSubscription::Vendors,
-	};
-};
+using VendorEventEvent = EventProcedure<"VendorEvent", VendorEventEventData, EventSubscription::Vendors>;
 
-using CustomEventEvent = EventProcedure<"CustomEvent", CustomEventEventData>;
-template <>
-struct EventRuntimeInfo<CustomEventEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CustomEvent",
-		.subscription = EventSubscription::General,
-	};
-};
+using CustomEventEvent = EventProcedure<"CustomEvent", CustomEventEventData, EventSubscription::General>;
 
 } // namespace ObsWebSocket::Protocol

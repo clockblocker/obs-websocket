@@ -90,8 +90,6 @@ struct RequestContract<GetMediaInputStatusProc> {
 		.description = "Gets the status of a media input.\n\nMedia States:\n\n- `OBS_MEDIA_STATE_NONE`\n- `OBS_MEDIA_STATE_PLAYING`\n- `OBS_MEDIA_STATE_OPENING`\n- `OBS_MEDIA_STATE_BUFFERING`\n- `OBS_MEDIA_STATE_PAUSED`\n- `OBS_MEDIA_STATE_STOPPED`\n- `OBS_MEDIA_STATE_ENDED`\n- `OBS_MEDIA_STATE_ERROR`",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -101,8 +99,6 @@ struct RequestContract<SetMediaInputCursorProc> {
 		.description = "Sets the cursor position of a media input.\n\nThis request does not perform bounds checking of the cursor position.",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -112,8 +108,6 @@ struct RequestContract<OffsetMediaInputCursorProc> {
 		.description = "Offsets the current cursor position of a media input by the specified value.\n\nThis request does not perform bounds checking of the cursor position.",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -123,8 +117,6 @@ struct RequestContract<TriggerMediaInputActionProc> {
 		.description = "Triggers an action on a media input.",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

@@ -233,8 +233,6 @@ struct RequestContract<GetPersistentDataProc> {
 		.description = "Gets the value of a \"slot\" from the selected persistent data realm.",
 		.category = "config",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -244,8 +242,6 @@ struct RequestContract<SetPersistentDataProc> {
 		.description = "Sets the value of a \"slot\" from the selected persistent data realm.",
 		.category = "config",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -254,9 +250,6 @@ struct RequestContract<GetSceneCollectionListProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets an array of all scene collections",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -265,9 +258,6 @@ struct RequestContract<SetCurrentSceneCollectionProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Switches to a scene collection.\n\nNote: This will block until the collection has finished changing.",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -276,9 +266,6 @@ struct RequestContract<CreateSceneCollectionProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Creates a new scene collection, switching to it in the process.\n\nNote: This will block until the collection has finished changing.",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -287,9 +274,6 @@ struct RequestContract<GetProfileListProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets an array of all profiles",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -298,9 +282,6 @@ struct RequestContract<SetCurrentProfileProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Switches to a profile.",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -309,9 +290,6 @@ struct RequestContract<CreateProfileProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Creates a new profile, switching to it in the process",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -320,9 +298,6 @@ struct RequestContract<RemoveProfileProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Removes a profile. If the current profile is chosen, it will change to a different profile first.",
 		.category = "config",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -332,8 +307,6 @@ struct RequestContract<GetProfileParameterProc> {
 		.description = "Gets a parameter from the current profile's configuration.",
 		.category = "config",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -343,8 +316,6 @@ struct RequestContract<SetProfileParameterProc> {
 		.description = "Sets the value of a parameter in the current profile's configuration.",
 		.category = "config",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -354,8 +325,6 @@ struct RequestContract<GetVideoSettingsProc> {
 		.description = "Gets the current video settings.\n\nNote: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`",
 		.category = "config",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -365,8 +334,6 @@ struct RequestContract<SetVideoSettingsProc> {
 		.description = "Sets the current video settings.\n\nNote: Fields must be specified in pairs. For example, you cannot set only `baseWidth` without needing to specify `baseHeight`.",
 		.category = "config",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -376,8 +343,6 @@ struct RequestContract<GetStreamServiceSettingsProc> {
 		.description = "Gets the current stream service settings (stream destination).",
 		.category = "config",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -387,8 +352,6 @@ struct RequestContract<SetStreamServiceSettingsProc> {
 		.description = "Sets the current stream service settings (stream destination).\n\nNote: Simple RTMP settings can be set with type `rtmp_custom` and the settings fields `server` and `key`.",
 		.category = "config",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -398,8 +361,6 @@ struct RequestContract<GetRecordDirectoryProc> {
 		.description = "Gets the current directory that the record output is set to.",
 		.category = "config",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -410,7 +371,6 @@ struct RequestContract<SetRecordDirectoryProc> {
 		.category = "config",
 		.complexity = 2,
 		.initialVersion = "5.3.0",
-		.rpcVersion = -1,
 	};
 };
 
