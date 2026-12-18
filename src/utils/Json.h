@@ -19,6 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <map>
 #include <string>
 #include <string_view>
 
@@ -49,5 +50,9 @@ namespace Utils {
 		// Config / persistent data JSON file I/O
 		bool GetJsonFileContent(const std::string &fileName, rfl::Generic::Object &content);
 		bool SetJsonFileContent(const std::string &fileName, const rfl::Generic::Object &content, bool makeDirs = true);
+		bool GetJsonFileContent(const std::string &fileName, std::map<std::string, rfl::json::Raw> &content,
+					bool *fileMissing = nullptr);
+		bool SetJsonFileContent(const std::string &fileName, const std::map<std::string, rfl::json::Raw> &content,
+					bool makeDirs = true);
 	}
 }

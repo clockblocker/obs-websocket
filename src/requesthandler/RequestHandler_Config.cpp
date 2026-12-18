@@ -37,15 +37,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static const rfl::Generic *FindPersistentSlot(const rfl::Generic::Object &obj, const std::string &slotName)
-{
-	for (const auto &[k, v] : obj) {
-		if (k == slotName)
-			return &v;
-	}
-	return nullptr;
-}
-
 static RequestResult Handle(Of<GetPersistentDataProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
@@ -67,10 +58,10 @@ static RequestResult Handle(Of<GetPersistentDataProc>, const Request &request)
 					    "You have specified an invalid persistent data realm.");
 
 	GetPersistentDataResponse resp;
-	rfl::Generic::Object persistentData;
+	std::map<std::string, rfl::json::Raw> persistentData;
 	if (Utils::Json::GetJsonFileContent(persistentDataPath, persistentData)) {
-		if (const rfl::Generic *slotVal = FindPersistentSlot(persistentData, slotName))
-			resp.slotValue = rfl::json::Raw::from_trusted_string(rfl::json::write(*slotVal));
+		if (const auto it = persistentData.find(slotName); it != persistentData.end())
+			resp.slotValue = std::move(it->second);
 	}
 
 	return MakeResponse(resp);
@@ -96,13 +87,12 @@ static RequestResult Handle(Of<SetPersistentDataProc>, const Request &request)
 		return RequestResult::Error(RequestStatus::ResourceNotFound,
 					    "You have specified an invalid persistent data realm.");
 
-	auto parsedSlot = rfl::json::read<rfl::Generic>(req->slotValue.value().str());
-	if (!parsedSlot)
-		return RequestResult::Error(RequestStatus::InvalidRequestField, "Failed to decode `slotValue`.");
-
-	rfl::Generic::Object persistentData;
-	Utils::Json::GetJsonFileContent(persistentDataPath, persistentData);
-	persistentData[slotName] = std::move(*parsedSlot);
+	std::map<std::string, rfl::json::Raw> persistentData;
+	bool fileMissing = false;
+	if (!Utils::Json::GetJsonFileContent(persistentDataPath, persistentData, &fileMissing) && !fileMissing)
+		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
+					    "Unable to read existing persistent data file.");
+	persistentData.insert_or_assign(slotName, req->slotValue.value());
 	if (!Utils::Json::SetJsonFileContent(persistentDataPath, persistentData))
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
 					    "Unable to write persistent data. No permissions?");
