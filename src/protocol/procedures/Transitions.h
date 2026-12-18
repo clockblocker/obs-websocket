@@ -19,12 +19,63 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <rfl/Present.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Transitions.h"
+#include "../types/DynamicObject.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Transitions.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetTransitionKindListResponse {
+	std::vector<std::string> transitionKinds;
+};
+
+struct GetSceneTransitionListResponse {
+	rfl::Present<std::optional<std::string>> currentSceneTransitionName;
+	rfl::Present<std::optional<std::string>> currentSceneTransitionUuid;
+	rfl::Present<std::optional<std::string>> currentSceneTransitionKind;
+	std::vector<SceneTransitionEntry> transitions;
+};
+
+struct GetCurrentSceneTransitionResponse {
+	std::string transitionName;
+	std::string transitionUuid;
+	std::string transitionKind;
+	bool transitionFixed = false;
+	rfl::Present<std::optional<int64_t>> transitionDuration;
+	bool transitionConfigurable = false;
+	rfl::Present<std::optional<RawJsonObject>> transitionSettings;
+};
+
+struct SetCurrentSceneTransitionRequest {
+	NonEmptyString transitionName;
+};
+
+struct SetCurrentSceneTransitionDurationRequest {
+	TransitionDuration transitionDuration;
+};
+
+struct SetCurrentSceneTransitionSettingsRequest {
+	RawJsonObject transitionSettings;
+	std::optional<bool> overlay;
+};
+
+struct GetCurrentSceneTransitionCursorResponse {
+	float transitionCursor = 0.0f;
+};
+
+struct SetTBarPositionRequest {
+	NormalizedFloat position;
+	std::optional<bool> release;
+};
 
 using GetTransitionKindListProc = rfl::rpc::Procedure<"GetTransitionKindList", EmptyPayload, GetTransitionKindListResponse>;
 using GetSceneTransitionListProc = rfl::rpc::Procedure<"GetSceneTransitionList", EmptyPayload, GetSceneTransitionListResponse>;

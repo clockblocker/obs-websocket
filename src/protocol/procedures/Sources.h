@@ -19,12 +19,59 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <optional>
+#include <string>
+
+#include <rfl/Flatten.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Sources.h"
+#include "../types/DynamicObject.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+using GetSourceActiveRequest = SourceSelector;
+
+struct GetSourceActiveResponse {
+	bool videoActive = false;
+	bool videoShowing = false;
+};
+
+struct GetSourceScreenshotRequest {
+	rfl::Flatten<SourceSelector> source;
+	NonEmptyString imageFormat;
+	std::optional<ScreenshotDimension> imageWidth;
+	std::optional<ScreenshotDimension> imageHeight;
+	std::optional<ScreenshotQuality> imageCompressionQuality;
+};
+
+struct GetSourceScreenshotResponse {
+	std::string imageData;
+};
+
+struct SaveSourceScreenshotRequest {
+	rfl::Flatten<SourceSelector> source;
+	NonEmptyString imageFormat;
+	NonEmptyString imageFilePath;
+	std::optional<ScreenshotDimension> imageWidth;
+	std::optional<ScreenshotDimension> imageHeight;
+	std::optional<ScreenshotQuality> imageCompressionQuality;
+};
+
+/// Intentionally undocumented private settings request.
+using GetSourcePrivateSettingsRequest = SourceSelector;
+
+struct GetSourcePrivateSettingsResponse {
+	RawJsonObject sourceSettings = MakeEmptyRawJsonObject();
+};
+
+/// Intentionally undocumented private settings request.
+struct SetSourcePrivateSettingsRequest {
+	rfl::Flatten<SourceSelector> source;
+	RawJsonObject sourceSettings;
+};
 
 using GetSourceActiveProc = rfl::rpc::Procedure<"GetSourceActive", GetSourceActiveRequest, GetSourceActiveResponse>;
 using GetSourceScreenshotProc = rfl::rpc::Procedure<"GetSourceScreenshot", GetSourceScreenshotRequest, GetSourceScreenshotResponse>;

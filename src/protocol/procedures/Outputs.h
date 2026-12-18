@@ -19,12 +19,78 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include <rfl/Flatten.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Outputs.h"
+#include "../types/DynamicObject.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Outputs.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetVirtualCamStatusResponse {
+	bool outputActive = false;
+};
+
+struct ToggleVirtualCamResponse {
+	bool outputActive = false;
+};
+
+struct GetReplayBufferStatusResponse {
+	bool outputActive = false;
+};
+
+struct ToggleReplayBufferResponse {
+	bool outputActive = false;
+};
+
+struct GetLastReplayBufferReplayResponse {
+	std::string savedReplayPath;
+};
+
+struct GetOutputListResponse {
+	std::vector<OutputEntry> outputs;
+};
+
+using GetOutputStatusRequest = OutputSelector;
+
+struct GetOutputStatusResponse {
+	bool outputActive = false;
+	bool outputReconnecting = false;
+	std::string outputTimecode;
+	uint64_t outputDuration = 0;
+	float outputCongestion = 0.0f;
+	uint64_t outputBytes = 0;
+	int outputSkippedFrames = 0;
+	int outputTotalFrames = 0;
+};
+
+using ToggleOutputRequest = OutputSelector;
+
+struct ToggleOutputResponse {
+	bool outputActive = false;
+};
+
+using StartOutputRequest = OutputSelector;
+
+using StopOutputRequest = OutputSelector;
+
+using GetOutputSettingsRequest = OutputSelector;
+
+struct GetOutputSettingsResponse {
+	RawJsonObject outputSettings = MakeEmptyRawJsonObject();
+};
+
+struct SetOutputSettingsRequest {
+	rfl::Flatten<OutputSelector> output;
+	RawJsonObject outputSettings;
+};
 
 using GetVirtualCamStatusProc = rfl::rpc::Procedure<"GetVirtualCamStatus", EmptyPayload, GetVirtualCamStatusResponse>;
 using ToggleVirtualCamProc = rfl::rpc::Procedure<"ToggleVirtualCam", EmptyPayload, ToggleVirtualCamResponse>;

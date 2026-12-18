@@ -19,12 +19,108 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <rfl/Present.hpp>
+#include <rfl/json/Raw.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Config.h"
+#include "../types/DynamicObject.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetPersistentDataRequest {
+	NonEmptyString realm;
+	NonEmptyString slotName;
+};
+
+struct GetPersistentDataResponse {
+	rfl::json::Raw slotValue = rfl::json::Raw::from_trusted_string("null");
+};
+
+struct SetPersistentDataRequest {
+	NonEmptyString realm;
+	NonEmptyString slotName;
+	NonNullRawJson slotValue;
+};
+
+struct GetSceneCollectionListResponse {
+	std::string currentSceneCollectionName;
+	std::vector<std::string> sceneCollections;
+};
+
+using SetCurrentSceneCollectionRequest = SceneCollectionSelector;
+
+using CreateSceneCollectionRequest = SceneCollectionSelector;
+
+struct GetProfileListResponse {
+	std::string currentProfileName;
+	std::vector<std::string> profiles;
+};
+
+using SetCurrentProfileRequest = ProfileSelector;
+
+using CreateProfileRequest = ProfileSelector;
+
+using RemoveProfileRequest = ProfileSelector;
+
+struct GetProfileParameterRequest {
+	NonEmptyString parameterCategory;
+	NonEmptyString parameterName;
+};
+
+struct GetProfileParameterResponse {
+	rfl::Present<std::optional<std::string>> parameterValue;
+	rfl::Present<std::optional<std::string>> defaultParameterValue;
+};
+
+struct SetProfileParameterRequest {
+	NonEmptyString parameterCategory;
+	NonEmptyString parameterName;
+	std::optional<std::string> parameterValue;
+};
+
+struct GetVideoSettingsResponse {
+	uint32_t fpsNumerator = 0;
+	uint32_t fpsDenominator = 0;
+	uint32_t baseWidth = 0;
+	uint32_t baseHeight = 0;
+	uint32_t outputWidth = 0;
+	uint32_t outputHeight = 0;
+};
+
+struct SetVideoSettingsRequest {
+	std::optional<VideoFpsComponent> fpsNumerator;
+	std::optional<VideoFpsComponent> fpsDenominator;
+	std::optional<VideoResolution> baseWidth;
+	std::optional<VideoResolution> baseHeight;
+	std::optional<VideoResolution> outputWidth;
+	std::optional<VideoResolution> outputHeight;
+};
+
+struct GetStreamServiceSettingsResponse {
+	std::string streamServiceType;
+	RawJsonObject streamServiceSettings = MakeEmptyRawJsonObject();
+};
+
+struct SetStreamServiceSettingsRequest {
+	NonEmptyString streamServiceType;
+	NonEmptyRawJsonObject streamServiceSettings;
+};
+
+struct GetRecordDirectoryResponse {
+	std::string recordDirectory;
+};
+
+struct SetRecordDirectoryRequest {
+	NonEmptyString recordDirectory;
+};
 
 using GetPersistentDataProc = rfl::rpc::Procedure<"GetPersistentData", GetPersistentDataRequest, GetPersistentDataResponse>;
 using SetPersistentDataProc = rfl::rpc::Procedure<"SetPersistentData", SetPersistentDataRequest, EmptyPayload>;

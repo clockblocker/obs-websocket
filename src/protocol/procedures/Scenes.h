@@ -19,12 +19,89 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <rfl/Flatten.hpp>
+#include <rfl/Omittable.hpp>
+#include <rfl/Present.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Scenes.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Scenes.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetSceneListRequest {
+	std::optional<NonEmptyString> canvasUuid;
+};
+
+struct GetSceneListResponse {
+	rfl::Present<std::optional<std::string>> currentProgramSceneName;
+	rfl::Present<std::optional<std::string>> currentProgramSceneUuid;
+	rfl::Present<std::optional<std::string>> currentPreviewSceneName;
+	rfl::Present<std::optional<std::string>> currentPreviewSceneUuid;
+	std::vector<SceneEntry> scenes;
+};
+
+struct GetGroupListRequest {
+	std::optional<NonEmptyString> canvasUuid;
+};
+
+struct GetGroupListResponse {
+	std::vector<std::string> groups;
+};
+
+struct GetCurrentProgramSceneResponse {
+	std::string sceneName;
+	std::string sceneUuid;
+	std::string currentProgramSceneName;
+	std::string currentProgramSceneUuid;
+};
+
+using SetCurrentProgramSceneRequest = SceneSelector;
+
+struct GetCurrentPreviewSceneResponse {
+	std::string sceneName;
+	std::string sceneUuid;
+	std::string currentPreviewSceneName;
+	std::string currentPreviewSceneUuid;
+};
+
+using SetCurrentPreviewSceneRequest = SceneSelector;
+
+struct CreateSceneRequest {
+	std::optional<NonEmptyString> canvasUuid;
+	NonEmptyString sceneName;
+};
+
+struct CreateSceneResponse {
+	std::string sceneUuid;
+};
+
+using RemoveSceneRequest = SceneSelector;
+
+struct SetSceneNameRequest {
+	rfl::Flatten<SceneSelector> scene;
+	NonEmptyString newSceneName;
+};
+
+using GetSceneSceneTransitionOverrideRequest = SceneSelector;
+
+struct GetSceneSceneTransitionOverrideResponse {
+	rfl::Present<std::optional<std::string>> transitionName;
+	rfl::Present<std::optional<int64_t>> transitionDuration;
+};
+
+struct SetSceneSceneTransitionOverrideRequest {
+	rfl::Flatten<SceneSelector> scene;
+	rfl::Omittable<std::optional<NonEmptyString>> transitionName;
+	rfl::Omittable<std::optional<TransitionDuration>> transitionDuration;
+};
 
 using GetSceneListProc = rfl::rpc::Procedure<"GetSceneList", GetSceneListRequest, GetSceneListResponse>;
 using GetGroupListProc = rfl::rpc::Procedure<"GetGroupList", GetGroupListRequest, GetGroupListResponse>;

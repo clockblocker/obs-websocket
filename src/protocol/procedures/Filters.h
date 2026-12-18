@@ -19,12 +19,72 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <rfl/Flatten.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Filters.h"
+#include "../types/DynamicObject.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Filters.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetSourceFilterKindListResponse {
+	std::vector<std::string> sourceFilterKinds;
+};
+
+using GetSourceFilterListRequest = SourceSelector;
+
+struct GetSourceFilterListResponse {
+	std::vector<SourceFilterEntry> filters;
+};
+
+struct GetSourceFilterDefaultSettingsRequest {
+	NonEmptyString filterKind;
+};
+
+struct GetSourceFilterDefaultSettingsResponse {
+	RawJsonObject defaultFilterSettings = MakeEmptyRawJsonObject();
+};
+
+struct CreateSourceFilterRequest {
+	rfl::Flatten<SourceSelector> source;
+	NonEmptyString filterName;
+	NonEmptyString filterKind;
+	std::optional<RawJsonObject> filterSettings;
+};
+
+using RemoveSourceFilterRequest = SourceFilterSelector;
+
+struct SetSourceFilterNameRequest {
+	rfl::Flatten<SourceFilterSelector> filter;
+	NonEmptyString newFilterName;
+};
+
+using GetSourceFilterRequest = SourceFilterSelector;
+
+using GetSourceFilterResponse = SourceFilterDetail;
+
+struct SetSourceFilterIndexRequest {
+	rfl::Flatten<SourceFilterSelector> filter;
+	FilterIndex filterIndex;
+};
+
+struct SetSourceFilterSettingsRequest {
+	rfl::Flatten<SourceFilterSelector> filter;
+	RawJsonObject filterSettings;
+	std::optional<bool> overlay;
+};
+
+struct SetSourceFilterEnabledRequest {
+	rfl::Flatten<SourceFilterSelector> filter;
+	bool filterEnabled = false;
+};
 
 using GetSourceFilterKindListProc = rfl::rpc::Procedure<"GetSourceFilterKindList", EmptyPayload, GetSourceFilterKindListResponse>;
 using GetSourceFilterListProc = rfl::rpc::Procedure<"GetSourceFilterList", GetSourceFilterListRequest, GetSourceFilterListResponse>;
