@@ -19,19 +19,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../procedures/Stream.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetStreamStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 8> fields = {{
+consteval auto DescribeFields(DocFor<GetStreamStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputReconnecting", .description = "Whether the output is currently reconnecting"},
 		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
@@ -40,31 +35,22 @@ struct Documentation<ObsWebSocket::Protocol::GetStreamStatusResponse, ObsWebSock
 		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
 		{.name = "outputSkippedFrames", .description = "Number of frames skipped by the output's process"},
 		{.name = "outputTotalFrames", .description = "Total number of frames delivered by the output's process"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleStreamResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleStreamResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "New state of the stream output"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SendStreamCaptionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SendStreamCaptionRequest>)
+{
+	return rfl::doc({
 		{.name = "captionText", .description = "Caption text"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetStreamStatusResponse> { static constexpr std::string_view value = "GetStreamStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleStreamResponse> { static constexpr std::string_view value = "ToggleStreamResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SendStreamCaptionRequest> { static constexpr std::string_view value = "SendStreamCaptionRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<GetStreamStatusProc>)
 {

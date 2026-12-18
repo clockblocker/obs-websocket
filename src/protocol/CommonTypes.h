@@ -25,7 +25,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "EnumWireNames.h"
 #include "types/Audio.h"
-#include "types/CommonSchemaNames.h"
 #include "types/DynamicObject.h"
 #include "types/EmptyPayload.h"
 #include "types/Filters.h"

@@ -20,201 +20,170 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/SceneItems.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemListResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItems", .description = "Array of scene items in the scene"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetGroupSceneItemListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetGroupSceneItemListResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItems", .description = "Array of scene items in the group"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemIdRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemIdRequest>)
+{
+	return rfl::doc({
 		{.name = "canvasUuid", .description = "UUID of the canvas the scene or group is in, if using the sceneName field"},
 		{.name = "sceneName", .description = "Name of the scene or group to search in"},
 		{.name = "sceneUuid", .description = "UUID of the scene or group to search in"},
 		{.name = "sourceName", .description = "Name of the source to find"},
 		{.name = "searchOffset", .description = "Number of matches to skip during search. >= 0 means first forward. -1 means last (top) item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemIdResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemIdResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemSourceResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemSourceResponse>)
+{
+	return rfl::doc({
 		{.name = "sourceName", .description = "Name of the source associated with the scene item"},
 		{.name = "sourceUuid", .description = "UUID of the source associated with the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateSceneItemRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
+consteval auto DescribeFields(DocFor<CreateSceneItemRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene to create the new item in"},
 		{.name = "sceneUuid", .description = "UUID of the scene to create the new item in"},
 		{.name = "sourceName", .description = "Name of the source to add to the scene"},
 		{.name = "sourceUuid", .description = "UUID of the source to add to the scene"},
 		{.name = "sceneItemEnabled", .description = "Enable state to apply to the scene item on creation"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateSceneItemResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<CreateSceneItemResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::DuplicateSceneItemRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<DuplicateSceneItemRequest>)
+{
+	return rfl::doc({
 		{.name = "destinationSceneName", .description = "Name of the scene to create the duplicated item in"},
 		{.name = "destinationSceneUuid", .description = "UUID of the scene to create the duplicated item in"},
 		{.name = "destinationCanvasUuid", .description = "UUID of the canvas the destination scene is in"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::DuplicateSceneItemResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<DuplicateSceneItemResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemId", .description = "Numeric ID of the duplicated scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemTransformResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemTransformResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemTransform", .description = "Object containing scene item transform info"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemTransformRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemTransformRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemTransform", .description = "Object containing scene item transform info to update"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemEnabledResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemEnabledResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemEnabled", .description = "Whether the scene item is enabled. `true` for enabled, `false` for disabled"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemEnabledRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemEnabled", .description = "New enable state of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemLockedResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemLockedResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemLocked", .description = "Whether the scene item is locked. `true` for locked, `false` for unlocked"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemLockedRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemLockedRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemLocked", .description = "New lock state of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemIndexResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemIndexResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemIndex", .description = "Index position of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemIndexRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemIndexRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemIndex", .description = "New index position of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendModeResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemBlendModeResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemBlendMode", .description = "Current blend mode"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemBlendModeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemBlendModeRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemBlendMode", .description = "New blend mode"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendMethodResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneItemBlendMethodResponse>)
+{
+	return rfl::doc({
 		{.name = "sceneItemBlendMethod", .description = "Current blend method"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSceneItemBlendMethodRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSceneItemBlendMethodRequest>)
+{
+	return rfl::doc({
 		{.name = "sceneItemBlendMethod", .description = "New blend method"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemListResponse> { static constexpr std::string_view value = "GetSceneItemListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetGroupSceneItemListResponse> { static constexpr std::string_view value = "GetGroupSceneItemListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIdRequest> { static constexpr std::string_view value = "GetSceneItemIdRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIdResponse> { static constexpr std::string_view value = "GetSceneItemIdResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemSourceResponse> { static constexpr std::string_view value = "GetSceneItemSourceResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneItemRequest> { static constexpr std::string_view value = "CreateSceneItemRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneItemResponse> { static constexpr std::string_view value = "CreateSceneItemResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::DuplicateSceneItemRequest> { static constexpr std::string_view value = "DuplicateSceneItemRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::DuplicateSceneItemResponse> { static constexpr std::string_view value = "DuplicateSceneItemResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemTransformResponse> { static constexpr std::string_view value = "GetSceneItemTransformResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemTransformRequest> { static constexpr std::string_view value = "SetSceneItemTransformRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemEnabledResponse> { static constexpr std::string_view value = "GetSceneItemEnabledResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemEnabledRequest> { static constexpr std::string_view value = "SetSceneItemEnabledRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemLockedResponse> { static constexpr std::string_view value = "GetSceneItemLockedResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemLockedRequest> { static constexpr std::string_view value = "SetSceneItemLockedRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIndexResponse> { static constexpr std::string_view value = "GetSceneItemIndexResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemIndexRequest> { static constexpr std::string_view value = "SetSceneItemIndexRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendModeResponse> { static constexpr std::string_view value = "GetSceneItemBlendModeResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemBlendModeRequest> { static constexpr std::string_view value = "SetSceneItemBlendModeRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendMethodResponse> { static constexpr std::string_view value = "GetSceneItemBlendMethodResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemBlendMethodRequest> { static constexpr std::string_view value = "SetSceneItemBlendMethodRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemPrivateSettingsResponse> { static constexpr std::string_view value = "GetSceneItemPrivateSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemPrivateSettingsRequest> { static constexpr std::string_view value = "SetSceneItemPrivateSettingsRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct RequestFieldDocOverrides<GetSceneItemListProc> {
@@ -232,7 +201,6 @@ struct RequestFieldDocOverrides<GetGroupSceneItemListProc> {
 		{.name = "sceneUuid", .description = "UUID of the group to get the items of"},
 	}};
 };
-
 
 template <>
 struct FieldCatalogExtras<GetSceneItemIdRequest> {

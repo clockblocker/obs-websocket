@@ -17,7 +17,7 @@ set(OBS_WEBSOCKET_REFLECTCPP_GIT_REPOSITORY
     "https://github.com/clockblocker/reflect-cpp.git"
     CACHE STRING "Git repository URL for reflect-cpp")
 set(OBS_WEBSOCKET_REFLECTCPP_GIT_TAG
-    "9a3148ee43af5ed47c34fbf78082038395280ab0"
+    "16db46b88e75c3bce54c400fb7103ebc514faa1f"
     CACHE STRING
           "Pinned public clockblocker/reflect-cpp commit (PR #375 ssotmaxx)")
 

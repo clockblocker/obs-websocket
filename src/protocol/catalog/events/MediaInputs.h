@@ -19,49 +19,35 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/MediaInputs.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::MediaInputPlaybackStartedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<MediaInputPlaybackStartedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::MediaInputPlaybackEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<MediaInputPlaybackEndedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::MediaInputActionTriggeredEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<MediaInputActionTriggeredEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "mediaAction", .description = "Action performed on the input. See `ObsMediaInputAction` enum"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputPlaybackStartedEventData> { static constexpr std::string_view value = "MediaInputPlaybackStartedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputPlaybackEndedEventData> { static constexpr std::string_view value = "MediaInputPlaybackEndedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputActionTriggeredEventData> { static constexpr std::string_view value = "MediaInputActionTriggeredEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<MediaInputPlaybackStartedEvent>)
 {

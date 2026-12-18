@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <tuple>
 
+#include "EnumWireNames.h"
 #include "events/Canvases.h"
 #include "events/Config.h"
 #include "events/Filters.h"

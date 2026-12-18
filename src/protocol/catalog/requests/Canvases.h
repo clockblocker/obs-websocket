@@ -19,29 +19,17 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../procedures/Canvases.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetCanvasListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "canvases", .description = "Array of canvases"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetCanvasListResponse> { static constexpr std::string_view value = "GetCanvasListResponse"; };
-
-} // namespace rfl
-
 namespace ObsWebSocket::Protocol {
+
+consteval auto DescribeFields(DocFor<GetCanvasListResponse>)
+{
+	return rfl::doc({
+		{.name = "canvases", .description = "Array of canvases"},
+	});
+}
 
 consteval ContractDoc Describe(DocFor<GetCanvasListProc>)
 {

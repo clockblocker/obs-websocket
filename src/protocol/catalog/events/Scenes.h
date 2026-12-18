@@ -19,77 +19,60 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/Scenes.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SceneCreatedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the new scene"},
 		{.name = "sceneUuid", .description = "UUID of the new scene"},
 		{.name = "isGroup", .description = "Whether the new scene is a group"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SceneRemovedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the removed scene"},
 		{.name = "sceneUuid", .description = "UUID of the removed scene"},
 		{.name = "isGroup", .description = "Whether the scene was a group"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SceneNameChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneUuid", .description = "UUID of the scene"},
 		{.name = "oldSceneName", .description = "Old name of the scene"},
 		{.name = "sceneName", .description = "New name of the scene"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentProgramSceneChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<CurrentProgramSceneChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene that was switched to"},
 		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentPreviewSceneChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<CurrentPreviewSceneChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene that was switched to"},
 		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SceneListChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "scenes", .description = "Updated array of scenes"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneCreatedEventData> { static constexpr std::string_view value = "SceneCreatedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneRemovedEventData> { static constexpr std::string_view value = "SceneRemovedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneNameChangedEventData> { static constexpr std::string_view value = "SceneNameChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentProgramSceneChangedEventData> { static constexpr std::string_view value = "CurrentProgramSceneChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentPreviewSceneChangedEventData> { static constexpr std::string_view value = "CurrentPreviewSceneChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneListChangedEventData> { static constexpr std::string_view value = "SceneListChangedEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<SceneCreatedEvent>)
 {

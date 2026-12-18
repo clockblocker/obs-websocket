@@ -19,62 +19,57 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../procedures/Outputs.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetVirtualCamStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetVirtualCamStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleVirtualCamResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleVirtualCamResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetReplayBufferStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetReplayBufferStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleReplayBufferResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleReplayBufferResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetLastReplayBufferReplayResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetLastReplayBufferReplayResponse>)
+{
+	return rfl::doc({
 		{.name = "savedReplayPath", .description = "File path"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetOutputListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetOutputListResponse>)
+{
+	return rfl::doc({
 		{.name = "outputs", .description = "Array of outputs"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetOutputStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 8> fields = {{
+consteval auto DescribeFields(DocFor<GetOutputStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputReconnecting", .description = "Whether the output is reconnecting"},
 		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
@@ -83,44 +78,29 @@ struct Documentation<ObsWebSocket::Protocol::GetOutputStatusResponse, ObsWebSock
 		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
 		{.name = "outputSkippedFrames", .description = "Number of frames skipped by the output's process"},
 		{.name = "outputTotalFrames", .description = "Total number of frames delivered by the output's process"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleOutputResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleOutputResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetOutputSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetOutputSettingsResponse>)
+{
+	return rfl::doc({
 		{.name = "outputSettings", .description = "Output settings"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetOutputSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetOutputSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "outputSettings", .description = "Output settings"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetVirtualCamStatusResponse> { static constexpr std::string_view value = "GetVirtualCamStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleVirtualCamResponse> { static constexpr std::string_view value = "ToggleVirtualCamResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetReplayBufferStatusResponse> { static constexpr std::string_view value = "GetReplayBufferStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleReplayBufferResponse> { static constexpr std::string_view value = "ToggleReplayBufferResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetLastReplayBufferReplayResponse> { static constexpr std::string_view value = "GetLastReplayBufferReplayResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputListResponse> { static constexpr std::string_view value = "GetOutputListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputStatusResponse> { static constexpr std::string_view value = "GetOutputStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleOutputResponse> { static constexpr std::string_view value = "ToggleOutputResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputSettingsResponse> { static constexpr std::string_view value = "GetOutputSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetOutputSettingsRequest> { static constexpr std::string_view value = "SetOutputSettingsRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<GetVirtualCamStatusProc>)
 {

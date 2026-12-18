@@ -23,9 +23,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include <rfl/Pick.hpp>
 #include <rfl/Present.hpp>
+#include <rfl/SchemaName.hpp>
 
 #include "../ObsProtocolEnums.h"
 #include "SceneTransform.h"
@@ -75,3 +77,13 @@ struct SceneItemEntry {
 using SceneItemBasic = rfl::Pick<SceneItemEntry, "sceneItemId", "sceneItemIndex">;
 
 } // namespace ObsWebSocket::Protocol
+
+namespace rfl {
+
+// Co-located with the projected rfl::Pick alias so every TU (narrow or catalog) sees the same SchemaName.
+template <>
+struct SchemaName<ObsWebSocket::Protocol::SceneItemBasic> {
+	static constexpr std::string_view value = "SceneItemBasic";
+};
+
+} // namespace rfl

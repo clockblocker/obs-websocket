@@ -302,8 +302,7 @@ struct StructFieldTable<Struct, false> {
 	static constexpr std::size_t size = NT::size();
 
 	template <class Field>
-	static consteval CatalogFieldSpec build_one(std::span<const rfl::FieldDoc> docs,
-						    std::span<const rfl::FieldWireMeta> wireMeta,
+	static consteval CatalogFieldSpec build_one(std::size_t idx, std::span<const rfl::FieldWireMeta> wireMeta,
 						    bool structDefaultIfMissing) noexcept
 	{
 		using RawT = typename Field::Type;
@@ -311,12 +310,7 @@ struct StructFieldTable<Struct, false> {
 
 		constexpr std::string_view wireName = Field::name();
 		const auto *wm = rfl::find_field_wire_metadata(wireMeta, wireName);
-		auto doc = rfl::find_field_doc(docs, wireName, {}, wireMeta);
-		if (!doc || doc->description.empty()) {
-			if (const auto subDoc = find_flattened_selector_doc<U>(wireName);
-			    subDoc && !subDoc->description.empty())
-				doc = subDoc;
-		}
+		const auto doc = rfl::constexpr_field_doc<U, ObsDocs>(idx, wireName);
 
 		rfl::FieldPresence pres = Info::presence;
 		if ((structDefaultIfMissing || (wm && wm->default_if_missing)) && pres == rfl::FieldPresence::Required)
@@ -365,10 +359,9 @@ struct StructFieldTable<Struct, false> {
 	template <class FieldTuple, std::size_t... Is>
 	static consteval std::array<CatalogFieldSpec, sizeof...(Is)> build_all(std::index_sequence<Is...>) noexcept
 	{
-		constexpr auto docs = rfl::constexpr_field_docs<Struct, ObsDocs>();
 		constexpr auto wireMeta = rfl::wire_metadata<Struct>();
 		constexpr bool structDefaultIfMissing = rfl::struct_default_if_missing_v<Struct>;
-		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(docs, wireMeta, structDefaultIfMissing)...};
+		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(Is, wireMeta, structDefaultIfMissing)...};
 	}
 
 	static constexpr std::array<CatalogFieldSpec, size> table =

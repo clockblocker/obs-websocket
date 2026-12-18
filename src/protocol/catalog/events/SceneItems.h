@@ -19,99 +19,81 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/SceneItems.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 6> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemCreatedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene the item was added to"},
 		{.name = "sceneUuid", .description = "UUID of the scene the item was added to"},
 		{.name = "sourceName", .description = "Name of the underlying source (input/scene)"},
 		{.name = "sourceUuid", .description = "UUID of the underlying source (input/scene)"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 		{.name = "sceneItemIndex", .description = "Index position of the item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemRemovedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene the item was removed from"},
 		{.name = "sceneUuid", .description = "UUID of the scene the item was removed from"},
 		{.name = "sourceName", .description = "Name of the underlying source (input/scene)"},
 		{.name = "sourceUuid", .description = "UUID of the underlying source (input/scene)"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemListReindexedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemListReindexedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene"},
 		{.name = "sceneUuid", .description = "UUID of the scene"},
 		{.name = "sceneItems", .description = "Array of scene item objects"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemEnableStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemEnableStateChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene the item is in"},
 		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 		{.name = "sceneItemEnabled", .description = "Whether the scene item is enabled (visible)"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemLockStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemLockStateChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene the item is in"},
 		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 		{.name = "sceneItemLocked", .description = "Whether the scene item is locked"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemSelectedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemSelectedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "Name of the scene the item is in"},
 		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneItemTransformChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<SceneItemTransformChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "sceneName", .description = "The name of the scene the item is in"},
 		{.name = "sceneUuid", .description = "The UUID of the scene the item is in"},
 		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 		{.name = "sceneItemTransform", .description = "New transform/crop info of the scene item"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemCreatedEventData> { static constexpr std::string_view value = "SceneItemCreatedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemRemovedEventData> { static constexpr std::string_view value = "SceneItemRemovedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemListReindexedEventData> { static constexpr std::string_view value = "SceneItemListReindexedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemEnableStateChangedEventData> { static constexpr std::string_view value = "SceneItemEnableStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemLockStateChangedEventData> { static constexpr std::string_view value = "SceneItemLockStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemSelectedEventData> { static constexpr std::string_view value = "SceneItemSelectedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemTransformChangedEventData> { static constexpr std::string_view value = "SceneItemTransformChangedEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<SceneItemCreatedEvent>)
 {
