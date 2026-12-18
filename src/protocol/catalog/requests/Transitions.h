@@ -27,18 +27,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Transitions.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetTransitionKindListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetTransitionKindListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "transitionKinds", .description = "Array of transition kinds"},
 	}};
 };
 
 template <>
-struct StructProse<GetSceneTransitionListResponse> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneTransitionListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "currentSceneTransitionName", .description = "Name of the current scene transition. Can be null"},
 		{.name = "currentSceneTransitionUuid", .description = "UUID of the current scene transition. Can be null"},
 		{.name = "currentSceneTransitionKind", .description = "Kind of the current scene transition. Can be null"},
@@ -47,8 +47,8 @@ struct StructProse<GetSceneTransitionListResponse> {
 };
 
 template <>
-struct StructProse<GetCurrentSceneTransitionResponse> {
-	static constexpr std::array<FieldProse, 7> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetCurrentSceneTransitionResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 7> fields = {{
 		{.name = "transitionName", .description = "Name of the transition"},
 		{.name = "transitionUuid", .description = "UUID of the transition"},
 		{.name = "transitionKind", .description = "Kind of the transition"},
@@ -60,45 +60,42 @@ struct StructProse<GetCurrentSceneTransitionResponse> {
 };
 
 template <>
-struct StructProse<SetCurrentSceneTransitionRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "transitionName", .description = "Name of the transition to make active"},
 	}};
 };
 
 template <>
-struct StructProse<SetCurrentSceneTransitionDurationRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionDurationRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "transitionDuration", .description = "Duration in milliseconds"},
 	}};
 };
 
 template <>
-struct StructProse<SetCurrentSceneTransitionSettingsRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionSettings", .description = "Settings object to apply to the transition. Can be `{}`"},
 		{.name = "overlay", .description = "Whether to overlay over the current settings or replace them"},
 	}};
 };
 
 template <>
-struct StructProse<GetCurrentSceneTransitionCursorResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetCurrentSceneTransitionCursorResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "transitionCursor", .description = "Cursor position, between 0.0 and 1.0"},
 	}};
 };
 
 template <>
-struct StructProse<SetTBarPositionRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetTBarPositionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "position", .description = "New position"},
 		{.name = "release", .description = "Whether to release the TBar. Only set `false` if you know that you will be sending another position update"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetTransitionKindListResponse> { static constexpr std::string_view value = "GetTransitionKindListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneTransitionListResponse> { static constexpr std::string_view value = "GetSceneTransitionListResponse"; };

@@ -27,53 +27,50 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Config.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<CurrentSceneCollectionChangingEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentSceneCollectionChangingEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneCollectionName", .description = "Name of the current scene collection"},
 	}};
 };
 
 template <>
-struct StructProse<CurrentSceneCollectionChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentSceneCollectionChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneCollectionName", .description = "Name of the new scene collection"},
 	}};
 };
 
 template <>
-struct StructProse<SceneCollectionListChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneCollectionListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneCollections", .description = "Updated list of scene collections"},
 	}};
 };
 
 template <>
-struct StructProse<CurrentProfileChangingEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentProfileChangingEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profileName", .description = "Name of the current profile"},
 	}};
 };
 
 template <>
-struct StructProse<CurrentProfileChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentProfileChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profileName", .description = "Name of the new profile"},
 	}};
 };
 
 template <>
-struct StructProse<ProfileListChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ProfileListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profiles", .description = "Updated list of profiles"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneCollectionChangingEventData> { static constexpr std::string_view value = "CurrentSceneCollectionChangingEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneCollectionChangedEventData> { static constexpr std::string_view value = "CurrentSceneCollectionChangedEventData"; };

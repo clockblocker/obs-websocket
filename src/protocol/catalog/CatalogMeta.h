@@ -25,6 +25,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string_view>
 #include <type_traits>
 
+#include <rfl/Documentation.hpp>
+
 #include "../../eventhandler/types/EventSubscription.h"
 #include "../EventRuntime.h"
 
@@ -52,71 +54,20 @@ using unwrap_readonly_t = typename UnwrapReadonly<std::remove_cvref_t<T>>::type;
 } // namespace detail
 
 // ============================================================================
-// Exporter-only DTO prose table (OBS namespace — zero hidden rfl::Metadata<T>)
+// Exporter-only documentation catalog tag for `rfl::Documentation<T, ObsCatalog>`
 // ============================================================================
-// Runtime DTO headers carry only C++ types, validators, and wire traits.
+// Runtime DTO headers carry only C++ types, validators, and `rfl::WireMetadata`.
 // Human-readable catalog prose lives exclusively under `src/protocol/catalog/`
-// keyed by the exact same C++ DTO type so prose edits never trigger runtime
-// plugin rebuilds and never create ODR-divergent `rfl::Metadata<T>` traits.
+// specialized on `rfl::Documentation<T, ObsCatalog>` and consumed via
+// `rfl::CatalogDocs<ObsCatalog>` in `CatalogExporter.h`, `rfl::for_each_field`,
+// `rfl::json::to_schema`, and `rfl::rpc::to_manifest`.
 
-namespace CatalogMeta {
+struct ObsCatalog {};
 
-struct FieldProse {
-	std::string_view name; // Wire field name
-	std::string_view description;
-};
-
-template <class T>
-struct StructProse {
-	static constexpr std::string_view description{};
-	static constexpr std::span<const FieldProse> fields{};
-};
-
-template <class T>
-inline constexpr std::string_view struct_prose_description() noexcept
-{
-	using Raw = std::remove_cvref_t<T>;
-	using U = detail::unwrap_readonly_t<Raw>;
-	if constexpr (requires { std::string_view(StructProse<Raw>::description); }) {
-		if constexpr (!std::string_view(StructProse<Raw>::description).empty())
-			return StructProse<Raw>::description;
-	}
-	if constexpr (!std::is_same_v<Raw, U> && requires { std::string_view(StructProse<U>::description); }) {
-		if constexpr (!std::string_view(StructProse<U>::description).empty())
-			return StructProse<U>::description;
-	}
-	return {};
-}
-
-template <class T>
-inline constexpr std::span<const FieldProse> struct_field_prose() noexcept
-{
-	using Raw = std::remove_cvref_t<T>;
-	using U = detail::unwrap_readonly_t<Raw>;
-	if constexpr (requires { std::span<const FieldProse>(StructProse<Raw>::fields); }) {
-		if constexpr (!std::span<const FieldProse>(StructProse<Raw>::fields).empty())
-			return StructProse<Raw>::fields;
-	}
-	if constexpr (!std::is_same_v<Raw, U> && requires { std::span<const FieldProse>(StructProse<U>::fields); }) {
-		return StructProse<U>::fields;
-	}
-	return {};
-}
-
-template <class T>
-inline constexpr std::string_view find_field_prose(std::string_view wireName) noexcept
-{
-	for (const auto &entry : struct_field_prose<T>()) {
-		if (entry.name == wireName)
-			return entry.description;
-	}
-	return {};
-}
-
-} // namespace CatalogMeta
+using ObsDocs = rfl::CatalogDocs<ObsCatalog>;
 
 /// OBS-specific catalog metadata for a field that cannot be derived from the
-/// C++ type or `CatalogMeta::StructProse<T>` alone (optional behavior prose,
+/// C++ type or `rfl::Documentation<T, ObsCatalog>` alone (optional behavior prose,
 /// legacy textual restriction override, nested dot-expansion, or undocumented
 /// fields).
 struct FieldCatalogExtra {
@@ -165,7 +116,7 @@ inline constexpr std::optional<FieldCatalogExtra> find_field_catalog_extra(std::
 
 /// OBS-specific procedure contract metadata (categories, complexity, versions).
 /// Wire shape, fields, types, and constraints come from the C++ Payload/Success
-/// DTOs; field descriptions come from exporter-only `CatalogMeta::StructProse<T>`.
+/// DTOs; field descriptions come from `rfl::Documentation<T, ObsCatalog>`.
 struct RequestContractMeta {
 	std::string_view description;
 	std::string_view category;

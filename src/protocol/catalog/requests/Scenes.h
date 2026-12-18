@@ -27,18 +27,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Scenes.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetSceneListRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneListRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the scenes are in"},
 	}};
 };
 
 template <>
-struct StructProse<GetSceneListResponse> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "currentProgramSceneName", .description = "Current program scene name. Can be `null` if non-main canvas or internal state desync"},
 		{.name = "currentProgramSceneUuid", .description = "Current program scene UUID. Can be `null` if non-main canvas or internal state desync"},
 		{.name = "currentPreviewSceneName", .description = "Current preview scene name. `null` if not in studio mode or non-main canvas"},
@@ -48,22 +48,22 @@ struct StructProse<GetSceneListResponse> {
 };
 
 template <>
-struct StructProse<GetGroupListRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetGroupListRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the groups are in"},
 	}};
 };
 
 template <>
-struct StructProse<GetGroupListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetGroupListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "groups", .description = "Array of group names"},
 	}};
 };
 
 template <>
-struct StructProse<GetCurrentProgramSceneResponse> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetCurrentProgramSceneResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "sceneName", .description = "Current program scene name"},
 		{.name = "sceneUuid", .description = "Current program scene UUID"},
 		{.name = "currentProgramSceneName", .description = "Current program scene name (Deprecated)"},
@@ -72,16 +72,16 @@ struct StructProse<GetCurrentProgramSceneResponse> {
 };
 
 template <>
-struct StructProse<SetCurrentProgramSceneRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentProgramSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sceneName", .description = "Scene name to set as the current program scene"},
 		{.name = "sceneUuid", .description = "Scene UUID to set as the current program scene"},
 	}};
 };
 
 template <>
-struct StructProse<GetCurrentPreviewSceneResponse> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetCurrentPreviewSceneResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "sceneName", .description = "Current preview scene name"},
 		{.name = "sceneUuid", .description = "Current preview scene UUID"},
 		{.name = "currentPreviewSceneName", .description = "Current preview scene name"},
@@ -90,31 +90,31 @@ struct StructProse<GetCurrentPreviewSceneResponse> {
 };
 
 template <>
-struct StructProse<SetCurrentPreviewSceneRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentPreviewSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sceneName", .description = "Scene name to set as the current preview scene"},
 		{.name = "sceneUuid", .description = "Scene UUID to set as the current preview scene"},
 	}};
 };
 
 template <>
-struct StructProse<CreateSceneRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas to create the new scene in. Leave default to assume main canvas"},
 		{.name = "sceneName", .description = "Name for the new scene"},
 	}};
 };
 
 template <>
-struct StructProse<CreateSceneResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateSceneResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneUuid", .description = "UUID of the created scene"},
 	}};
 };
 
 template <>
-struct StructProse<RemoveSceneRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::RemoveSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
 		{.name = "sceneName", .description = "Name of the scene to remove"},
 		{.name = "sceneUuid", .description = "UUID of the scene to remove"},
@@ -122,8 +122,8 @@ struct StructProse<RemoveSceneRequest> {
 };
 
 template <>
-struct StructProse<SetSceneNameRequest> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSceneNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
 		{.name = "sceneName", .description = "Name of the scene to be renamed"},
 		{.name = "sceneUuid", .description = "UUID of the scene to be renamed"},
@@ -132,8 +132,8 @@ struct StructProse<SetSceneNameRequest> {
 };
 
 template <>
-struct StructProse<GetSceneSceneTransitionOverrideRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
 		{.name = "sceneName", .description = "Name of the scene"},
 		{.name = "sceneUuid", .description = "UUID of the scene"},
@@ -141,16 +141,16 @@ struct StructProse<GetSceneSceneTransitionOverrideRequest> {
 };
 
 template <>
-struct StructProse<GetSceneSceneTransitionOverrideResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Name of the overridden scene transition, else `null`"},
 		{.name = "transitionDuration", .description = "Duration of the overridden scene transition, else `null`"},
 	}};
 };
 
 template <>
-struct StructProse<SetSceneSceneTransitionOverrideRequest> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSceneSceneTransitionOverrideRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
 		{.name = "sceneName", .description = "Name of the scene"},
 		{.name = "sceneUuid", .description = "UUID of the scene"},
@@ -159,9 +159,6 @@ struct StructProse<SetSceneSceneTransitionOverrideRequest> {
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneListRequest> { static constexpr std::string_view value = "GetSceneListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneListResponse> { static constexpr std::string_view value = "GetSceneListResponse"; };

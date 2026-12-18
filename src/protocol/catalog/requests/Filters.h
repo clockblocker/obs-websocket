@@ -27,18 +27,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Filters.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetSourceFilterKindListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterKindListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sourceFilterKinds", .description = "Array of source filter kinds"},
 	}};
 };
 
 template <>
-struct StructProse<GetSourceFilterListRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterListRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source"},
 		{.name = "sourceUuid", .description = "UUID of the source"},
@@ -46,29 +46,29 @@ struct StructProse<GetSourceFilterListRequest> {
 };
 
 template <>
-struct StructProse<GetSourceFilterListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "filters", .description = "Array of filters"},
 	}};
 };
 
 template <>
-struct StructProse<GetSourceFilterDefaultSettingsRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "filterKind", .description = "Filter kind to get the default settings for"},
 	}};
 };
 
 template <>
-struct StructProse<GetSourceFilterDefaultSettingsResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "defaultFilterSettings", .description = "Object of default settings for the filter kind"},
 	}};
 };
 
 template <>
-struct StructProse<CreateSourceFilterRequest> {
-	static constexpr std::array<FieldProse, 6> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateSourceFilterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source to add the filter to"},
 		{.name = "sourceUuid", .description = "UUID of the source to add the filter to"},
@@ -79,8 +79,8 @@ struct StructProse<CreateSourceFilterRequest> {
 };
 
 template <>
-struct StructProse<RemoveSourceFilterRequest> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::RemoveSourceFilterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
@@ -89,8 +89,8 @@ struct StructProse<RemoveSourceFilterRequest> {
 };
 
 template <>
-struct StructProse<SetSourceFilterNameRequest> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSourceFilterNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
@@ -100,8 +100,8 @@ struct StructProse<SetSourceFilterNameRequest> {
 };
 
 template <>
-struct StructProse<GetSourceFilterRequest> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source"},
 		{.name = "sourceUuid", .description = "UUID of the source"},
@@ -110,8 +110,8 @@ struct StructProse<GetSourceFilterRequest> {
 };
 
 template <>
-struct StructProse<GetSourceFilterResponse> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceFilterResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "filterEnabled", .description = "Whether the filter is enabled"},
 		{.name = "filterIndex", .description = "Index of the filter in the list, beginning at 0"},
 		{.name = "filterKind", .description = "The kind of filter"},
@@ -120,8 +120,8 @@ struct StructProse<GetSourceFilterResponse> {
 };
 
 template <>
-struct StructProse<SetSourceFilterIndexRequest> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSourceFilterIndexRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
@@ -131,8 +131,8 @@ struct StructProse<SetSourceFilterIndexRequest> {
 };
 
 template <>
-struct StructProse<SetSourceFilterSettingsRequest> {
-	static constexpr std::array<FieldProse, 6> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSourceFilterSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
@@ -143,8 +143,8 @@ struct StructProse<SetSourceFilterSettingsRequest> {
 };
 
 template <>
-struct StructProse<SetSourceFilterEnabledRequest> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetSourceFilterEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
@@ -153,9 +153,6 @@ struct StructProse<SetSourceFilterEnabledRequest> {
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterKindListResponse> { static constexpr std::string_view value = "GetSourceFilterKindListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterListRequest> { static constexpr std::string_view value = "GetSourceFilterListRequest"; };

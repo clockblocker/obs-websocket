@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Scenes.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<SceneCreatedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sceneName", .description = "Name of the new scene"},
 		{.name = "sceneUuid", .description = "UUID of the new scene"},
 		{.name = "isGroup", .description = "Whether the new scene is a group"},
@@ -39,8 +39,8 @@ struct StructProse<SceneCreatedEventData> {
 };
 
 template <>
-struct StructProse<SceneRemovedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sceneName", .description = "Name of the removed scene"},
 		{.name = "sceneUuid", .description = "UUID of the removed scene"},
 		{.name = "isGroup", .description = "Whether the scene was a group"},
@@ -48,8 +48,8 @@ struct StructProse<SceneRemovedEventData> {
 };
 
 template <>
-struct StructProse<SceneNameChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sceneUuid", .description = "UUID of the scene"},
 		{.name = "oldSceneName", .description = "Old name of the scene"},
 		{.name = "sceneName", .description = "New name of the scene"},
@@ -57,31 +57,28 @@ struct StructProse<SceneNameChangedEventData> {
 };
 
 template <>
-struct StructProse<CurrentProgramSceneChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentProgramSceneChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sceneName", .description = "Name of the scene that was switched to"},
 		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
 	}};
 };
 
 template <>
-struct StructProse<CurrentPreviewSceneChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentPreviewSceneChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sceneName", .description = "Name of the scene that was switched to"},
 		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
 	}};
 };
 
 template <>
-struct StructProse<SceneListChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "scenes", .description = "Updated array of scenes"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::SceneCreatedEventData> { static constexpr std::string_view value = "SceneCreatedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SceneRemovedEventData> { static constexpr std::string_view value = "SceneRemovedEventData"; };

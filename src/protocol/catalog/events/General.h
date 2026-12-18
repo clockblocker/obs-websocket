@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/General.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<VendorEventEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::VendorEventEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "vendorName", .description = "Name of the vendor emitting the event"},
 		{.name = "eventType", .description = "Vendor-provided event typedef"},
 		{.name = "eventData", .description = "Vendor-provided event data. {} if event does not provide any data"},
@@ -39,15 +39,12 @@ struct StructProse<VendorEventEventData> {
 };
 
 template <>
-struct StructProse<CustomEventEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CustomEventEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "eventData", .description = "Custom event data"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::VendorEventEventData> { static constexpr std::string_view value = "VendorEventEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CustomEventEventData> { static constexpr std::string_view value = "CustomEventEventData"; };

@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/General.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetVersionResponse> {
-	static constexpr std::array<FieldProse, 7> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetVersionResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 7> fields = {{
 		{.name = "obsVersion", .description = "Current OBS Studio version"},
 		{.name = "obsWebSocketVersion", .description = "Current obs-websocket version"},
 		{.name = "rpcVersion", .description = "Current latest obs-websocket RPC version"},
@@ -43,8 +43,8 @@ struct StructProse<GetVersionResponse> {
 };
 
 template <>
-struct StructProse<GetStatsResponse> {
-	static constexpr std::array<FieldProse, 11> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetStatsResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 11> fields = {{
 		{.name = "cpuUsage", .description = "Current CPU usage in percent"},
 		{.name = "memoryUsage", .description = "Amount of memory in MB currently being used by OBS"},
 		{.name = "availableDiskSpace", .description = "Available disk space on the device being used for recording storage"},
@@ -60,15 +60,15 @@ struct StructProse<GetStatsResponse> {
 };
 
 template <>
-struct StructProse<BroadcastCustomEventRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::BroadcastCustomEventRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "eventData", .description = "Data payload to emit to all receivers"},
 	}};
 };
 
 template <>
-struct StructProse<CallVendorRequestRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CallVendorRequestRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "vendorName", .description = "Name of the vendor to use"},
 		{.name = "requestType", .description = "The request type to call"},
 		{.name = "requestData", .description = "Object containing appropriate request data"},
@@ -76,8 +76,8 @@ struct StructProse<CallVendorRequestRequest> {
 };
 
 template <>
-struct StructProse<CallVendorRequestResponse> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CallVendorRequestResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "vendorName", .description = "Echoed of `vendorName`"},
 		{.name = "requestType", .description = "Echoed of `requestType`"},
 		{.name = "responseData", .description = "Object containing appropriate response data. {} if request does not provide any response data"},
@@ -85,39 +85,36 @@ struct StructProse<CallVendorRequestResponse> {
 };
 
 template <>
-struct StructProse<GetHotkeyListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetHotkeyListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "hotkeys", .description = "Array of hotkey names"},
 	}};
 };
 
 template <>
-struct StructProse<TriggerHotkeyByNameRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::TriggerHotkeyByNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "hotkeyName", .description = "Name of the hotkey to trigger"},
 		{.name = "contextName", .description = "Name of context of the hotkey to trigger"},
 	}};
 };
 
 template <>
-struct StructProse<TriggerHotkeyByKeySequenceRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::TriggerHotkeyByKeySequenceRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "keyId", .description = "The OBS key ID to use. See https://github.com/obsproject/obs-studio/blob/master/libobs/obs-hotkeys.h"},
 		{.name = "keyModifiers", .description = "Object containing key modifiers to apply"},
 	}};
 };
 
 template <>
-struct StructProse<SleepRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SleepRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sleepMillis", .description = "Number of milliseconds to sleep for (if `SERIAL_REALTIME` mode)"},
 		{.name = "sleepFrames", .description = "Number of frames to sleep for (if `SERIAL_FRAME` mode)"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetVersionResponse> { static constexpr std::string_view value = "GetVersionResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetStatsResponse> { static constexpr std::string_view value = "GetStatsResponse"; };

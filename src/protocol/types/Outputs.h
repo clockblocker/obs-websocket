@@ -23,11 +23,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cstdint>
 #include <string>
 
-#include <rfl/Metadata.hpp>
+#include <rfl/WireMetadata.hpp>
 
 namespace ObsWebSocket::Protocol {
 
-// Uses wire-only rfl::Metadata renames so member names never collide with libobs
+// Uses wire-only rfl::WireMetadata renames so member names never collide with libobs
 // C macros (`#define OBS_OUTPUT_VIDEO ...`, etc.).
 struct OutputFlags {
 	bool audio = false;
@@ -51,8 +51,8 @@ struct OutputEntry {
 namespace rfl {
 
 template <>
-struct Metadata<ObsWebSocket::Protocol::OutputFlags> {
-	static constexpr std::array<FieldMeta, 5> fields = {{
+struct WireMetadata<ObsWebSocket::Protocol::OutputFlags> {
+	static constexpr std::array<FieldWireMeta, 5> fields = {{
 		{.name = "audio", .rename = "OBS_OUTPUT_AUDIO"},
 		{.name = "video", .rename = "OBS_OUTPUT_VIDEO"},
 		{.name = "encoded", .rename = "OBS_OUTPUT_ENCODED"},

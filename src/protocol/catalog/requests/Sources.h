@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Sources.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetSourceActiveRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceActiveRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
 		{.name = "sourceName", .description = "Name of the source to get the active state of"},
 		{.name = "sourceUuid", .description = "UUID of the source to get the active state of"},
@@ -39,16 +39,16 @@ struct StructProse<GetSourceActiveRequest> {
 };
 
 template <>
-struct StructProse<GetSourceActiveResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceActiveResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "videoActive", .description = "Whether the source is showing in Program"},
 		{.name = "videoShowing", .description = "Whether the source is showing in the UI (Preview, Projector, Properties)"},
 	}};
 };
 
 template <>
-struct StructProse<GetSourceScreenshotRequest> {
-	static constexpr std::array<FieldProse, 7> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceScreenshotRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 7> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
 		{.name = "sourceName", .description = "Name of the source to take a screenshot of"},
 		{.name = "sourceUuid", .description = "UUID of the source to take a screenshot of"},
@@ -60,15 +60,15 @@ struct StructProse<GetSourceScreenshotRequest> {
 };
 
 template <>
-struct StructProse<GetSourceScreenshotResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSourceScreenshotResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "imageData", .description = "Base64-encoded screenshot"},
 	}};
 };
 
 template <>
-struct StructProse<SaveSourceScreenshotRequest> {
-	static constexpr std::array<FieldProse, 8> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SaveSourceScreenshotRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 8> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
 		{.name = "sourceName", .description = "Name of the source to take a screenshot of"},
 		{.name = "sourceUuid", .description = "UUID of the source to take a screenshot of"},
@@ -80,9 +80,6 @@ struct StructProse<SaveSourceScreenshotRequest> {
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceActiveRequest> { static constexpr std::string_view value = "GetSourceActiveRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceActiveResponse> { static constexpr std::string_view value = "GetSourceActiveResponse"; };

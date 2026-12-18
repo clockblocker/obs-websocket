@@ -4,8 +4,9 @@ include(FetchContent)
 # utilities (#372-#374: Metadata, Pick/Omit/Extend, Partial/Required/Readonly,
 # Omittable/Present, hardened SchemaName, guarded #368 compile optimization),
 # RPC lane (#347: Raw, FieldIssues, Manifest), and #375 public introspection,
-# Qt macro hygiene, constrained Validator comparisons, nested RPC groups, and
-# JSON/DirectJsonReader compile-time + runtime optimizations.
+# Qt macro hygiene, constrained Validator comparisons, nested RPC groups,
+# WireMetadata/Documentation separation, zero-overhead Flatten, and JSON
+# DirectJsonReader compile-time + runtime optimizations.
 #
 # Overrides:
 #   - Local checkout (skips FetchContent download completely):
@@ -16,7 +17,7 @@ set(OBS_WEBSOCKET_REFLECTCPP_GIT_REPOSITORY
     "https://github.com/clockblocker/reflect-cpp.git"
     CACHE STRING "Git repository URL for reflect-cpp")
 set(OBS_WEBSOCKET_REFLECTCPP_GIT_TAG
-    "330c64e8111d64d681557befc224a51ec921861f"
+    "2e5c1fee6ed9203cba0c0926a10c2dfb5b8543c9"
     CACHE STRING
           "Pinned public clockblocker/reflect-cpp commit (PR #375 ssotmaxx)")
 
