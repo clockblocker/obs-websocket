@@ -13,11 +13,12 @@
 		}                                                                                        \
 	} while (0)
 
+#include <rfl/introspect.hpp>
+
 #include "protocol/Envelopes.h"
 #include "protocol/Enums.h"
 #include "protocol/MsgPack.h"
 #include "protocol/RequestCodec.h"
-#include "protocol/RflIntrospectShim.h"
 
 using namespace ObsWebSocket::Protocol;
 
@@ -123,10 +124,11 @@ struct Metadata<OwningVectorFieldsRecord> {
 
 } // namespace rfl
 
-static_assert(Introspect::has_borrowed_field_meta_fn_v<BorrowedSpanFieldsRecord>);
-static_assert(Introspect::has_borrowed_field_meta_fn_v<BorrowedRefFieldsRecord>);
-static_assert(!Introspect::has_borrowed_field_meta_fn_v<OwningVectorFieldsRecord>);
-static_assert(Introspect::has_owning_field_meta_fn_v<OwningVectorFieldsRecord>);
+static_assert(rfl::has_borrowed_field_metadata_v<BorrowedSpanFieldsRecord>);
+static_assert(rfl::has_borrowed_field_metadata_v<BorrowedRefFieldsRecord>);
+static_assert(rfl::has_borrowed_field_metadata_v<CArrayFieldsRecord>);
+static_assert(!rfl::has_borrowed_field_metadata_v<OwningVectorFieldsRecord>);
+static_assert(rfl::has_field_metadata_v<OwningVectorFieldsRecord>);
 
 int main()
 {
@@ -155,49 +157,49 @@ int main()
 	OBS_CHECK(parsedHello->authentication.has_value());
 	OBS_CHECK(parsedHello->authentication->challenge == "abc=");
 
-	// 2. Public-only introspection check (zero rfl::internal)
+	// 2. Public-only reflect-cpp introspection check (zero rfl::internal)
 	size_t fieldCount = 0;
-	Introspect::for_each_field<HelloData>([&](const auto &fd) {
+	rfl::for_each_field<HelloData>([&](const auto &fd) {
 		++fieldCount;
 		OBS_CHECK(!fd.description.empty());
-		if (fd.wireName == "authentication") {
-			OBS_CHECK(fd.presence == Introspect::Presence::Omittable);
+		if (fd.name == "authentication") {
+			OBS_CHECK(fd.presence == rfl::FieldPresence::Omittable);
 			OBS_CHECK(!fd.nullable);
 		} else {
-			OBS_CHECK(fd.presence == Introspect::Presence::Required);
+			OBS_CHECK(fd.presence == rfl::FieldPresence::Required);
 		}
 	});
 	OBS_CHECK(fieldCount == 4);
-	OBS_CHECK(Introspect::schema_name_of<HelloData>() == "HelloData");
+	OBS_CHECK(rfl::schema_name<HelloData>() == "HelloData");
 
-	// 2b. Lifetime safety & null C-string & borrowed-span checks in RflIntrospectShim
-	const std::string ownedSchema = Introspect::schema_name_of<OwnedStringMetaRecord>();
-	const std::string ownedDesc = Introspect::struct_description_of<OwnedStringMetaRecord>();
+	// 2b. Lifetime safety & null C-string & borrowed-span checks via public reflect-cpp accessors
+	const std::string ownedSchema = rfl::schema_name<OwnedStringMetaRecord>();
+	const std::string ownedDesc = rfl::struct_description<OwnedStringMetaRecord>();
 	OBS_CHECK(ownedSchema == std::string(80, 'X'));
 	OBS_CHECK(ownedDesc == std::string(80, 'D'));
 
-	OBS_CHECK(Introspect::schema_name_of<NullCStrVarMetaRecord>().empty());
-	OBS_CHECK(Introspect::struct_description_of<NullCStrVarMetaRecord>().empty());
-	OBS_CHECK(Introspect::schema_name_of<NullCStrFnMetaRecord>().empty());
-	OBS_CHECK(Introspect::struct_description_of<NullCStrFnMetaRecord>().empty());
+	OBS_CHECK(rfl::schema_name<NullCStrVarMetaRecord>().empty());
+	OBS_CHECK(rfl::struct_description<NullCStrVarMetaRecord>().empty());
+	OBS_CHECK(rfl::schema_name<NullCStrFnMetaRecord>().empty());
+	OBS_CHECK(rfl::struct_description<NullCStrFnMetaRecord>().empty());
 
 	size_t spanFieldsVisited = 0;
-	Introspect::for_each_field<BorrowedSpanFieldsRecord>([&](const auto &fd) {
+	rfl::for_each_field<BorrowedSpanFieldsRecord>([&](const auto &fd) {
 		++spanFieldsVisited;
-		if (fd.wireName == "alpha") {
+		if (fd.name == "alpha") {
 			OBS_CHECK(fd.description == "Alpha field");
-			OBS_CHECK(fd.presence == Introspect::Presence::Required);
-		} else if (fd.wireName == "beta") {
+			OBS_CHECK(fd.presence == rfl::FieldPresence::Required);
+		} else if (fd.name == "beta") {
 			OBS_CHECK(fd.description == "Beta field");
-			OBS_CHECK(fd.presence == Introspect::Presence::DefaultVal);
+			OBS_CHECK(fd.presence == rfl::FieldPresence::DefaultVal);
 		}
 	});
 	OBS_CHECK(spanFieldsVisited == 2);
 
-	const auto refFields = Introspect::field_metadata_of<BorrowedRefFieldsRecord>();
+	const auto refFields = rfl::field_metadata<BorrowedRefFieldsRecord>();
 	OBS_CHECK(refFields.size() == 1 && refFields[0].description == "Gamma field");
 
-	const auto carrayFields = Introspect::field_metadata_of<CArrayFieldsRecord>();
+	const auto carrayFields = rfl::field_metadata<CArrayFieldsRecord>();
 	OBS_CHECK(carrayFields.size() == 1 && carrayFields[0].description == "Delta field");
 
 	// 3. Omittable rejects explicit null on Identify.eventSubscriptions

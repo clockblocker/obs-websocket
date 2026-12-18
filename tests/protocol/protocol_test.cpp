@@ -16,13 +16,14 @@
 #include <nlohmann/json.hpp>
 #endif
 
+#include <rfl/introspect.hpp>
+
 #include "protocol/Catalog.h"
 #include "protocol/CatalogExporter.h"
 #include "protocol/Envelopes.h"
 #include "protocol/Enums.h"
 #include "protocol/MsgPack.h"
 #include "protocol/RequestCodec.h"
-#include "protocol/RflIntrospectShim.h"
 
 #define OBS_CHECK(expr)                                                                                  \
 	do {                                                                                             \
@@ -333,9 +334,9 @@ void TestAllEnums()
 void TestAll153RequestsAnd60EventsTraversal()
 {
 	size_t pubReqCount = 0;
-	Introspect::for_each_procedure<ObsApi::Procedures>([&](auto tag) {
+	rfl::rpc::for_each_procedure<ObsApi::Procedures>([&](auto tag) {
 		using Proc = typename decltype(tag)::type;
-		using Traits = Introspect::ProcedureTraits<Proc>;
+		using Traits = rfl::rpc::ProcedureTraits<Proc>;
 		using Req = typename Traits::Payload;
 		using Resp = typename Traits::Success;
 		constexpr auto &meta = RequestContract<Proc>::meta;
@@ -356,10 +357,10 @@ void TestAll153RequestsAnd60EventsTraversal()
 
 		// If request has required fields, omitted requestData must yield MissingRequestData (301)
 		if constexpr (!std::is_same_v<Req, EmptyPayload>) {
-			OBS_CHECK(!Introspect::schema_name_of<Req>().empty());
+			OBS_CHECK(!rfl::schema_name<Req>().empty());
 			bool hasRequiredField = false;
-			Introspect::for_each_field<Req>([&](const auto &fd) {
-				if (fd.presence == Introspect::Presence::Required)
+			rfl::for_each_field<Req>([&](const auto &fd) {
+				if (fd.presence == rfl::FieldPresence::Required)
 					hasRequiredField = true;
 			});
 			if (hasRequiredField) {
@@ -378,9 +379,9 @@ void TestAll153RequestsAnd60EventsTraversal()
 	OBS_CHECK(pubReqCount == 149);
 
 	size_t privReqCount = 0;
-	Introspect::for_each_procedure<ObsApi::PrivateProcedures>([&](auto tag) {
+	rfl::rpc::for_each_procedure<ObsApi::PrivateProcedures>([&](auto tag) {
 		using Proc = typename decltype(tag)::type;
-		using Resp = typename Introspect::ProcedureTraits<Proc>::Success;
+		using Resp = typename rfl::rpc::ProcedureTraits<Proc>::Success;
 		++privReqCount;
 		const Resp defaultResp{};
 		CheckJsonMsgPackRoundtrip(rfl::json::write(defaultResp));
@@ -388,7 +389,7 @@ void TestAll153RequestsAnd60EventsTraversal()
 	OBS_CHECK(privReqCount == 4);
 
 	size_t eventCount = 0;
-	Introspect::for_each_procedure<ObsApi::Events>([&](auto tag) {
+	rfl::rpc::for_each_procedure<ObsApi::Events>([&](auto tag) {
 		using Ev = typename decltype(tag)::type;
 		using Data = typename Ev::Data;
 		constexpr auto &meta = EventContract<Ev>::meta;
