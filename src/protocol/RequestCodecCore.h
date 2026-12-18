@@ -33,6 +33,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
+/// Returns the JSON payload slice to pass to `rfl::json::read`: `"{}"` when
+/// absent, `rawRequestData` when it is a JSON object, or an empty invalid slice
+/// when a supplied payload is non-object so every DTO and processor pack routes
+/// through the single cold-path error mapper.
+std::string_view SelectObjectRequestPayload(bool hasRequestData, std::string_view rawRequestData) noexcept;
+
 /// Shared cold-path error populators (out-of-line in RequestCodec.cpp so
 /// per-DTO ParseRequest templates stay compact without pulling in rfl::rpc
 /// issue types or envelope definitions).

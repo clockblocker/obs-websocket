@@ -173,6 +173,15 @@ MappedRequestError MapErrorToRequestStatus(const rfl::Error &err, std::string_vi
 	};
 }
 
+std::string_view SelectObjectRequestPayload(bool hasRequestData, std::string_view rawRequestData) noexcept
+{
+	if (!hasRequestData)
+		return "{}";
+	if (!IsRawJsonObject(rawRequestData))
+		return {};
+	return rawRequestData;
+}
+
 MappedRequestError MakeNonObjectRequestDataError()
 {
 	return MappedRequestError{
@@ -191,6 +200,9 @@ MappedRequestError MakeParseRequestDataError(bool hasRequestData, const rfl::Err
 			.issues = rfl::rpc::issues_from(err),
 		};
 	}
+	if (!IsRawJsonObject(rawRequestData)) {
+		return MakeNonObjectRequestDataError();
+	}
 	return MapErrorToRequestStatus(err, rawRequestData);
 }
 
@@ -203,7 +215,7 @@ void PopulateNonObjectRequestError(RequestStatus::RequestStatus &statusCode, std
 void PopulateParseRequestError(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData,
 			       RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	if (!hasRequestData) {
+	if (!hasRequestData || !IsRawJsonObject(rawRequestData)) {
 		PopulateNonObjectRequestError(statusCode, comment);
 		return;
 	}
