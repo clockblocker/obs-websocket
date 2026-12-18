@@ -24,8 +24,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <optional>
 #include <string>
 
-#include <rfl/Metadata.hpp>
 #include <rfl/Partial.hpp>
+#include <rfl/WireMetadata.hpp>
 
 namespace ObsWebSocket::Protocol {
 
@@ -38,7 +38,7 @@ struct InputEntry {
 };
 
 /// Audio tracks map (`{"1": bool, ..., "6": bool}`) using wire-only
-/// `rfl::Metadata` renames (prose lives in exporter-only `catalog/CommonProse.h`).
+/// `rfl::WireMetadata` renames (prose lives in exporter-only `catalog/CommonProse.h`).
 struct InputAudioTracks {
 	bool track1 = false;
 	bool track2 = false;
@@ -63,8 +63,8 @@ struct InputAudioTracksPatch {
 namespace rfl {
 
 template <>
-struct Metadata<ObsWebSocket::Protocol::InputAudioTracks> {
-	static constexpr std::array<FieldMeta, 6> fields = {{
+struct WireMetadata<ObsWebSocket::Protocol::InputAudioTracks> {
+	static constexpr std::array<FieldWireMeta, 6> fields = {{
 		{.name = "track1", .rename = "1"},
 		{.name = "track2", .rename = "2"},
 		{.name = "track3", .rename = "3"},
@@ -75,8 +75,8 @@ struct Metadata<ObsWebSocket::Protocol::InputAudioTracks> {
 };
 
 template <>
-struct Metadata<ObsWebSocket::Protocol::InputAudioTracksPatch> {
-	static constexpr std::array<FieldMeta, 6> fields = {{
+struct WireMetadata<ObsWebSocket::Protocol::InputAudioTracksPatch> {
+	static constexpr std::array<FieldWireMeta, 6> fields = {{
 		{.name = "track1", .rename = "1"},
 		{.name = "track2", .rename = "2"},
 		{.name = "track3", .rename = "3"},
@@ -91,7 +91,7 @@ struct Metadata<ObsWebSocket::Protocol::InputAudioTracksPatch> {
 namespace ObsWebSocket::Protocol {
 
 /// Strict omittable projection of `InputAudioTracks` via `rfl::Partial` (rejects null),
-/// declared after `rfl::Metadata<InputAudioTracks>` so `"1".."6"` wire renames propagate.
+/// declared after `rfl::WireMetadata<InputAudioTracks>` so `"1".."6"` wire renames propagate.
 using StrictInputAudioTracksPatch = rfl::Partial<InputAudioTracks>;
 
 } // namespace ObsWebSocket::Protocol

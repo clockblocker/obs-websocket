@@ -27,19 +27,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Filters.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<SourceFilterListReindexedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterListReindexedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sourceName", .description = "Name of the source"},
 		{.name = "filters", .description = "Array of filter objects"},
 	}};
 };
 
 template <>
-struct StructProse<SourceFilterCreatedEventData> {
-	static constexpr std::array<FieldProse, 6> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "sourceName", .description = "Name of the source the filter was added to"},
 		{.name = "filterName", .description = "Name of the filter"},
 		{.name = "filterKind", .description = "The kind of the filter"},
@@ -50,16 +50,16 @@ struct StructProse<SourceFilterCreatedEventData> {
 };
 
 template <>
-struct StructProse<SourceFilterRemovedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sourceName", .description = "Name of the source the filter was on"},
 		{.name = "filterName", .description = "Name of the filter"},
 	}};
 };
 
 template <>
-struct StructProse<SourceFilterNameChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sourceName", .description = "The source the filter is on"},
 		{.name = "oldFilterName", .description = "Old name of the filter"},
 		{.name = "filterName", .description = "New name of the filter"},
@@ -67,8 +67,8 @@ struct StructProse<SourceFilterNameChangedEventData> {
 };
 
 template <>
-struct StructProse<SourceFilterSettingsChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterSettingsChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "filterName", .description = "Name of the filter"},
 		{.name = "filterSettings", .description = "New settings object of the filter"},
@@ -76,17 +76,14 @@ struct StructProse<SourceFilterSettingsChangedEventData> {
 };
 
 template <>
-struct StructProse<SourceFilterEnableStateChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SourceFilterEnableStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sourceName", .description = "Name of the source the filter is on"},
 		{.name = "filterName", .description = "Name of the filter"},
 		{.name = "filterEnabled", .description = "Whether the filter is enabled"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::SourceFilterListReindexedEventData> { static constexpr std::string_view value = "SourceFilterListReindexedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SourceFilterCreatedEventData> { static constexpr std::string_view value = "SourceFilterCreatedEventData"; };

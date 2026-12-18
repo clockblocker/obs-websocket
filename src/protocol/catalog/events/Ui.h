@@ -27,25 +27,22 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Ui.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<StudioModeStateChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::StudioModeStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
 	}};
 };
 
 template <>
-struct StructProse<ScreenshotSavedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ScreenshotSavedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "savedScreenshotPath", .description = "Path of the saved image file"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::StudioModeStateChangedEventData> { static constexpr std::string_view value = "StudioModeStateChangedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ScreenshotSavedEventData> { static constexpr std::string_view value = "ScreenshotSavedEventData"; };

@@ -27,26 +27,26 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Config.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetPersistentDataRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetPersistentDataRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "realm", .description = "The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`"},
 		{.name = "slotName", .description = "The name of the slot to retrieve data from"},
 	}};
 };
 
 template <>
-struct StructProse<GetPersistentDataResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetPersistentDataResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "slotValue", .description = "Value associated with the slot. `null` if not set"},
 	}};
 };
 
 template <>
-struct StructProse<SetPersistentDataRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetPersistentDataRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "realm", .description = "The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`"},
 		{.name = "slotName", .description = "The name of the slot to retrieve data from"},
 		{.name = "slotValue", .description = "The value to apply to the slot"},
@@ -54,75 +54,75 @@ struct StructProse<SetPersistentDataRequest> {
 };
 
 template <>
-struct StructProse<GetSceneCollectionListResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetSceneCollectionListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "currentSceneCollectionName", .description = "The name of the current scene collection"},
 		{.name = "sceneCollections", .description = "Array of all available scene collections"},
 	}};
 };
 
 template <>
-struct StructProse<SetCurrentSceneCollectionRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneCollectionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneCollectionName", .description = "Name of the scene collection to switch to"},
 	}};
 };
 
 template <>
-struct StructProse<CreateSceneCollectionRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateSceneCollectionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneCollectionName", .description = "Name for the new scene collection"},
 	}};
 };
 
 template <>
-struct StructProse<GetProfileListResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetProfileListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "currentProfileName", .description = "The name of the current profile"},
 		{.name = "profiles", .description = "Array of all available profiles"},
 	}};
 };
 
 template <>
-struct StructProse<SetCurrentProfileRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetCurrentProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profileName", .description = "Name of the profile to switch to"},
 	}};
 };
 
 template <>
-struct StructProse<CreateProfileRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profileName", .description = "Name for the new profile"},
 	}};
 };
 
 template <>
-struct StructProse<RemoveProfileRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::RemoveProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "profileName", .description = "Name of the profile to remove"},
 	}};
 };
 
 template <>
-struct StructProse<GetProfileParameterRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetProfileParameterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "parameterCategory", .description = "Category of the parameter to get"},
 		{.name = "parameterName", .description = "Name of the parameter to get"},
 	}};
 };
 
 template <>
-struct StructProse<GetProfileParameterResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetProfileParameterResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "parameterValue", .description = "Value associated with the parameter. `null` if not set and no default"},
 		{.name = "defaultParameterValue", .description = "Default value associated with the parameter. `null` if no default"},
 	}};
 };
 
 template <>
-struct StructProse<SetProfileParameterRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetProfileParameterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "parameterCategory", .description = "Category of the parameter to set"},
 		{.name = "parameterName", .description = "Name of the parameter to set"},
 		{.name = "parameterValue", .description = "Value of the parameter to set. Use `null` to delete"},
@@ -130,8 +130,8 @@ struct StructProse<SetProfileParameterRequest> {
 };
 
 template <>
-struct StructProse<GetVideoSettingsResponse> {
-	static constexpr std::array<FieldProse, 6> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetVideoSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "fpsNumerator", .description = "Numerator of the fractional FPS value"},
 		{.name = "fpsDenominator", .description = "Denominator of the fractional FPS value"},
 		{.name = "baseWidth", .description = "Width of the base (canvas) resolution in pixels"},
@@ -142,8 +142,8 @@ struct StructProse<GetVideoSettingsResponse> {
 };
 
 template <>
-struct StructProse<SetVideoSettingsRequest> {
-	static constexpr std::array<FieldProse, 6> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetVideoSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "fpsNumerator", .description = "Numerator of the fractional FPS value"},
 		{.name = "fpsDenominator", .description = "Denominator of the fractional FPS value"},
 		{.name = "baseWidth", .description = "Width of the base (canvas) resolution in pixels"},
@@ -154,38 +154,35 @@ struct StructProse<SetVideoSettingsRequest> {
 };
 
 template <>
-struct StructProse<GetStreamServiceSettingsResponse> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetStreamServiceSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "streamServiceType", .description = "Stream service type, like `rtmp_custom` or `rtmp_common`"},
 		{.name = "streamServiceSettings", .description = "Stream service settings"},
 	}};
 };
 
 template <>
-struct StructProse<SetStreamServiceSettingsRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetStreamServiceSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "streamServiceType", .description = "Type of stream service to apply. Example: `rtmp_common` or `rtmp_custom`"},
 		{.name = "streamServiceSettings", .description = "Settings to apply to the service"},
 	}};
 };
 
 template <>
-struct StructProse<GetRecordDirectoryResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetRecordDirectoryResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "recordDirectory", .description = "Output directory"},
 	}};
 };
 
 template <>
-struct StructProse<SetRecordDirectoryRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetRecordDirectoryRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "recordDirectory", .description = "Output directory"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataRequest> { static constexpr std::string_view value = "GetPersistentDataRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataResponse> { static constexpr std::string_view value = "GetPersistentDataResponse"; };

@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Stream.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetStreamStatusResponse> {
-	static constexpr std::array<FieldProse, 8> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetStreamStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 8> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputReconnecting", .description = "Whether the output is currently reconnecting"},
 		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
@@ -44,22 +44,19 @@ struct StructProse<GetStreamStatusResponse> {
 };
 
 template <>
-struct StructProse<ToggleStreamResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ToggleStreamResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputActive", .description = "New state of the stream output"},
 	}};
 };
 
 template <>
-struct StructProse<SendStreamCaptionRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SendStreamCaptionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "captionText", .description = "Caption text"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetStreamStatusResponse> { static constexpr std::string_view value = "GetStreamStatusResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleStreamResponse> { static constexpr std::string_view value = "ToggleStreamResponse"; };

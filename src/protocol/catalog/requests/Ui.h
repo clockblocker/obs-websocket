@@ -27,56 +27,56 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Ui.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetStudioModeEnabledResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetStudioModeEnabledResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "studioModeEnabled", .description = "Whether studio mode is enabled"},
 	}};
 };
 
 template <>
-struct StructProse<SetStudioModeEnabledRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetStudioModeEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
 	}};
 };
 
 template <>
-struct StructProse<OpenInputPropertiesDialogRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OpenInputPropertiesDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input to open the dialog of"},
 		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
 	}};
 };
 
 template <>
-struct StructProse<OpenInputFiltersDialogRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OpenInputFiltersDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input to open the dialog of"},
 		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
 	}};
 };
 
 template <>
-struct StructProse<OpenInputInteractDialogRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OpenInputInteractDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input to open the dialog of"},
 		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
 	}};
 };
 
 template <>
-struct StructProse<GetMonitorListResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetMonitorListResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "monitors", .description = "a list of detected monitors with some information"},
 	}};
 };
 
 template <>
-struct StructProse<OpenVideoMixProjectorRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OpenVideoMixProjectorRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "videoMixType", .description = "Type of mix to open"},
 		{.name = "monitorIndex", .description = "Monitor index, use `GetMonitorList` to obtain index"},
 		{.name = "projectorGeometry", .description = "Size/Position data for a windowed projector, in Qt Base64 encoded format. Mutually exclusive with `monitorIndex`"},
@@ -84,8 +84,8 @@ struct StructProse<OpenVideoMixProjectorRequest> {
 };
 
 template <>
-struct StructProse<OpenSourceProjectorRequest> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OpenSourceProjectorRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
 		{.name = "sourceName", .description = "Name of the source to open a projector for"},
 		{.name = "sourceUuid", .description = "UUID of the source to open a projector for"},
@@ -94,9 +94,6 @@ struct StructProse<OpenSourceProjectorRequest> {
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetStudioModeEnabledResponse> { static constexpr std::string_view value = "GetStudioModeEnabledResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetStudioModeEnabledRequest> { static constexpr std::string_view value = "SetStudioModeEnabledRequest"; };

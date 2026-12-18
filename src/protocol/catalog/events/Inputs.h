@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Inputs.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<InputCreatedEventData> {
-	static constexpr std::array<FieldProse, 7> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 7> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputKind", .description = "The kind of the input"},
@@ -43,16 +43,16 @@ struct StructProse<InputCreatedEventData> {
 };
 
 template <>
-struct StructProse<InputRemovedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 	}};
 };
 
 template <>
-struct StructProse<InputNameChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "oldInputName", .description = "Old name of the input"},
 		{.name = "inputName", .description = "New name of the input"},
@@ -60,8 +60,8 @@ struct StructProse<InputNameChangedEventData> {
 };
 
 template <>
-struct StructProse<InputSettingsChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputSettingsChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputSettings", .description = "New settings object of the input"},
@@ -69,8 +69,8 @@ struct StructProse<InputSettingsChangedEventData> {
 };
 
 template <>
-struct StructProse<InputActiveStateChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputActiveStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "videoActive", .description = "Whether the input is active"},
@@ -78,8 +78,8 @@ struct StructProse<InputActiveStateChangedEventData> {
 };
 
 template <>
-struct StructProse<InputShowStateChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputShowStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "videoShowing", .description = "Whether the input is showing"},
@@ -87,8 +87,8 @@ struct StructProse<InputShowStateChangedEventData> {
 };
 
 template <>
-struct StructProse<InputMuteStateChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputMuteStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputMuted", .description = "Whether the input is muted"},
@@ -96,8 +96,8 @@ struct StructProse<InputMuteStateChangedEventData> {
 };
 
 template <>
-struct StructProse<InputVolumeChangedEventData> {
-	static constexpr std::array<FieldProse, 4> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputVolumeChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputVolumeMul", .description = "New volume level multiplier"},
@@ -106,8 +106,8 @@ struct StructProse<InputVolumeChangedEventData> {
 };
 
 template <>
-struct StructProse<InputAudioBalanceChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputAudioBalanceChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioBalance", .description = "New audio balance value of the input"},
@@ -115,8 +115,8 @@ struct StructProse<InputAudioBalanceChangedEventData> {
 };
 
 template <>
-struct StructProse<InputAudioSyncOffsetChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputAudioSyncOffsetChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioSyncOffset", .description = "New sync offset in milliseconds"},
@@ -124,8 +124,8 @@ struct StructProse<InputAudioSyncOffsetChangedEventData> {
 };
 
 template <>
-struct StructProse<InputAudioTracksChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputAudioTracksChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioTracks", .description = "Object of audio tracks along with their associated enable states"},
@@ -133,8 +133,8 @@ struct StructProse<InputAudioTracksChangedEventData> {
 };
 
 template <>
-struct StructProse<InputAudioMonitorTypeChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputAudioMonitorTypeChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "monitorType", .description = "New monitor type of the input"},
@@ -142,15 +142,12 @@ struct StructProse<InputAudioMonitorTypeChangedEventData> {
 };
 
 template <>
-struct StructProse<InputVolumeMetersEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::InputVolumeMetersEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputs", .description = "Array of active inputs with their associated volume levels"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::InputCreatedEventData> { static constexpr std::string_view value = "InputCreatedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::InputRemovedEventData> { static constexpr std::string_view value = "InputRemovedEventData"; };

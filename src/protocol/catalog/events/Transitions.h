@@ -27,50 +27,47 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Transitions.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<CurrentSceneTransitionChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentSceneTransitionChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Name of the new transition"},
 		{.name = "transitionUuid", .description = "UUID of the new transition"},
 	}};
 };
 
 template <>
-struct StructProse<CurrentSceneTransitionDurationChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CurrentSceneTransitionDurationChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "transitionDuration", .description = "Transition duration in milliseconds"},
 	}};
 };
 
 template <>
-struct StructProse<SceneTransitionStartedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneTransitionStartedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
 	}};
 };
 
 template <>
-struct StructProse<SceneTransitionEndedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneTransitionEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
 	}};
 };
 
 template <>
-struct StructProse<SceneTransitionVideoEndedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SceneTransitionVideoEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneTransitionChangedEventData> { static constexpr std::string_view value = "CurrentSceneTransitionChangedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneTransitionDurationChangedEventData> { static constexpr std::string_view value = "CurrentSceneTransitionDurationChangedEventData"; };

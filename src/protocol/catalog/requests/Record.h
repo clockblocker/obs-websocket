@@ -27,11 +27,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/Record.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetRecordStatusResponse> {
-	static constexpr std::array<FieldProse, 5> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetRecordStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputPaused", .description = "Whether the output is paused"},
 		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
@@ -41,36 +41,33 @@ struct StructProse<GetRecordStatusResponse> {
 };
 
 template <>
-struct StructProse<ToggleRecordResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ToggleRecordResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputActive", .description = "The new active state of the output"},
 	}};
 };
 
 template <>
-struct StructProse<StopRecordResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::StopRecordResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputPath", .description = "File name for the saved recording"},
 	}};
 };
 
 template <>
-struct StructProse<ToggleRecordPauseResponse> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ToggleRecordPauseResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputPaused", .description = "Whether the recording output is now paused"},
 	}};
 };
 
 template <>
-struct StructProse<CreateRecordChapterRequest> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CreateRecordChapterRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "chapterName", .description = "Name of the new chapter"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetRecordStatusResponse> { static constexpr std::string_view value = "GetRecordStatusResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleRecordResponse> { static constexpr std::string_view value = "ToggleRecordResponse"; };

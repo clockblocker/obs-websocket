@@ -27,19 +27,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Outputs.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<StreamStateChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::StreamStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputState", .description = "The specific state of the output"},
 	}};
 };
 
 template <>
-struct StructProse<RecordStateChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::RecordStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputState", .description = "The specific state of the output"},
 		{.name = "outputPath", .description = "File name for the saved recording, if record stopped. `null` otherwise"},
@@ -47,38 +47,35 @@ struct StructProse<RecordStateChangedEventData> {
 };
 
 template <>
-struct StructProse<RecordFileChangedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::RecordFileChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "newOutputPath", .description = "File name that the output has begun writing to"},
 	}};
 };
 
 template <>
-struct StructProse<ReplayBufferStateChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ReplayBufferStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputState", .description = "The specific state of the output"},
 	}};
 };
 
 template <>
-struct StructProse<VirtualcamStateChangedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::VirtualcamStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputState", .description = "The specific state of the output"},
 	}};
 };
 
 template <>
-struct StructProse<ReplayBufferSavedEventData> {
-	static constexpr std::array<FieldProse, 1> fields = {{
+struct Documentation<ObsWebSocket::Protocol::ReplayBufferSavedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "savedReplayPath", .description = "Path of the saved replay file"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::StreamStateChangedEventData> { static constexpr std::string_view value = "StreamStateChangedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::RecordStateChangedEventData> { static constexpr std::string_view value = "RecordStateChangedEventData"; };

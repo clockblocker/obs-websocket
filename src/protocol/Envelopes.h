@@ -26,11 +26,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string_view>
 #include <vector>
 
-#include <rfl/Metadata.hpp>
 #include <rfl/Omittable.hpp>
 #include <rfl/SchemaName.hpp>
 #include <rfl/Size.hpp>
 #include <rfl/Validator.hpp>
+#include <rfl/WireMetadata.hpp>
 #include <rfl/comparisons.hpp>
 #include <rfl/json/Raw.hpp>
 
@@ -182,10 +182,10 @@ namespace rfl {
 
 // Wire-only rename for pre-5.0 `request-type` sentinel detection.
 // Catalog descriptions for all envelope DTOs live in exporter-only
-// `src/protocol/catalog/CommonProse.h`.
+// `src/protocol/catalog/CommonProse.h` via `rfl::Documentation<T, ObsCatalog>`.
 template <>
-struct Metadata<ObsWebSocket::Protocol::IncomingWireEnvelope> {
-	static constexpr std::array<FieldMeta, 1> fields = {{
+struct WireMetadata<ObsWebSocket::Protocol::IncomingWireEnvelope> {
+	static constexpr std::array<FieldWireMeta, 1> fields = {{
 		{.name = "requestTypeLegacy", .rename = "request-type"},
 	}};
 };

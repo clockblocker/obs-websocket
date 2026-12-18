@@ -23,7 +23,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 // OBS-owned protocol.json catalog exporter
 // ============================================================================
 // Traverses `ObsApi` (enums, procedures, events, and DTO fields) strictly
-// through public `reflect-cpp` APIs (`<rfl/introspect.hpp>`, `rfl::Metadata`,
+// through public `reflect-cpp` APIs (`<rfl/introspect.hpp>`,
+// `<rfl/WireMetadata.hpp>`, `<rfl/Documentation.hpp>` via `rfl::CatalogDocs`,
 // `rfl::rpc::ProcedureTraits`, `rfl::get_enum_wire_names`; zero `rfl::internal::`,
 // zero JSON Schema serialize-and-reparse).
 //
@@ -174,21 +175,6 @@ inline constexpr bool is_reflected_struct_v =
 	!std::is_same_v<T, rfl::Generic> && !std::is_same_v<T, rfl::Nothing> && !is_std_vector<T>::value &&
 	!is_rfl_literal<T>::value && !is_rfl_object<T>::value;
 
-template <class T>
-consteval std::span<const rfl::FieldMeta> constexpr_field_metadata() noexcept
-{
-	using Raw = std::remove_cvref_t<T>;
-	using U = rfl::unwrap_readonly_t<Raw>;
-	if constexpr (requires { std::span<const rfl::FieldMeta>(rfl::Metadata<Raw>::fields); }) {
-		return rfl::Metadata<Raw>::fields;
-	} else if constexpr (!std::is_same_v<Raw, U> &&
-			     requires { std::span<const rfl::FieldMeta>(rfl::Metadata<U>::fields); }) {
-		return rfl::Metadata<U>::fields;
-	} else {
-		return {};
-	}
-}
-
 } // namespace detail
 
 template <class ValidatedT, class ValueT>
@@ -316,24 +302,24 @@ struct StructFieldTable<Struct, false> {
 	static constexpr std::size_t size = NT::size();
 
 	template <class Field>
-	static consteval CatalogFieldSpec build_one(std::span<const rfl::FieldMeta> meta,
+	static consteval CatalogFieldSpec build_one(std::span<const rfl::FieldDoc> docs,
+						    std::span<const rfl::FieldWireMeta> wireMeta,
 						    bool structDefaultIfMissing) noexcept
 	{
 		using RawT = typename Field::Type;
 		using Info = rfl::FieldTypeInfo<RawT>;
 
 		constexpr std::string_view wireName = Field::name();
-		const auto m = rfl::find_field_metadata(meta, wireName);
+		const auto *wm = rfl::find_field_wire_metadata(wireMeta, wireName);
+		const auto doc = rfl::find_field_doc(docs, wireName, {}, wireMeta);
 
 		rfl::FieldPresence pres = Info::presence;
-		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == rfl::FieldPresence::Required)
+		if ((structDefaultIfMissing || (wm && wm->default_if_missing)) && pres == rfl::FieldPresence::Required)
 			pres = rfl::FieldPresence::DefaultVal;
 
-		std::string_view desc = CatalogMeta::find_field_prose<Struct>(wireName);
-		if (desc.empty() && m && !m->description.empty())
-			desc = m->description;
-		if (desc.empty())
-			desc = Info::inline_description;
+		std::string_view desc = Info::inline_description;
+		if (doc && !doc->description.empty())
+			desc = doc->description;
 
 		const rfl::NumericBounds *valueBounds = nullptr;
 		if constexpr (Info::has_validator) {
@@ -374,9 +360,10 @@ struct StructFieldTable<Struct, false> {
 	template <class FieldTuple, std::size_t... Is>
 	static consteval std::array<CatalogFieldSpec, sizeof...(Is)> build_all(std::index_sequence<Is...>) noexcept
 	{
-		constexpr auto meta = constexpr_field_metadata<Struct>();
+		constexpr auto docs = rfl::constexpr_field_docs<Struct, ObsDocs>();
+		constexpr auto wireMeta = rfl::wire_metadata<Struct>();
 		constexpr bool structDefaultIfMissing = rfl::struct_default_if_missing_v<Struct>;
-		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(meta, structDefaultIfMissing)...};
+		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(docs, wireMeta, structDefaultIfMissing)...};
 	}
 
 	static constexpr std::array<CatalogFieldSpec, size> table =

@@ -27,36 +27,33 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/Canvases.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<CanvasCreatedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CanvasCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "canvasName", .description = "Name of the new canvas"},
 		{.name = "canvasUuid", .description = "UUID of the new canvas"},
 	}};
 };
 
 template <>
-struct StructProse<CanvasRemovedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CanvasRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "canvasName", .description = "Name of the removed canvas"},
 		{.name = "canvasUuid", .description = "UUID of the removed canvas"},
 	}};
 };
 
 template <>
-struct StructProse<CanvasNameChangedEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::CanvasNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "canvasUuid", .description = "UUID of the canvas"},
 		{.name = "oldCanvasName", .description = "Old name of the canvas"},
 		{.name = "canvasName", .description = "New name of the canvas"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::CanvasCreatedEventData> { static constexpr std::string_view value = "CanvasCreatedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CanvasRemovedEventData> { static constexpr std::string_view value = "CanvasRemovedEventData"; };

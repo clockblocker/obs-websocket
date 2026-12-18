@@ -27,19 +27,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../procedures/MediaInputs.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<GetMediaInputStatusRequest> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetMediaInputStatusRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 	}};
 };
 
 template <>
-struct StructProse<GetMediaInputStatusResponse> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::GetMediaInputStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "mediaState", .description = "State of the media input"},
 		{.name = "mediaDuration", .description = "Total duration of the playing media in milliseconds. `null` if not playing"},
 		{.name = "mediaCursor", .description = "Position of the cursor in milliseconds. `null` if not playing"},
@@ -47,8 +47,8 @@ struct StructProse<GetMediaInputStatusResponse> {
 };
 
 template <>
-struct StructProse<SetMediaInputCursorRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::SetMediaInputCursorRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaCursor", .description = "New cursor position to set"},
@@ -56,8 +56,8 @@ struct StructProse<SetMediaInputCursorRequest> {
 };
 
 template <>
-struct StructProse<OffsetMediaInputCursorRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::OffsetMediaInputCursorRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaCursorOffset", .description = "Value to offset the current cursor position by"},
@@ -65,17 +65,14 @@ struct StructProse<OffsetMediaInputCursorRequest> {
 };
 
 template <>
-struct StructProse<TriggerMediaInputActionRequest> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::TriggerMediaInputActionRequest, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaAction", .description = "Identifier of the `ObsMediaInputAction` enum"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetMediaInputStatusRequest> { static constexpr std::string_view value = "GetMediaInputStatusRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetMediaInputStatusResponse> { static constexpr std::string_view value = "GetMediaInputStatusResponse"; };

@@ -27,36 +27,33 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../../events/MediaInputs.h"
 #include "../CatalogMeta.h"
 
-namespace ObsWebSocket::Protocol::CatalogMeta {
+namespace rfl {
 
 template <>
-struct StructProse<MediaInputPlaybackStartedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::MediaInputPlaybackStartedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 	}};
 };
 
 template <>
-struct StructProse<MediaInputPlaybackEndedEventData> {
-	static constexpr std::array<FieldProse, 2> fields = {{
+struct Documentation<ObsWebSocket::Protocol::MediaInputPlaybackEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 	}};
 };
 
 template <>
-struct StructProse<MediaInputActionTriggeredEventData> {
-	static constexpr std::array<FieldProse, 3> fields = {{
+struct Documentation<ObsWebSocket::Protocol::MediaInputActionTriggeredEventData, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "mediaAction", .description = "Action performed on the input. See `ObsMediaInputAction` enum"},
 	}};
 };
 
-} // namespace ObsWebSocket::Protocol::CatalogMeta
-
-namespace rfl {
 
 template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputPlaybackStartedEventData> { static constexpr std::string_view value = "MediaInputPlaybackStartedEventData"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputPlaybackEndedEventData> { static constexpr std::string_view value = "MediaInputPlaybackEndedEventData"; };
