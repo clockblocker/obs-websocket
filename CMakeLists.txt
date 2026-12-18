@@ -150,20 +150,6 @@ target_sources(
           src/protocol/procedures/Stream.h
           src/protocol/procedures/Transitions.h
           src/protocol/procedures/Ui.h
-          src/protocol/requests/Canvases.h
-          src/protocol/requests/Config.h
-          src/protocol/requests/Filters.h
-          src/protocol/requests/General.h
-          src/protocol/requests/Inputs.h
-          src/protocol/requests/MediaInputs.h
-          src/protocol/requests/Outputs.h
-          src/protocol/requests/Record.h
-          src/protocol/requests/SceneItems.h
-          src/protocol/requests/Scenes.h
-          src/protocol/requests/Sources.h
-          src/protocol/requests/Stream.h
-          src/protocol/requests/Transitions.h
-          src/protocol/requests/Ui.h
           src/protocol/types/Audio.h
           src/protocol/types/DynamicObject.h
           src/protocol/types/EmptyPayload.h

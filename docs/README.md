@@ -13,8 +13,8 @@ All protocol enums, WebSocket opcodes, request payloads/responses, validation ra
 
 - `src/protocol/ObsProtocolEnums.h` & `src/protocol/EnumWireNames.h`: Wire-level protocol enums, wide-range `rfl::EnumNames`, and explicit `rfl::SchemaName` overrides for published string enums (automatically pulled into standalone `Requests.h` and `Events.h` schema entry points).
 - `src/protocol/types/*.h`: Narrow shared domain DTOs, validated scalar aliases, wire-only `rfl::WireMetadata<T>` renames, and co-located `rfl::SchemaName` overrides for projected `NamedTuple` aliases.
-- `src/protocol/requests/*.h` & `src/protocol/events/*.h`: Per-category runtime DTOs and `EventRuntimeInfo<E>` dispatch metadata (zero catalog prose).
-- `src/protocol/procedures/*.h`: Per-category `rfl::rpc::Procedure` and `rfl::rpc::Group` declarations.
+- `src/protocol/events/*.h`: Per-category runtime event DTOs and `EventRuntimeInfo<E>` dispatch metadata (zero catalog prose).
+- `src/protocol/procedures/*.h`: Per-category request/response DTOs, `rfl::rpc::Procedure`, and `rfl::rpc::Group` declarations (zero catalog prose).
 - `src/protocol/catalog/`: Exporter-only `DescribeFields(DocFor<T>)` (`rfl::doc(...)` / `rfl::checked_doc<T>(...)` via `ObsCatalog`), `Describe(DocFor<Proc>)` (`RequestContract<Proc>`, `EventContract<Event>`), `FieldCatalogExtras<T>`, and `ProtocolEnumCatalog<E>` (zero `namespace rfl` specializations; plain structs derive unqualified schema names via `rfl::UnqualifiedSchemaNames`).
 - `src/protocol/Catalog.h`: Unified `ObsApi` catalog binding all 7 enums, 9 opcodes, 149 published requests, and 60 events.
 

@@ -19,12 +19,40 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+#include <string>
+
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Record.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetRecordStatusResponse {
+	bool outputActive = false;
+	bool outputPaused = false;
+	std::string outputTimecode;
+	uint64_t outputDuration = 0;
+	uint64_t outputBytes = 0;
+};
+
+struct ToggleRecordResponse {
+	bool outputActive = false;
+};
+
+struct StopRecordResponse {
+	std::string outputPath;
+};
+
+struct ToggleRecordPauseResponse {
+	bool outputPaused = false;
+};
+
+struct CreateRecordChapterRequest {
+	std::optional<NonEmptyString> chapterName;
+};
 
 using GetRecordStatusProc = rfl::rpc::Procedure<"GetRecordStatus", EmptyPayload, GetRecordStatusResponse>;
 using ToggleRecordProc = rfl::rpc::Procedure<"ToggleRecord", EmptyPayload, ToggleRecordResponse>;

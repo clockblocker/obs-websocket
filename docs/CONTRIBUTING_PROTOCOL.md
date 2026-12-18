@@ -5,18 +5,19 @@ The C++ protocol DTOs and procedure declarations under `src/protocol/` are the s
 ## Header Boundaries
 
 - `src/protocol/types/*.h` — Shared domain DTOs, validators, and `rfl::WireMetadata` wire traits (zero catalog prose).
-- `src/protocol/requests/<Category>.h` — Request and response DTOs for one category (zero catalog prose).
-- `src/protocol/procedures/<Category>.h` — Procedure bindings (`rfl::rpc::Procedure<"WireName", Req, Resp>`) and `<Category>RequestProcedures` group.
+- `src/protocol/procedures/<Category>.h` — Category-private request/response DTOs, `rfl::rpc::Procedure<"WireName", Req, Resp>` bindings, and `<Category>RequestProcedures` group (zero catalog prose).
 - `src/protocol/catalog/requests/<Category>.h` — Exporter-only `consteval auto DescribeFields(DocFor<Dto>)`, `FieldCatalogExtras`, and `consteval ContractDoc Describe(DocFor<Proc>)` metadata (zero `template<>` specializations for ordinary DTOs or procedures; plain structs derive unqualified schema names via `rfl::UnqualifiedSchemaNames`). Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
 - `src/requesthandler/RequestHandler_<Category>.cpp` — Business logic handlers bound automatically via `OBS_BIND_CATEGORY(<Category>, <Category>RequestProcedures)`. No edits to `RequestHandler.h`, `RequestHandler.cpp`, `Catalog.h`, or `Requests.h` are needed when adding a request to an existing category.
 
 ## Adding a Request
 
-### 1. Request/Response DTOs (`src/protocol/requests/<Category>.h`)
+Adding a request to an existing category touches **at most 3 files** (`procedures/<Category>.h`, `catalog/requests/<Category>.h`, and `RequestHandler_<Category>.cpp`).
+
+### 1. Request/Response DTOs & Procedure Declaration (`src/protocol/procedures/<Category>.h`)
 
 For a request with no parameters or no response payload, reuse `EmptyPayload` (`src/protocol/types/EmptyPayload.h`) directly — no DTO edit needed!
 
-For a request targeting a standard OBS resource, reuse the shared domain selectors in `src/protocol/types/Selectors.h` (direct `using` alias for selector-only requests, or `rfl::Flatten<*Selector>` when adding extra fields):
+For a request targeting a standard OBS resource, reuse the shared domain selectors in `src/protocol/types/Selectors.h` (direct `using` alias for selector-only requests, or `rfl::Flatten<*Selector>` when adding extra fields), then declare the procedure and append it to `<Category>RequestProcedures` in the same file:
 
 ```cpp
 // Selector-only request (reuses shared InputSelector codec + inherited selector prose):
@@ -31,23 +32,17 @@ struct SetInputMuteRequest {
 struct GetInputMuteResponse {
 	bool inputMuted = false;
 };
-```
 
-### 2. Procedure Declaration (`src/protocol/procedures/<Category>.h`)
-
-Declare the procedure once and append it to `<Category>RequestProcedures`:
-
-```cpp
-// Zero-payload example:
+// Zero-payload procedure:
 using SplitRecordFileProc = rfl::rpc::Procedure<"SplitRecordFile", EmptyPayload, EmptyPayload>;
 
-// Typed-payload example:
+// Typed-payload procedure:
 using GetInputMuteProc = rfl::rpc::Procedure<"GetInputMute", GetInputMuteRequest, GetInputMuteResponse>;
 ```
 
 `OBS_BIND_CATEGORY` enforces compile-time uniqueness of wire names within the category and rejects missing or mistyped handlers with a single `static_assert`.
 
-### 3. Exporter-Only Documentation (`src/protocol/catalog/requests/<Category>.h`)
+### 2. Exporter-Only Documentation (`src/protocol/catalog/requests/<Category>.h`)
 
 Add `consteval auto DescribeFields(DocFor<Dto>)` returning `rfl::doc({...})` for any new DTO with fields (flattened `rfl::Flatten<*Selector>` fields inherit shared selector prose automatically via `rfl::constexpr_field_doc`, and unknown/duplicate field names are rejected at compile time) plus a `consteval ContractDoc Describe(DocFor<Proc>)` overload for the procedure (omitting default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged; for events, `EventContract` automatically derives `eventType`, `subscription`, and `eventSubscriptionName` from `EventProcedure` + `EnumNames`). Plain structs do **not** need `rfl::SchemaName<T>` (the 5 explicit `rfl::SchemaName<T>` overrides for projected `rfl::NamedTuple` aliases and published string enums are co-located with their declarations / `EnumWireNames.h`, so standalone `Requests.h` / `Events.h` and `Catalog.h` emit identical schema names with zero `namespace rfl` specializations in `src/protocol/catalog/`):
 
@@ -66,7 +61,7 @@ consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
 }
 ```
 
-### 4. Typed Business Handler (`src/requesthandler/RequestHandler_<Category>.cpp`)
+### 3. Typed Business Handler (`src/requesthandler/RequestHandler_<Category>.cpp`)
 
 Write a `static` `Handle(Of<Proc>, ...)` returning `RpcResult<Proc::Success>` (add an optional trailing `RequestContext &` only if you need the session or execution type):
 

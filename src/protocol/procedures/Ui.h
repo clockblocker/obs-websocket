@@ -19,12 +19,49 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <optional>
+#include <vector>
+
+#include <rfl/Flatten.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Ui.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Literals.h"
+#include "../types/Selectors.h"
+#include "../types/Ui.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetStudioModeEnabledResponse {
+	bool studioModeEnabled = false;
+};
+
+struct SetStudioModeEnabledRequest {
+	bool studioModeEnabled = false;
+};
+
+using OpenInputPropertiesDialogRequest = InputSelector;
+
+using OpenInputFiltersDialogRequest = InputSelector;
+
+using OpenInputInteractDialogRequest = InputSelector;
+
+struct GetMonitorListResponse {
+	std::vector<MonitorEntry> monitors;
+};
+
+struct OpenVideoMixProjectorRequest {
+	VideoMixType videoMixType;
+	std::optional<MonitorIndex> monitorIndex;
+	std::optional<NonEmptyString> projectorGeometry;
+};
+
+struct OpenSourceProjectorRequest {
+	rfl::Flatten<SourceSelector> source;
+	std::optional<MonitorIndex> monitorIndex;
+	std::optional<NonEmptyString> projectorGeometry;
+};
 
 using GetStudioModeEnabledProc = rfl::rpc::Procedure<"GetStudioModeEnabled", EmptyPayload, GetStudioModeEnabledResponse>;
 using SetStudioModeEnabledProc = rfl::rpc::Procedure<"SetStudioModeEnabled", SetStudioModeEnabledRequest, EmptyPayload>;

@@ -19,12 +19,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <vector>
+
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Canvases.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Video.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetCanvasListResponse {
+	std::vector<CanvasEntry> canvases;
+};
 
 using GetCanvasListProc = rfl::rpc::Procedure<"GetCanvasList", EmptyPayload, GetCanvasListResponse>;
 

@@ -19,12 +19,42 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+
+#include <rfl/Flatten.hpp>
+#include <rfl/Present.hpp>
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/MediaInputs.h"
+#include "../ObsProtocolEnums.h"
 #include "../types/EmptyPayload.h"
+#include "../types/Selectors.h"
+#include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
+
+using GetMediaInputStatusRequest = InputSelector;
+
+struct GetMediaInputStatusResponse {
+	ObsMediaState mediaState = ObsMediaState::OBS_MEDIA_STATE_NONE;
+	rfl::Present<std::optional<int64_t>> mediaDuration;
+	rfl::Present<std::optional<int64_t>> mediaCursor;
+};
+
+struct SetMediaInputCursorRequest {
+	rfl::Flatten<InputSelector> input;
+	NonNegativeInt mediaCursor;
+};
+
+struct OffsetMediaInputCursorRequest {
+	rfl::Flatten<InputSelector> input;
+	int64_t mediaCursorOffset = 0;
+};
+
+struct TriggerMediaInputActionRequest {
+	rfl::Flatten<InputSelector> input;
+	ObsMediaInputAction mediaAction;
+};
 
 using GetMediaInputStatusProc = rfl::rpc::Procedure<"GetMediaInputStatus", GetMediaInputStatusRequest, GetMediaInputStatusResponse>;
 using SetMediaInputCursorProc = rfl::rpc::Procedure<"SetMediaInputCursor", SetMediaInputCursorRequest, EmptyPayload>;

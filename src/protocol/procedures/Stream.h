@@ -19,12 +19,33 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <string>
+
 #include <rfl/rpc/Types.hpp>
 
-#include "../requests/Stream.h"
 #include "../types/EmptyPayload.h"
 
 namespace ObsWebSocket::Protocol {
+
+struct GetStreamStatusResponse {
+	bool outputActive = false;
+	bool outputReconnecting = false;
+	std::string outputTimecode;
+	uint64_t outputDuration = 0;
+	float outputCongestion = 0.0f;
+	uint64_t outputBytes = 0;
+	int outputSkippedFrames = 0;
+	int outputTotalFrames = 0;
+};
+
+struct ToggleStreamResponse {
+	bool outputActive = false;
+};
+
+struct SendStreamCaptionRequest {
+	std::string captionText;
+};
 
 using GetStreamStatusProc = rfl::rpc::Procedure<"GetStreamStatus", EmptyPayload, GetStreamStatusResponse>;
 using ToggleStreamProc = rfl::rpc::Procedure<"ToggleStream", EmptyPayload, ToggleStreamResponse>;
