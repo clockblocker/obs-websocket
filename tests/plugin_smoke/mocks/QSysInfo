@@ -1,9 +1,0 @@
-#pragma once
-
-#include <QString>
-
-class QSysInfo {
-public:
-	static QString productType() { return QString("ubuntu"); }
-	static QString prettyProductName() { return QString("Linux Mock OBS Smoke Environment"); }
-};
