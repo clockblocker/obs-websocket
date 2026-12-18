@@ -51,6 +51,13 @@ struct NonNullJsonConstraint {
 	{
 		return rfl::parsing::schema::ValidationType{rfl::parsing::schema::ValidationType::AllOf{}};
 	}
+	template <class T, class Type>
+	static Type to_schema_type()
+	{
+		auto any = rfl::Ref<Type>::make(Type{typename Type::Any{}});
+		return Type{typename Type::AnyOf{{Type{typename Type::Boolean{}}, Type{typename Type::Double{}},
+			Type{typename Type::String{}}, Type{typename Type::TypedArray{any}}, Type{typename Type::StringMap{any}}}}};
+	}
 };
 
 struct JsonObjectConstraint {
@@ -65,6 +72,11 @@ struct JsonObjectConstraint {
 	static rfl::parsing::schema::ValidationType to_schema()
 	{
 		return rfl::parsing::schema::ValidationType{rfl::parsing::schema::ValidationType::AllOf{}};
+	}
+	template <class T, class Type>
+	static Type to_schema_type()
+	{
+		return Type{typename Type::StringMap{rfl::Ref<Type>::make(Type{typename Type::Any{}})}};
 	}
 };
 
@@ -86,6 +98,11 @@ struct NonEmptyJsonObjectConstraint {
 				rfl::parsing::schema::ValidationType{rfl::parsing::schema::ValidationType::Minimum{
 					.value_ = rfl::parsing::schema::ValidationType::BoundValue(1),
 				}})}};
+	}
+	template <class T, class Type>
+	static Type to_schema_type()
+	{
+		return JsonObjectConstraint::template to_schema_type<T, Type>();
 	}
 };
 
