@@ -24,6 +24,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <span>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 
 #include <rfl/Documentation.hpp>
 
@@ -111,6 +112,77 @@ inline constexpr std::optional<FieldCatalogExtra> find_field_catalog_extra(std::
 		if (entry.wireName == wireName)
 			return entry;
 	}
+	if constexpr (requires(const U &u) { u.input.value(); }) {
+		using Sub = std::remove_cvref_t<decltype(std::declval<const U &>().input.value())>;
+		for (const auto &entry : FieldCatalogExtras<Sub>::entries) {
+			if (entry.wireName == wireName)
+				return entry;
+		}
+	}
+	return std::nullopt;
+}
+
+template <class Sub>
+inline constexpr std::optional<rfl::FieldDoc> find_substruct_field_doc(std::string_view wireName) noexcept
+{
+	return rfl::find_field_doc(rfl::constexpr_field_docs<Sub, ObsDocs>(), wireName, {}, rfl::wire_metadata<Sub>());
+}
+
+/// Lightweight constexpr prose fallback for composite DTOs that compose a shared
+/// selector via `rfl::Flatten<*Selector>` without instantiating full
+/// `rfl::for_each_field` descriptors across all catalog structs.
+template <class T>
+inline constexpr std::optional<rfl::FieldDoc> find_flattened_selector_doc(std::string_view wireName) noexcept
+{
+	using U = detail::unwrap_readonly_t<T>;
+	if constexpr (requires(const U &u) { u.input.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().input.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.scene.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().scene.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.sceneItem.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().sceneItem.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.source.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().source.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.filter.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().filter.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.output.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().output.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.profile.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().profile.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
+	if constexpr (requires(const U &u) { u.sceneCollection.value(); }) {
+		if (auto d = find_substruct_field_doc<
+			    std::remove_cvref_t<decltype(std::declval<const U &>().sceneCollection.value())>>(wireName);
+		    d && !d->description.empty())
+			return d;
+	}
 	return std::nullopt;
 }
 
@@ -127,6 +199,24 @@ struct RequestContractMeta {
 
 template <class Proc>
 struct RequestContract;
+
+/// Optional exporter-only per-procedure field description overrides for
+/// procedures whose `Payload` aliases a shared selector DTO (`InputSelector`,
+/// `SceneSelector`, `OutputSelector`, etc.) but whose upstream `protocol.json`
+/// prose uses procedure-specific wording.
+template <class Proc>
+struct RequestFieldDocOverrides {
+	static constexpr std::span<const rfl::FieldDoc> fields{};
+};
+
+/// Optional exporter-only per-procedure hidden wire fields for procedures whose
+/// `Payload` aliases a shared selector DTO (e.g. `SetCurrentProgramSceneProc` /
+/// `SetCurrentPreviewSceneProc` aliasing `SceneSelector`) that honors `canvasUuid`
+/// at runtime while upstream `protocol.json` omits it.
+template <class Proc>
+struct RequestHiddenFields {
+	static constexpr std::span<const std::string_view> fields{};
+};
 
 /// OBS-specific event catalog metadata binding an event procedure to its
 /// runtime wire `eventType` & `subscription` (derived directly from

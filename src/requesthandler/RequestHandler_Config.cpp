@@ -23,8 +23,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <util/config-file.h>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Config.h"
+#include "../protocol/procedures/Config.h"
 #include "../protocol/types/Video.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -45,7 +46,7 @@ static const rfl::Generic *FindPersistentSlot(const rfl::Generic::Object &obj, c
 	return nullptr;
 }
 
-RequestResult RequestHandler::GetPersistentData(const Request &request)
+static RequestResult Handle(Of<GetPersistentDataProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -75,7 +76,7 @@ RequestResult RequestHandler::GetPersistentData(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetPersistentData(const Request &request)
+static RequestResult Handle(Of<SetPersistentDataProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -109,7 +110,7 @@ RequestResult RequestHandler::SetPersistentData(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneCollectionList(const Request &)
+static RequestResult Handle(Of<GetSceneCollectionListProc>, const Request &)
 {
 	GetSceneCollectionListResponse resp{
 		.currentSceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection(),
@@ -118,7 +119,7 @@ RequestResult RequestHandler::GetSceneCollectionList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetCurrentSceneCollection(const Request &request)
+static RequestResult Handle(Of<SetCurrentSceneCollectionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -144,7 +145,7 @@ RequestResult RequestHandler::SetCurrentSceneCollection(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::CreateSceneCollection(const Request &request)
+static RequestResult Handle(Of<CreateSceneCollectionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -165,7 +166,7 @@ RequestResult RequestHandler::CreateSceneCollection(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetProfileList(const Request &)
+static RequestResult Handle(Of<GetProfileListProc>, const Request &)
 {
 	GetProfileListResponse resp{
 		.currentProfileName = Utils::Obs::StringHelper::GetCurrentProfile(),
@@ -174,7 +175,7 @@ RequestResult RequestHandler::GetProfileList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetCurrentProfile(const Request &request)
+static RequestResult Handle(Of<SetCurrentProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -199,7 +200,7 @@ RequestResult RequestHandler::SetCurrentProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::CreateProfile(const Request &request)
+static RequestResult Handle(Of<CreateProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -218,7 +219,7 @@ RequestResult RequestHandler::CreateProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::RemoveProfile(const Request &request)
+static RequestResult Handle(Of<RemoveProfileProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -240,7 +241,7 @@ RequestResult RequestHandler::RemoveProfile(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetProfileParameter(const Request &request)
+static RequestResult Handle(Of<GetProfileParameterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -273,7 +274,7 @@ RequestResult RequestHandler::GetProfileParameter(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetProfileParameter(const Request &request)
+static RequestResult Handle(Of<SetProfileParameterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -299,7 +300,7 @@ RequestResult RequestHandler::SetProfileParameter(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetVideoSettings(const Request &)
+static RequestResult Handle(Of<GetVideoSettingsProc>, const Request &)
 {
 	OBSCanvasAutoRelease mainCanvas = obs_get_main_canvas();
 	if (!mainCanvas)
@@ -308,7 +309,7 @@ RequestResult RequestHandler::GetVideoSettings(const Request &)
 	return MakeResponse(Utils::Obs::ObjectHelper::GetCanvasVideoSettings(mainCanvas));
 }
 
-RequestResult RequestHandler::SetVideoSettings(const Request &request)
+static RequestResult Handle(Of<SetVideoSettingsProc>, const Request &request)
 {
 	if (obs_video_active())
 		return RequestResult::Error(RequestStatus::OutputRunning,
@@ -351,7 +352,7 @@ RequestResult RequestHandler::SetVideoSettings(const Request &request)
 	return RequestResult::Error(RequestStatus::MissingRequestField, "You must specify at least one video-changing pair.");
 }
 
-RequestResult RequestHandler::GetStreamServiceSettings(const Request &)
+static RequestResult Handle(Of<GetStreamServiceSettingsProc>, const Request &)
 {
 	OBSService service = obs_frontend_get_streaming_service();
 	OBSDataAutoRelease serviceSettings = obs_service_get_settings(service);
@@ -363,7 +364,7 @@ RequestResult RequestHandler::GetStreamServiceSettings(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetStreamServiceSettings(const Request &request)
+static RequestResult Handle(Of<SetStreamServiceSettingsProc>, const Request &request)
 {
 	if (obs_frontend_streaming_active())
 		return RequestResult::Error(RequestStatus::OutputRunning,
@@ -409,7 +410,7 @@ RequestResult RequestHandler::SetStreamServiceSettings(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetRecordDirectory(const Request &)
+static RequestResult Handle(Of<GetRecordDirectoryProc>, const Request &)
 {
 	GetRecordDirectoryResponse resp{
 		.recordDirectory = Utils::Obs::StringHelper::GetCurrentRecordOutputPath(),
@@ -417,7 +418,7 @@ RequestResult RequestHandler::GetRecordDirectory(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetRecordDirectory(const Request &request)
+static RequestResult Handle(Of<SetRecordDirectoryProc>, const Request &request)
 {
 	if (obs_frontend_recording_active())
 		return RequestResult::Error(RequestStatus::OutputRunning);
@@ -437,3 +438,5 @@ RequestResult RequestHandler::SetRecordDirectory(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Config, ConfigRequestProcedures)

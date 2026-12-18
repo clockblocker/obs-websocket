@@ -20,8 +20,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cstring>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Scenes.h"
+#include "../protocol/procedures/Scenes.h"
 #include "../utils/Obs_ArrayHelper.h"
 #include "../utils/Obs_NumberHelper.h"
 #include "../utils/Obs_SearchHelper.h"
@@ -29,7 +30,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetSceneList(const Request &request)
+static RequestResult Handle(Of<GetSceneListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -63,7 +64,7 @@ RequestResult RequestHandler::GetSceneList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetGroupList(const Request &request)
+static RequestResult Handle(Of<GetGroupListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -81,7 +82,7 @@ RequestResult RequestHandler::GetGroupList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetCurrentProgramScene(const Request &)
+static RequestResult Handle(Of<GetCurrentProgramSceneProc>, const Request &)
 {
 	OBSSourceAutoRelease currentProgramScene = obs_frontend_get_current_scene();
 	std::string name = obs_source_get_name(currentProgramScene);
@@ -96,7 +97,7 @@ RequestResult RequestHandler::GetCurrentProgramScene(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetCurrentProgramScene(const Request &request)
+static RequestResult Handle(Of<SetCurrentProgramSceneProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -119,7 +120,7 @@ RequestResult RequestHandler::SetCurrentProgramScene(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetCurrentPreviewScene(const Request &)
+static RequestResult Handle(Of<GetCurrentPreviewSceneProc>, const Request &)
 {
 	if (!obs_frontend_preview_program_mode_active())
 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
@@ -137,7 +138,7 @@ RequestResult RequestHandler::GetCurrentPreviewScene(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetCurrentPreviewScene(const Request &request)
+static RequestResult Handle(Of<SetCurrentPreviewSceneProc>, const Request &request)
 {
 	if (!obs_frontend_preview_program_mode_active())
 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
@@ -163,35 +164,28 @@ RequestResult RequestHandler::SetCurrentPreviewScene(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::CreateScene(const Request &request)
+static RpcResult<CreateSceneResponse> Handle(Of<CreateSceneProc>, const CreateSceneRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CreateSceneRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	const std::string &sceneName = req.sceneName.value();
 
-	const std::string &sceneName = req->sceneName.value();
-
-	OBSCanvasAutoRelease canvas = AcquireCanvas(*req, statusCode, comment);
+	auto canvas = TryAcquireCanvas(req);
 	if (!canvas)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(canvas).error();
 
-	OBSSourceAutoRelease scene = obs_canvas_get_source_by_name(canvas, sceneName.c_str());
+	OBSSourceAutoRelease scene = obs_canvas_get_source_by_name(*canvas, sceneName.c_str());
 	if (scene)
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists, "A source already exists by that scene name.");
+		return RpcError{RequestStatus::ResourceAlreadyExists, "A source already exists by that scene name."};
 
-	OBSSceneAutoRelease createdScene = obs_canvas_scene_create(canvas, sceneName.c_str());
+	OBSSceneAutoRelease createdScene = obs_canvas_scene_create(*canvas, sceneName.c_str());
 	if (!createdScene)
-		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Failed to create the scene.");
+		return RpcError{RequestStatus::ResourceCreationFailed, "Failed to create the scene."};
 
-	CreateSceneResponse resp{
+	return CreateSceneResponse{
 		.sceneUuid = obs_source_get_uuid(obs_scene_get_source(createdScene)),
 	};
-	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::RemoveScene(const Request &request)
+static RequestResult Handle(Of<RemoveSceneProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -216,7 +210,7 @@ RequestResult RequestHandler::RemoveScene(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetSceneName(const Request &request)
+static RequestResult Handle(Of<SetSceneNameProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -241,7 +235,7 @@ RequestResult RequestHandler::SetSceneName(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneSceneTransitionOverride(const Request &request)
+static RequestResult Handle(Of<GetSceneSceneTransitionOverrideProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -266,7 +260,7 @@ RequestResult RequestHandler::GetSceneSceneTransitionOverride(const Request &req
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneSceneTransitionOverride(const Request &request)
+static RequestResult Handle(Of<SetSceneSceneTransitionOverrideProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -312,3 +306,5 @@ RequestResult RequestHandler::SetSceneSceneTransitionOverride(const Request &req
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Scenes, ScenesRequestProcedures)

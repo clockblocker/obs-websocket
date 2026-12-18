@@ -24,8 +24,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/json/Raw.hpp>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Inputs.h"
+#include "../protocol/procedures/Inputs.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ActionHelper.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -41,7 +42,7 @@ struct AudioTracksObjectProbe {
 
 } // namespace
 
-RequestResult RequestHandler::GetInputList(const Request &request)
+static RequestResult Handle(Of<GetInputListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -57,7 +58,7 @@ RequestResult RequestHandler::GetInputList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetInputKindList(const Request &request)
+static RequestResult Handle(Of<GetInputKindListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -73,7 +74,7 @@ RequestResult RequestHandler::GetInputKindList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSpecialInputs(const Request &)
+static RequestResult Handle(Of<GetSpecialInputsProc>, const Request &)
 {
 	auto getChannelName = [](uint32_t channelId) -> std::optional<std::string> {
 		OBSSourceAutoRelease input = obs_get_output_source(channelId);
@@ -93,7 +94,7 @@ RequestResult RequestHandler::GetSpecialInputs(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::CreateInput(const Request &request)
+static RequestResult Handle(Of<CreateInputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -136,7 +137,7 @@ RequestResult RequestHandler::CreateInput(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::RemoveInput(const Request &request)
+static RequestResult Handle(Of<RemoveInputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -156,7 +157,7 @@ RequestResult RequestHandler::RemoveInput(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetInputName(const Request &request)
+static RequestResult Handle(Of<SetInputNameProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -180,7 +181,7 @@ RequestResult RequestHandler::SetInputName(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputDefaultSettings(const Request &request)
+static RequestResult Handle(Of<GetInputDefaultSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -203,7 +204,7 @@ RequestResult RequestHandler::GetInputDefaultSettings(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetInputSettings(const Request &request)
+static RequestResult Handle(Of<GetInputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -224,7 +225,7 @@ RequestResult RequestHandler::GetInputSettings(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputSettings(const Request &request)
+static RequestResult Handle(Of<SetInputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -254,28 +255,21 @@ RequestResult RequestHandler::SetInputSettings(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputMute(const Request &request)
+static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInputMuteRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetInputMuteRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
+	if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
+		return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
 
-	GetInputMuteResponse resp{
-		.inputMuted = obs_source_muted(input),
+	return GetInputMuteResponse{
+		.inputMuted = obs_source_muted(*input),
 	};
-	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputMute(const Request &request)
+static RequestResult Handle(Of<SetInputMuteProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -295,7 +289,7 @@ RequestResult RequestHandler::SetInputMute(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::ToggleInputMute(const Request &request)
+static RequestResult Handle(Of<ToggleInputMuteProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -319,7 +313,7 @@ RequestResult RequestHandler::ToggleInputMute(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetInputVolume(const Request &request)
+static RequestResult Handle(Of<GetInputVolumeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -346,7 +340,7 @@ RequestResult RequestHandler::GetInputVolume(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputVolume(const Request &request)
+static RequestResult Handle(Of<SetInputVolumeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -378,7 +372,7 @@ RequestResult RequestHandler::SetInputVolume(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputAudioBalance(const Request &request)
+static RequestResult Handle(Of<GetInputAudioBalanceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -399,7 +393,7 @@ RequestResult RequestHandler::GetInputAudioBalance(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputAudioBalance(const Request &request)
+static RequestResult Handle(Of<SetInputAudioBalanceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -419,7 +413,7 @@ RequestResult RequestHandler::SetInputAudioBalance(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputAudioSyncOffset(const Request &request)
+static RequestResult Handle(Of<GetInputAudioSyncOffsetProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -441,7 +435,7 @@ RequestResult RequestHandler::GetInputAudioSyncOffset(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputAudioSyncOffset(const Request &request)
+static RequestResult Handle(Of<SetInputAudioSyncOffsetProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -461,7 +455,7 @@ RequestResult RequestHandler::SetInputAudioSyncOffset(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputAudioMonitorType(const Request &request)
+static RequestResult Handle(Of<GetInputAudioMonitorTypeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -482,7 +476,7 @@ RequestResult RequestHandler::GetInputAudioMonitorType(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputAudioMonitorType(const Request &request)
+static RequestResult Handle(Of<SetInputAudioMonitorTypeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -506,7 +500,7 @@ RequestResult RequestHandler::SetInputAudioMonitorType(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputAudioTracks(const Request &request)
+static RequestResult Handle(Of<GetInputAudioTracksProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -537,7 +531,7 @@ RequestResult RequestHandler::GetInputAudioTracks(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputAudioTracks(const Request &request)
+static RequestResult Handle(Of<SetInputAudioTracksProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -583,7 +577,7 @@ RequestResult RequestHandler::SetInputAudioTracks(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputDeinterlaceMode(const Request &request)
+static RequestResult Handle(Of<GetInputDeinterlaceModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -604,7 +598,7 @@ RequestResult RequestHandler::GetInputDeinterlaceMode(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputDeinterlaceMode(const Request &request)
+static RequestResult Handle(Of<SetInputDeinterlaceModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -624,7 +618,7 @@ RequestResult RequestHandler::SetInputDeinterlaceMode(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputDeinterlaceFieldOrder(const Request &request)
+static RequestResult Handle(Of<GetInputDeinterlaceFieldOrderProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -646,7 +640,7 @@ RequestResult RequestHandler::GetInputDeinterlaceFieldOrder(const Request &reque
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetInputDeinterlaceFieldOrder(const Request &request)
+static RequestResult Handle(Of<SetInputDeinterlaceFieldOrderProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -667,7 +661,7 @@ RequestResult RequestHandler::SetInputDeinterlaceFieldOrder(const Request &reque
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetInputPropertiesListPropertyItems(const Request &request)
+static RequestResult Handle(Of<GetInputPropertiesListPropertyItemsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -692,7 +686,7 @@ RequestResult RequestHandler::GetInputPropertiesListPropertyItems(const Request 
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::PressInputPropertiesButton(const Request &request)
+static RequestResult Handle(Of<PressInputPropertiesButtonProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -717,3 +711,5 @@ RequestResult RequestHandler::PressInputPropertiesButton(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Inputs, InputsRequestProcedures)

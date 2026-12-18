@@ -18,8 +18,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/MediaInputs.h"
+#include "../protocol/procedures/MediaInputs.h"
 #include "../utils/ObsEnumConvert.h"
 
 using namespace ObsWebSocket::Protocol;
@@ -31,7 +32,7 @@ static bool IsMediaTimeValid(obs_source_t *input)
 	return mediaState == OBS_MEDIA_STATE_PLAYING || mediaState == OBS_MEDIA_STATE_PAUSED;
 }
 
-RequestResult RequestHandler::GetMediaInputStatus(const Request &request)
+static RequestResult Handle(Of<GetMediaInputStatusProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -58,7 +59,7 @@ RequestResult RequestHandler::GetMediaInputStatus(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetMediaInputCursor(const Request &request)
+static RequestResult Handle(Of<SetMediaInputCursorProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -80,7 +81,7 @@ RequestResult RequestHandler::SetMediaInputCursor(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::OffsetMediaInputCursor(const Request &request)
+static RequestResult Handle(Of<OffsetMediaInputCursorProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -105,7 +106,7 @@ RequestResult RequestHandler::OffsetMediaInputCursor(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::TriggerMediaInputAction(const Request &request)
+static RequestResult Handle(Of<TriggerMediaInputActionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -146,3 +147,5 @@ RequestResult RequestHandler::TriggerMediaInputAction(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(MediaInputs, MediaInputsRequestProcedures)

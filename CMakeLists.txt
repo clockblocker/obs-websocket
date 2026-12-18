@@ -98,6 +98,7 @@ target_sources(
           src/protocol/catalog/CatalogMeta.h
           src/protocol/catalog/CommonProse.h
           src/protocol/catalog/EnumCatalog.h
+          src/protocol/catalog/SelectorProse.h
           src/protocol/catalog/events/Canvases.h
           src/protocol/catalog/events/Config.h
           src/protocol/catalog/events/Filters.h
@@ -173,6 +174,7 @@ target_sources(
           src/protocol/types/SceneItems.h
           src/protocol/types/SceneTransform.h
           src/protocol/types/Scenes.h
+          src/protocol/types/Selectors.h
           src/protocol/types/Stats.h
           src/protocol/types/StatsSession.h
           src/protocol/types/Transitions.h
@@ -202,12 +204,15 @@ target_sources(
           src/requesthandler/RequestHandler_Stream.cpp
           src/requesthandler/RequestHandler_Transitions.cpp
           src/requesthandler/RequestHandler_Ui.cpp
+          src/requesthandler/rpc/Binding.h
+          src/requesthandler/rpc/BindingType.h
           src/requesthandler/rpc/Request.cpp
           src/requesthandler/rpc/Request.h
           src/requesthandler/rpc/RequestBatchRequest.cpp
           src/requesthandler/rpc/RequestBatchRequest.h
           src/requesthandler/rpc/RequestResult.cpp
           src/requesthandler/rpc/RequestResult.h
+          src/requesthandler/rpc/RpcResult.h
           src/requesthandler/rpc/TypedRequest.h
           src/requesthandler/types/RequestBatchExecutionType.h
           src/requesthandler/types/RequestStatus.h)

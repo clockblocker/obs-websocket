@@ -1,0 +1,109 @@
+# Contributing OBS WebSocket v5 Requests and Events
+
+The C++ protocol DTOs and procedure declarations under `src/protocol/` are the single source of truth for runtime validation, JSON/MessagePack serialization, dispatch binding, and `docs/generated/protocol.json`.
+
+## Header Boundaries
+
+- `src/protocol/types/*.h` — Shared domain DTOs, validators, and `rfl::WireMetadata` wire traits (zero catalog prose).
+- `src/protocol/requests/<Category>.h` — Request and response DTOs for one category (zero catalog prose).
+- `src/protocol/procedures/<Category>.h` — Procedure bindings (`rfl::rpc::Procedure<"WireName", Req, Resp>`) and `<Category>RequestProcedures` group.
+- `src/protocol/catalog/requests/<Category>.h` — Exporter-only `rfl::Documentation<T, ObsCatalog>`, `FieldCatalogExtras`, and `RequestContract<Proc>` metadata. Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
+- `src/requesthandler/RequestHandler_<Category>.cpp` — Business logic handlers bound automatically via `OBS_BIND_CATEGORY(<Category>, <Category>RequestProcedures)`. No edits to `RequestHandler.h`, `RequestHandler.cpp`, `Catalog.h`, or `Requests.h` are needed when adding a request to an existing category.
+
+## Adding a Request
+
+### 1. Request/Response DTOs (`src/protocol/requests/<Category>.h`)
+
+For a request with no parameters or no response payload, reuse `EmptyPayload` (`src/protocol/types/EmptyPayload.h`) directly — no DTO edit needed!
+
+For a request targeting a standard OBS resource, reuse the shared domain selectors in `src/protocol/types/Selectors.h` (direct `using` alias for selector-only requests, or `rfl::Flatten<*Selector>` when adding extra fields):
+
+```cpp
+// Selector-only request (reuses shared InputSelector codec + inherited selector prose):
+using GetInputMuteRequest = InputSelector;
+
+// Composite request with extra fields:
+struct SetInputMuteRequest {
+	rfl::Flatten<InputSelector> input;
+	bool inputMuted = false;
+};
+
+struct GetInputMuteResponse {
+	bool inputMuted = false;
+};
+```
+
+### 2. Procedure Declaration (`src/protocol/procedures/<Category>.h`)
+
+Declare the procedure once and append it to `<Category>RequestProcedures`:
+
+```cpp
+// Zero-payload example:
+using SplitRecordFileProc = rfl::rpc::Procedure<"SplitRecordFile", EmptyPayload, EmptyPayload>;
+
+// Typed-payload example:
+using GetInputMuteProc = rfl::rpc::Procedure<"GetInputMute", GetInputMuteRequest, GetInputMuteResponse>;
+```
+
+`OBS_BIND_CATEGORY` enforces compile-time uniqueness of wire names within the category and rejects missing or mistyped handlers with a single `static_assert`.
+
+### 3. Exporter-Only Documentation (`src/protocol/catalog/requests/<Category>.h`)
+
+Add `rfl::Documentation<..., ObsCatalog>` for any new DTOs with fields and `RequestContract<Proc>` for the procedure (omitting default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged):
+
+```cpp
+template <>
+struct RequestContract<SplitRecordFileProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Splits the current file being recorded into a new file.",
+		.category = "record",
+		.complexity = 2,
+		.initialVersion = "5.5.0",
+	};
+};
+```
+
+### 4. Typed Business Handler (`src/requesthandler/RequestHandler_<Category>.cpp`)
+
+Write a `static` `Handle(Of<Proc>, ...)` returning `RpcResult<Proc::Success>` (add an optional trailing `RequestContext &` only if you need the session or execution type):
+
+```cpp
+// Zero-payload handler:
+static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
+{
+	if (!obs_frontend_recording_active())
+		return RpcError{RequestStatus::OutputNotRunning};
+	if (!obs_frontend_recording_split_file())
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Verify that file splitting is enabled in the output settings."};
+	return {};
+}
+
+// Typed-payload handler:
+static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInputMuteRequest &req)
+{
+	auto input = TryAcquireInput(req);
+	if (!input)
+		return std::move(input).error();
+	if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
+		return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
+	return GetInputMuteResponse{.inputMuted = obs_source_muted(*input)};
+}
+```
+
+## Regenerating Protocol Docs & Checking Compatibility
+
+1. Build and run the C++ exporter to regenerate `docs/generated/protocol.json`:
+   ```bash
+   cmake --build <build-dir> --target obs-ws-protocol-export
+   <build-dir>/obs-ws-protocol-export --rpc-version 1 -o docs/generated/protocol.json
+   ```
+2. Regenerate `docs/generated/protocol.md` from `docs/generated/protocol.json`:
+   ```bash
+   (cd docs/docs && python3 -B generate_md.py --input ../generated/protocol.json)
+   ```
+3. Run the protocol & compatibility tests:
+   ```bash
+   ctest --test-dir <build-dir> --output-on-failure
+   python3 -B tests/protocol/protocol_compat.py <base_protocol.json> docs/generated/protocol.json
+   ```

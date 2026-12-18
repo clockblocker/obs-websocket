@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Config.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
 
@@ -62,45 +63,10 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneCollectionListResponse, Obs
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneCollectionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "sceneCollectionName", .description = "Name of the scene collection to switch to"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateSceneCollectionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "sceneCollectionName", .description = "Name for the new scene collection"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetProfileListResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "currentProfileName", .description = "The name of the current profile"},
 		{.name = "profiles", .description = "Array of all available profiles"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profileName", .description = "Name of the profile to switch to"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profileName", .description = "Name for the new profile"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::RemoveProfileRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profileName", .description = "Name of the profile to remove"},
 	}};
 };
 
@@ -183,17 +149,11 @@ struct Documentation<ObsWebSocket::Protocol::SetRecordDirectoryRequest, ObsWebSo
 	}};
 };
 
-
 template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataRequest> { static constexpr std::string_view value = "GetPersistentDataRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataResponse> { static constexpr std::string_view value = "GetPersistentDataResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetPersistentDataRequest> { static constexpr std::string_view value = "SetPersistentDataRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneCollectionListResponse> { static constexpr std::string_view value = "GetSceneCollectionListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentSceneCollectionRequest> { static constexpr std::string_view value = "SetCurrentSceneCollectionRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneCollectionRequest> { static constexpr std::string_view value = "CreateSceneCollectionRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileListResponse> { static constexpr std::string_view value = "GetProfileListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentProfileRequest> { static constexpr std::string_view value = "SetCurrentProfileRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateProfileRequest> { static constexpr std::string_view value = "CreateProfileRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RemoveProfileRequest> { static constexpr std::string_view value = "RemoveProfileRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileParameterRequest> { static constexpr std::string_view value = "GetProfileParameterRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileParameterResponse> { static constexpr std::string_view value = "GetProfileParameterResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetProfileParameterRequest> { static constexpr std::string_view value = "SetProfileParameterRequest"; };
@@ -207,6 +167,42 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SetRecordDirectoryRequest>
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<SetCurrentSceneCollectionProc> {
+	static constexpr std::array<rfl::FieldDoc, 1> fields = {{
+		{.name = "sceneCollectionName", .description = "Name of the scene collection to switch to"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<CreateSceneCollectionProc> {
+	static constexpr std::array<rfl::FieldDoc, 1> fields = {{
+		{.name = "sceneCollectionName", .description = "Name for the new scene collection"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<SetCurrentProfileProc> {
+	static constexpr std::array<rfl::FieldDoc, 1> fields = {{
+		{.name = "profileName", .description = "Name of the profile to switch to"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<CreateProfileProc> {
+	static constexpr std::array<rfl::FieldDoc, 1> fields = {{
+		{.name = "profileName", .description = "Name for the new profile"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<RemoveProfileProc> {
+	static constexpr std::array<rfl::FieldDoc, 1> fields = {{
+		{.name = "profileName", .description = "Name of the profile to remove"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<SetProfileParameterRequest> {

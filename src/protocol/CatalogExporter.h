@@ -311,7 +311,12 @@ struct StructFieldTable<Struct, false> {
 
 		constexpr std::string_view wireName = Field::name();
 		const auto *wm = rfl::find_field_wire_metadata(wireMeta, wireName);
-		const auto doc = rfl::find_field_doc(docs, wireName, {}, wireMeta);
+		auto doc = rfl::find_field_doc(docs, wireName, {}, wireMeta);
+		if (!doc || doc->description.empty()) {
+			if (const auto subDoc = find_flattened_selector_doc<U>(wireName);
+			    subDoc && !subDoc->description.empty())
+				doc = subDoc;
+		}
 
 		rfl::FieldPresence pres = Info::presence;
 		if ((structDefaultIfMissing || (wm && wm->default_if_missing)) && pres == rfl::FieldPresence::Required)
@@ -376,6 +381,10 @@ struct RequestExportEntry {
 	const RequestContractMeta *meta;
 	const CatalogFieldSpec *reqFields;
 	std::size_t reqFieldCount;
+	const rfl::FieldDoc *reqFieldDocOverrides = nullptr;
+	std::size_t reqFieldDocOverrideCount = 0;
+	const std::string_view *reqHiddenFields = nullptr;
+	std::size_t reqHiddenFieldCount = 0;
 	const CatalogFieldSpec *respFields;
 	std::size_t respFieldCount;
 };
@@ -432,11 +441,17 @@ consteval RequestExportEntry make_request_entry() noexcept
 	using Traits = rfl::rpc::ProcedureTraits<Proc>;
 	using ReqTable = StructFieldTable<typename Traits::Payload>;
 	using RespTable = StructFieldTable<typename Traits::Success>;
+	constexpr std::span<const rfl::FieldDoc> overrides = RequestFieldDocOverrides<Proc>::fields;
+	constexpr std::span<const std::string_view> hiddenFields = RequestHiddenFields<Proc>::fields;
 	return RequestExportEntry{
 		.requestType = Traits::name(),
 		.meta = &RequestContract<Proc>::meta,
 		.reqFields = ReqTable::data,
 		.reqFieldCount = ReqTable::size,
+		.reqFieldDocOverrides = overrides.empty() ? nullptr : overrides.data(),
+		.reqFieldDocOverrideCount = overrides.size(),
+		.reqHiddenFields = hiddenFields.empty() ? nullptr : hiddenFields.data(),
+		.reqHiddenFieldCount = hiddenFields.size(),
 		.respFields = RespTable::data,
 		.respFieldCount = RespTable::size,
 	};
@@ -453,47 +468,37 @@ consteval EventExportEntry make_event_entry() noexcept
 	};
 }
 
-template <class Tuple, std::size_t... Is>
-consteval std::array<EnumExportEntry, sizeof...(Is)> make_enum_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_enum_entry<std::tuple_element_t<Is, Tuple>>()...};
-}
-
 template <class Tuple>
 consteval auto make_enum_table() noexcept
 {
-	return make_enum_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
-}
-
-template <class Tuple, std::size_t... Is>
-consteval std::array<RequestExportEntry, sizeof...(Is)> make_request_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_request_entry<std::tuple_element_t<Is, Tuple>>()...};
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<EnumExportEntry, sizeof...(Ts)>{make_enum_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 template <class Tuple>
 consteval auto make_request_table() noexcept
 {
-	return make_request_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
-}
-
-template <class Tuple, std::size_t... Is>
-consteval std::array<EventExportEntry, sizeof...(Is)> make_event_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_event_entry<std::tuple_element_t<Is, Tuple>>()...};
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<RequestExportEntry, sizeof...(Ts)>{make_request_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 template <class Tuple>
 consteval auto make_event_table() noexcept
 {
-	return make_event_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<EventExportEntry, sizeof...(Ts)>{make_event_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 // ----------------------------------------------------------------------------
 // Non-templated runtime catalog builders consuming the constexpr POD tables
 // ----------------------------------------------------------------------------
 
-inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::string_view prefix,
+inline void append_request_fields(std::span<const CatalogFieldSpec> specs,
+				  std::span<const rfl::FieldDoc> overrides,
+				  std::span<const std::string_view> hiddenFields, std::string_view prefix,
 				  std::vector<CatalogRequestField> &out)
 {
 	for (const auto &spec : specs) {
@@ -508,6 +513,24 @@ inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::
 			fullName.append(spec.wireName);
 		} else {
 			fullName.assign(spec.wireName);
+		}
+
+		bool hiddenByProc = false;
+		for (const auto hiddenName : hiddenFields) {
+			if (hiddenName == fullName) {
+				hiddenByProc = true;
+				break;
+			}
+		}
+		if (hiddenByProc)
+			continue;
+
+		std::string_view desc = spec.description;
+		for (const auto &ov : overrides) {
+			if (ov.name == fullName && !ov.description.empty()) {
+				desc = ov.description;
+				break;
+			}
 		}
 
 		std::optional<std::string> restrictions;
@@ -529,7 +552,7 @@ inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::
 		out.push_back(CatalogRequestField{
 			.valueName = fullName,
 			.valueType = std::string(spec.valueType),
-			.valueDescription = std::string(spec.description),
+			.valueDescription = std::string(desc),
 			.valueRestrictions = std::move(restrictions),
 			.valueOptional = spec.isOptional,
 			.valueOptionalBehavior = std::move(optionalBehavior),
@@ -537,7 +560,7 @@ inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::
 
 		// Dotted child field expansion (e.g. `TriggerHotkeyByKeySequence.keyModifiers.*`)
 		if (spec.nestedData && spec.nestedSize > 0) {
-			append_request_fields({spec.nestedData, spec.nestedSize}, fullName, out);
+			append_request_fields({spec.nestedData, spec.nestedSize}, overrides, hiddenFields, fullName, out);
 		}
 	}
 }
@@ -572,7 +595,9 @@ inline CatalogRequest build_catalog_request(const RequestExportEntry &entry, std
 	};
 
 	if (entry.reqFields && entry.reqFieldCount > 0)
-		append_request_fields({entry.reqFields, entry.reqFieldCount}, {}, req.requestFields);
+		append_request_fields({entry.reqFields, entry.reqFieldCount},
+				      {entry.reqFieldDocOverrides, entry.reqFieldDocOverrideCount},
+				      {entry.reqHiddenFields, entry.reqHiddenFieldCount}, {}, req.requestFields);
 	if (entry.respFields && entry.respFieldCount > 0)
 		append_value_fields({entry.respFields, entry.respFieldCount}, req.responseFields);
 

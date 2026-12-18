@@ -22,16 +22,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <optional>
 #include <string>
 
+#include <rfl/Flatten.hpp>
+
 #include "../types/DynamicObject.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
 
-struct GetSourceActiveRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-};
+using GetSourceActiveRequest = SourceSelector;
 
 struct GetSourceActiveResponse {
 	bool videoActive = false;
@@ -39,9 +38,7 @@ struct GetSourceActiveResponse {
 };
 
 struct GetSourceScreenshotRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
+	rfl::Flatten<SourceSelector> source;
 	NonEmptyString imageFormat;
 	std::optional<ScreenshotDimension> imageWidth;
 	std::optional<ScreenshotDimension> imageHeight;
@@ -53,9 +50,7 @@ struct GetSourceScreenshotResponse {
 };
 
 struct SaveSourceScreenshotRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
+	rfl::Flatten<SourceSelector> source;
 	NonEmptyString imageFormat;
 	NonEmptyString imageFilePath;
 	std::optional<ScreenshotDimension> imageWidth;
@@ -64,11 +59,7 @@ struct SaveSourceScreenshotRequest {
 };
 
 /// Intentionally undocumented private settings request.
-struct GetSourcePrivateSettingsRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-};
+using GetSourcePrivateSettingsRequest = SourceSelector;
 
 struct GetSourcePrivateSettingsResponse {
 	RawJsonObject sourceSettings = MakeEmptyRawJsonObject();
@@ -76,9 +67,7 @@ struct GetSourcePrivateSettingsResponse {
 
 /// Intentionally undocumented private settings request.
 struct SetSourcePrivateSettingsRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
+	rfl::Flatten<SourceSelector> source;
 	RawJsonObject sourceSettings;
 };
 

@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Scenes.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
 
@@ -72,28 +73,12 @@ struct Documentation<ObsWebSocket::Protocol::GetCurrentProgramSceneResponse, Obs
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentProgramSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "sceneName", .description = "Scene name to set as the current program scene"},
-		{.name = "sceneUuid", .description = "Scene UUID to set as the current program scene"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetCurrentPreviewSceneResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "sceneName", .description = "Current preview scene name"},
 		{.name = "sceneUuid", .description = "Current preview scene UUID"},
 		{.name = "currentPreviewSceneName", .description = "Current preview scene name"},
 		{.name = "currentPreviewSceneUuid", .description = "Current preview scene UUID"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentPreviewSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "sceneName", .description = "Scene name to set as the current preview scene"},
-		{.name = "sceneUuid", .description = "Scene UUID to set as the current preview scene"},
 	}};
 };
 
@@ -113,30 +98,11 @@ struct Documentation<ObsWebSocket::Protocol::CreateSceneResponse, ObsWebSocket::
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::RemoveSceneRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene to remove"},
-		{.name = "sceneUuid", .description = "UUID of the scene to remove"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "sceneName", .description = "Name of the scene to be renamed"},
 		{.name = "sceneUuid", .description = "UUID of the scene to be renamed"},
 		{.name = "newSceneName", .description = "New name for the scene"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene"},
-		{.name = "sceneUuid", .description = "UUID of the scene"},
 	}};
 };
 
@@ -150,35 +116,62 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideResp
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneSceneTransitionOverrideRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene"},
-		{.name = "sceneUuid", .description = "UUID of the scene"},
+	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "transitionName", .description = "Name of the scene transition to use as override. Specify `null` to remove"},
 		{.name = "transitionDuration", .description = "Duration to use for any overridden transition. Specify `null` to remove"},
 	}};
 };
-
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneListRequest> { static constexpr std::string_view value = "GetSceneListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneListResponse> { static constexpr std::string_view value = "GetSceneListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetGroupListRequest> { static constexpr std::string_view value = "GetGroupListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetGroupListResponse> { static constexpr std::string_view value = "GetGroupListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetCurrentProgramSceneResponse> { static constexpr std::string_view value = "GetCurrentProgramSceneResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentProgramSceneRequest> { static constexpr std::string_view value = "SetCurrentProgramSceneRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetCurrentPreviewSceneResponse> { static constexpr std::string_view value = "GetCurrentPreviewSceneResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentPreviewSceneRequest> { static constexpr std::string_view value = "SetCurrentPreviewSceneRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneRequest> { static constexpr std::string_view value = "CreateSceneRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneResponse> { static constexpr std::string_view value = "CreateSceneResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RemoveSceneRequest> { static constexpr std::string_view value = "RemoveSceneRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneNameRequest> { static constexpr std::string_view value = "SetSceneNameRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideRequest> { static constexpr std::string_view value = "GetSceneSceneTransitionOverrideRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneSceneTransitionOverrideResponse> { static constexpr std::string_view value = "GetSceneSceneTransitionOverrideResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneSceneTransitionOverrideRequest> { static constexpr std::string_view value = "SetSceneSceneTransitionOverrideRequest"; };
 
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<SetCurrentProgramSceneProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "sceneName", .description = "Scene name to set as the current program scene"},
+		{.name = "sceneUuid", .description = "Scene UUID to set as the current program scene"},
+	}};
+};
+
+template <>
+struct RequestHiddenFields<SetCurrentProgramSceneProc> {
+	static constexpr std::array<std::string_view, 1> fields = {{"canvasUuid"}};
+};
+
+template <>
+struct RequestFieldDocOverrides<SetCurrentPreviewSceneProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "sceneName", .description = "Scene name to set as the current preview scene"},
+		{.name = "sceneUuid", .description = "Scene UUID to set as the current preview scene"},
+	}};
+};
+
+template <>
+struct RequestHiddenFields<SetCurrentPreviewSceneProc> {
+	static constexpr std::array<std::string_view, 1> fields = {{"canvasUuid"}};
+};
+
+template <>
+struct RequestFieldDocOverrides<RemoveSceneProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "sceneName", .description = "Name of the scene to remove"},
+		{.name = "sceneUuid", .description = "UUID of the scene to remove"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<GetGroupListRequest> {

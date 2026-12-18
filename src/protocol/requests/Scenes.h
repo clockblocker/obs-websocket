@@ -24,10 +24,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
 #include <rfl/Omittable.hpp>
 #include <rfl/Present.hpp>
 
 #include "../types/Scenes.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -59,10 +61,7 @@ struct GetCurrentProgramSceneResponse {
 	std::string currentProgramSceneUuid;
 };
 
-struct SetCurrentProgramSceneRequest {
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using SetCurrentProgramSceneRequest = SceneSelector;
 
 struct GetCurrentPreviewSceneResponse {
 	std::string sceneName;
@@ -71,10 +70,7 @@ struct GetCurrentPreviewSceneResponse {
 	std::string currentPreviewSceneUuid;
 };
 
-struct SetCurrentPreviewSceneRequest {
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using SetCurrentPreviewSceneRequest = SceneSelector;
 
 struct CreateSceneRequest {
 	std::optional<NonEmptyString> canvasUuid;
@@ -85,24 +81,14 @@ struct CreateSceneResponse {
 	std::string sceneUuid;
 };
 
-struct RemoveSceneRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using RemoveSceneRequest = SceneSelector;
 
 struct SetSceneNameRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
+	rfl::Flatten<SceneSelector> scene;
 	NonEmptyString newSceneName;
 };
 
-struct GetSceneSceneTransitionOverrideRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using GetSceneSceneTransitionOverrideRequest = SceneSelector;
 
 struct GetSceneSceneTransitionOverrideResponse {
 	rfl::Present<std::optional<std::string>> transitionName;
@@ -110,9 +96,7 @@ struct GetSceneSceneTransitionOverrideResponse {
 };
 
 struct SetSceneSceneTransitionOverrideRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
+	rfl::Flatten<SceneSelector> scene;
 	rfl::Omittable<std::optional<NonEmptyString>> transitionName;
 	rfl::Omittable<std::optional<TransitionDuration>> transitionDuration;
 };

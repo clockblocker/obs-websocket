@@ -23,8 +23,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
+
 #include "../types/DynamicObject.h"
 #include "../types/Outputs.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -53,9 +56,7 @@ struct GetOutputListResponse {
 	std::vector<OutputEntry> outputs;
 };
 
-struct GetOutputStatusRequest {
-	NonEmptyString outputName;
-};
+using GetOutputStatusRequest = OutputSelector;
 
 struct GetOutputStatusResponse {
 	bool outputActive = false;
@@ -68,32 +69,24 @@ struct GetOutputStatusResponse {
 	int outputTotalFrames = 0;
 };
 
-struct ToggleOutputRequest {
-	NonEmptyString outputName;
-};
+using ToggleOutputRequest = OutputSelector;
 
 struct ToggleOutputResponse {
 	bool outputActive = false;
 };
 
-struct StartOutputRequest {
-	NonEmptyString outputName;
-};
+using StartOutputRequest = OutputSelector;
 
-struct StopOutputRequest {
-	NonEmptyString outputName;
-};
+using StopOutputRequest = OutputSelector;
 
-struct GetOutputSettingsRequest {
-	NonEmptyString outputName;
-};
+using GetOutputSettingsRequest = OutputSelector;
 
 struct GetOutputSettingsResponse {
 	RawJsonObject outputSettings = MakeEmptyRawJsonObject();
 };
 
 struct SetOutputSettingsRequest {
-	NonEmptyString outputName;
+	rfl::Flatten<OutputSelector> output;
 	RawJsonObject outputSettings;
 };
 

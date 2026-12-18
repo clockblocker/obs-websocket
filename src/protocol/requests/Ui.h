@@ -22,8 +22,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <optional>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
+
 #include "../types/Literals.h"
 #include "../types/Ui.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -36,20 +39,11 @@ struct SetStudioModeEnabledRequest {
 	bool studioModeEnabled = false;
 };
 
-struct OpenInputPropertiesDialogRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using OpenInputPropertiesDialogRequest = InputSelector;
 
-struct OpenInputFiltersDialogRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using OpenInputFiltersDialogRequest = InputSelector;
 
-struct OpenInputInteractDialogRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using OpenInputInteractDialogRequest = InputSelector;
 
 struct GetMonitorListResponse {
 	std::vector<MonitorEntry> monitors;
@@ -62,9 +56,7 @@ struct OpenVideoMixProjectorRequest {
 };
 
 struct OpenSourceProjectorRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
+	rfl::Flatten<SourceSelector> source;
 	std::optional<MonitorIndex> monitorIndex;
 	std::optional<NonEmptyString> projectorGeometry;
 };

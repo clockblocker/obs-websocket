@@ -38,7 +38,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-/// All 149 published OBS WebSocket v5 request procedures in canonical catalog order.
+/// All published OBS WebSocket v5 request procedures in canonical catalog order.
 using PublishedRequestProcedures = rfl::rpc::Group<
 	CanvasesRequestProcedures,
 	ConfigRequestProcedures,
@@ -56,13 +56,13 @@ using PublishedRequestProcedures = rfl::rpc::Group<
 	UiRequestProcedures
 >;
 
-/// The 4 intentionally undocumented private-settings request procedures.
+/// Intentionally undocumented private-settings request procedures.
 using PrivateRequestProcedures = rfl::rpc::Group<
 	SceneItemsPrivateRequestProcedures,
 	SourcesPrivateRequestProcedures
 >;
 
-/// All 153 request procedures implemented by RequestHandler.
+/// All request procedures implemented by RequestHandler.
 using AllRequestProcedures = rfl::rpc::Group<
 	PublishedRequestProcedures,
 	PrivateRequestProcedures

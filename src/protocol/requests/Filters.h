@@ -23,8 +23,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
+
 #include "../types/DynamicObject.h"
 #include "../types/Filters.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -33,11 +36,7 @@ struct GetSourceFilterKindListResponse {
 	std::vector<std::string> sourceFilterKinds;
 };
 
-struct GetSourceFilterListRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-};
+using GetSourceFilterListRequest = SourceSelector;
 
 struct GetSourceFilterListResponse {
 	std::vector<SourceFilterEntry> filters;
@@ -52,60 +51,36 @@ struct GetSourceFilterDefaultSettingsResponse {
 };
 
 struct CreateSourceFilterRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
+	rfl::Flatten<SourceSelector> source;
 	NonEmptyString filterName;
 	NonEmptyString filterKind;
 	std::optional<RawJsonObject> filterSettings;
 };
 
-struct RemoveSourceFilterRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
-};
+using RemoveSourceFilterRequest = SourceFilterSelector;
 
 struct SetSourceFilterNameRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
+	rfl::Flatten<SourceFilterSelector> filter;
 	NonEmptyString newFilterName;
 };
 
-struct GetSourceFilterRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
-};
+using GetSourceFilterRequest = SourceFilterSelector;
 
 using GetSourceFilterResponse = SourceFilterDetail;
 
 struct SetSourceFilterIndexRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
+	rfl::Flatten<SourceFilterSelector> filter;
 	FilterIndex filterIndex;
 };
 
 struct SetSourceFilterSettingsRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
+	rfl::Flatten<SourceFilterSelector> filter;
 	RawJsonObject filterSettings;
 	std::optional<bool> overlay;
 };
 
 struct SetSourceFilterEnabledRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sourceName;
-	std::optional<NonEmptyString> sourceUuid;
-	NonEmptyString filterName;
+	rfl::Flatten<SourceFilterSelector> filter;
 	bool filterEnabled = false;
 };
 

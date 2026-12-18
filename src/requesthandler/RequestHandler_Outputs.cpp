@@ -18,8 +18,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Outputs.h"
+#include "../protocol/procedures/Outputs.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
 #include "../utils/Obs_NumberHelper.h"
@@ -40,7 +41,7 @@ static bool ReplayBufferAvailable()
 	return output != nullptr;
 }
 
-RequestResult RequestHandler::GetVirtualCamStatus(const Request &)
+static RequestResult Handle(Of<GetVirtualCamStatusProc>, const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
@@ -51,7 +52,7 @@ RequestResult RequestHandler::GetVirtualCamStatus(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleVirtualCam(const Request &)
+static RequestResult Handle(Of<ToggleVirtualCamProc>, const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
@@ -68,7 +69,7 @@ RequestResult RequestHandler::ToggleVirtualCam(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::StartVirtualCam(const Request &)
+static RequestResult Handle(Of<StartVirtualCamProc>, const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
@@ -81,7 +82,7 @@ RequestResult RequestHandler::StartVirtualCam(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::StopVirtualCam(const Request &)
+static RequestResult Handle(Of<StopVirtualCamProc>, const Request &)
 {
 	if (!VirtualCamAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
@@ -94,7 +95,7 @@ RequestResult RequestHandler::StopVirtualCam(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetReplayBufferStatus(const Request &)
+static RequestResult Handle(Of<GetReplayBufferStatusProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -105,7 +106,7 @@ RequestResult RequestHandler::GetReplayBufferStatus(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleReplayBuffer(const Request &)
+static RequestResult Handle(Of<ToggleReplayBufferProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -122,7 +123,7 @@ RequestResult RequestHandler::ToggleReplayBuffer(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::StartReplayBuffer(const Request &)
+static RequestResult Handle(Of<StartReplayBufferProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -135,7 +136,7 @@ RequestResult RequestHandler::StartReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::StopReplayBuffer(const Request &)
+static RequestResult Handle(Of<StopReplayBufferProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -148,7 +149,7 @@ RequestResult RequestHandler::StopReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SaveReplayBuffer(const Request &)
+static RequestResult Handle(Of<SaveReplayBufferProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -161,7 +162,7 @@ RequestResult RequestHandler::SaveReplayBuffer(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetLastReplayBufferReplay(const Request &)
+static RequestResult Handle(Of<GetLastReplayBufferReplayProc>, const Request &)
 {
 	if (!ReplayBufferAvailable())
 		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
@@ -175,7 +176,7 @@ RequestResult RequestHandler::GetLastReplayBufferReplay(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetOutputList(const Request &)
+static RequestResult Handle(Of<GetOutputListProc>, const Request &)
 {
 	GetOutputListResponse resp{
 		.outputs = Utils::Obs::ArrayHelper::GetOutputList(),
@@ -183,7 +184,7 @@ RequestResult RequestHandler::GetOutputList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetOutputStatus(const Request &request)
+static RequestResult Handle(Of<GetOutputStatusProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -210,7 +211,7 @@ RequestResult RequestHandler::GetOutputStatus(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleOutput(const Request &request)
+static RequestResult Handle(Of<ToggleOutputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -234,7 +235,7 @@ RequestResult RequestHandler::ToggleOutput(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::StartOutput(const Request &request)
+static RequestResult Handle(Of<StartOutputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -254,7 +255,7 @@ RequestResult RequestHandler::StartOutput(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::StopOutput(const Request &request)
+static RequestResult Handle(Of<StopOutputProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -274,7 +275,7 @@ RequestResult RequestHandler::StopOutput(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetOutputSettings(const Request &request)
+static RequestResult Handle(Of<GetOutputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -294,7 +295,7 @@ RequestResult RequestHandler::GetOutputSettings(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetOutputSettings(const Request &request)
+static RequestResult Handle(Of<SetOutputSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -315,3 +316,5 @@ RequestResult RequestHandler::SetOutputSettings(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Outputs, OutputsRequestProcedures)

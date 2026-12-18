@@ -22,17 +22,16 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cstdint>
 #include <optional>
 
+#include <rfl/Flatten.hpp>
 #include <rfl/Present.hpp>
 
 #include "../ObsProtocolEnums.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
 
-struct GetMediaInputStatusRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetMediaInputStatusRequest = InputSelector;
 
 struct GetMediaInputStatusResponse {
 	ObsMediaState mediaState = ObsMediaState::OBS_MEDIA_STATE_NONE;
@@ -41,20 +40,17 @@ struct GetMediaInputStatusResponse {
 };
 
 struct SetMediaInputCursorRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	NonNegativeInt mediaCursor;
 };
 
 struct OffsetMediaInputCursorRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	int64_t mediaCursorOffset = 0;
 };
 
 struct TriggerMediaInputActionRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	ObsMediaInputAction mediaAction;
 };
 

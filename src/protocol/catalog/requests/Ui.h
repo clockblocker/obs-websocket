@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Ui.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
 
@@ -40,30 +41,6 @@ template <>
 struct Documentation<ObsWebSocket::Protocol::SetStudioModeEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::OpenInputPropertiesDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to open the dialog of"},
-		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::OpenInputFiltersDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to open the dialog of"},
-		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::OpenInputInteractDialogRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to open the dialog of"},
-		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
 	}};
 };
 
@@ -85,8 +62,7 @@ struct Documentation<ObsWebSocket::Protocol::OpenVideoMixProjectorRequest, ObsWe
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::OpenSourceProjectorRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+	static constexpr std::array<FieldDoc, 4> fields = {{
 		{.name = "sourceName", .description = "Name of the source to open a projector for"},
 		{.name = "sourceUuid", .description = "UUID of the source to open a projector for"},
 		{.name = "monitorIndex", .description = "Monitor index, use `GetMonitorList` to obtain index"},
@@ -94,12 +70,8 @@ struct Documentation<ObsWebSocket::Protocol::OpenSourceProjectorRequest, ObsWebS
 	}};
 };
 
-
 template <> struct SchemaName<ObsWebSocket::Protocol::GetStudioModeEnabledResponse> { static constexpr std::string_view value = "GetStudioModeEnabledResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetStudioModeEnabledRequest> { static constexpr std::string_view value = "SetStudioModeEnabledRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OpenInputPropertiesDialogRequest> { static constexpr std::string_view value = "OpenInputPropertiesDialogRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OpenInputFiltersDialogRequest> { static constexpr std::string_view value = "OpenInputFiltersDialogRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OpenInputInteractDialogRequest> { static constexpr std::string_view value = "OpenInputInteractDialogRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetMonitorListResponse> { static constexpr std::string_view value = "GetMonitorListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::OpenVideoMixProjectorRequest> { static constexpr std::string_view value = "OpenVideoMixProjectorRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::OpenSourceProjectorRequest> { static constexpr std::string_view value = "OpenSourceProjectorRequest"; };
@@ -107,6 +79,31 @@ template <> struct SchemaName<ObsWebSocket::Protocol::OpenSourceProjectorRequest
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<OpenInputPropertiesDialogProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to open the dialog of"},
+		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<OpenInputFiltersDialogProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to open the dialog of"},
+		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<OpenInputInteractDialogProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to open the dialog of"},
+		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<OpenVideoMixProjectorRequest> {

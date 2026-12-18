@@ -20,8 +20,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <algorithm>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Filters.h"
+#include "../protocol/procedures/Filters.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ActionHelper.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -30,7 +31,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetSourceFilterKindList(const Request &)
+static RequestResult Handle(Of<GetSourceFilterKindListProc>, const Request &)
 {
 	GetSourceFilterKindListResponse resp{
 		.sourceFilterKinds = Utils::Obs::ArrayHelper::GetFilterKindList(),
@@ -38,7 +39,7 @@ RequestResult RequestHandler::GetSourceFilterKindList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSourceFilterList(const Request &request)
+static RequestResult Handle(Of<GetSourceFilterListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -56,7 +57,7 @@ RequestResult RequestHandler::GetSourceFilterList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSourceFilterDefaultSettings(const Request &request)
+static RequestResult Handle(Of<GetSourceFilterDefaultSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -79,7 +80,7 @@ RequestResult RequestHandler::GetSourceFilterDefaultSettings(const Request &requ
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::CreateSourceFilter(const Request &request)
+static RequestResult Handle(Of<CreateSourceFilterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -113,7 +114,7 @@ RequestResult RequestHandler::CreateSourceFilter(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::RemoveSourceFilter(const Request &request)
+static RequestResult Handle(Of<RemoveSourceFilterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -130,7 +131,7 @@ RequestResult RequestHandler::RemoveSourceFilter(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetSourceFilterName(const Request &request)
+static RequestResult Handle(Of<SetSourceFilterNameProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -153,7 +154,7 @@ RequestResult RequestHandler::SetSourceFilterName(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSourceFilter(const Request &request)
+static RequestResult Handle(Of<GetSourceFilterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -179,7 +180,7 @@ RequestResult RequestHandler::GetSourceFilter(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSourceFilterIndex(const Request &request)
+static RequestResult Handle(Of<SetSourceFilterIndexProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -196,7 +197,7 @@ RequestResult RequestHandler::SetSourceFilterIndex(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetSourceFilterSettings(const Request &request)
+static RequestResult Handle(Of<SetSourceFilterSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -225,7 +226,7 @@ RequestResult RequestHandler::SetSourceFilterSettings(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetSourceFilterEnabled(const Request &request)
+static RequestResult Handle(Of<SetSourceFilterEnabledProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -241,3 +242,5 @@ RequestResult RequestHandler::SetSourceFilterEnabled(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Filters, FiltersRequestProcedures)
