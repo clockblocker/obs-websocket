@@ -24,9 +24,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QSysInfo>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
 #include "../protocol/events/General.h"
-#include "../protocol/requests/General.h"
+#include "../protocol/procedures/General.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
 #include "../utils/Obs_ObjectHelper.h"
@@ -40,7 +41,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetVersion(const Request &)
+static RequestResult Handle(Of<GetVersionProc>, const Request &)
 {
 	QList<QByteArray> imageWriterFormats = QImageWriter::supportedImageFormats();
 	std::vector<std::string> supportedImageFormats;
@@ -53,7 +54,7 @@ RequestResult RequestHandler::GetVersion(const Request &)
 		.obsVersion = Utils::Obs::StringHelper::GetObsVersion(),
 		.obsWebSocketVersion = OBS_WEBSOCKET_VERSION,
 		.rpcVersion = OBS_WEBSOCKET_RPC_VERSION,
-		.availableRequests = GetRequestList(),
+		.availableRequests = RequestHandler::GetRequestList(),
 		.supportedImageFormats = std::move(supportedImageFormats),
 		.platform = QSysInfo::productType().toStdString(),
 		.platformDescription = QSysInfo::prettyProductName().toStdString(),
@@ -62,7 +63,7 @@ RequestResult RequestHandler::GetVersion(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetStats(const Request &)
+static RequestResult Handle(Of<GetStatsProc>, const Request &, const SessionPtr &_session)
 {
 	SessionMessageCounts sessionCounts;
 	if (_session) {
@@ -74,7 +75,7 @@ RequestResult RequestHandler::GetStats(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::BroadcastCustomEvent(const Request &request)
+static RequestResult Handle(Of<BroadcastCustomEventProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -94,7 +95,7 @@ RequestResult RequestHandler::BroadcastCustomEvent(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::CallVendorRequest(const Request &request)
+static RequestResult Handle(Of<CallVendorRequestProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -136,7 +137,7 @@ RequestResult RequestHandler::CallVendorRequest(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetHotkeyList(const Request &)
+static RequestResult Handle(Of<GetHotkeyListProc>, const Request &)
 {
 	GetHotkeyListResponse resp{
 		.hotkeys = Utils::Obs::ArrayHelper::GetHotkeyNameList(),
@@ -144,7 +145,7 @@ RequestResult RequestHandler::GetHotkeyList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::TriggerHotkeyByName(const Request &request)
+static RequestResult Handle(Of<TriggerHotkeyByNameProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -164,7 +165,7 @@ RequestResult RequestHandler::TriggerHotkeyByName(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::TriggerHotkeyByKeySequence(const Request &request)
+static RequestResult Handle(Of<TriggerHotkeyByKeySequenceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -204,7 +205,7 @@ RequestResult RequestHandler::TriggerHotkeyByKeySequence(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::Sleep(const Request &request)
+static RequestResult Handle(Of<SleepProc>, const Request &request)
 {
 	if (request.ExecutionType != RequestBatchExecutionType::SerialRealtime &&
 	    request.ExecutionType != RequestBatchExecutionType::SerialFrame) {
@@ -236,3 +237,5 @@ RequestResult RequestHandler::Sleep(const Request &request)
 		return ret;
 	}
 }
+
+OBS_BIND_CATEGORY(General, GeneralRequestProcedures)

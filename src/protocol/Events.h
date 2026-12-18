@@ -35,7 +35,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-/// All 60 published OBS WebSocket v5 events in canonical catalog order
+/// All published OBS WebSocket v5 events in canonical catalog order
 /// (`ExitStarted` with General, then Inputs..Ui, then `VendorEvent` and `CustomEvent`).
 using PublishedEvents = std::tuple<
 	CanvasCreatedEvent,

@@ -204,12 +204,15 @@ target_sources(
           src/requesthandler/RequestHandler_Stream.cpp
           src/requesthandler/RequestHandler_Transitions.cpp
           src/requesthandler/RequestHandler_Ui.cpp
+          src/requesthandler/rpc/Binding.h
+          src/requesthandler/rpc/BindingType.h
           src/requesthandler/rpc/Request.cpp
           src/requesthandler/rpc/Request.h
           src/requesthandler/rpc/RequestBatchRequest.cpp
           src/requesthandler/rpc/RequestBatchRequest.h
           src/requesthandler/rpc/RequestResult.cpp
           src/requesthandler/rpc/RequestResult.h
+          src/requesthandler/rpc/RpcResult.h
           src/requesthandler/rpc/TypedRequest.h
           src/requesthandler/types/RequestBatchExecutionType.h
           src/requesthandler/types/RequestStatus.h)

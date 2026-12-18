@@ -24,13 +24,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QRect>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Ui.h"
+#include "../protocol/procedures/Ui.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetStudioModeEnabled(const Request &)
+static RequestResult Handle(Of<GetStudioModeEnabledProc>, const Request &)
 {
 	GetStudioModeEnabledResponse resp{
 		.studioModeEnabled = obs_frontend_preview_program_mode_active(),
@@ -38,7 +39,7 @@ RequestResult RequestHandler::GetStudioModeEnabled(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetStudioModeEnabled(const Request &request)
+static RequestResult Handle(Of<SetStudioModeEnabledProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -63,7 +64,7 @@ RequestResult RequestHandler::SetStudioModeEnabled(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::OpenInputPropertiesDialog(const Request &request)
+static RequestResult Handle(Of<OpenInputPropertiesDialogProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -80,7 +81,7 @@ RequestResult RequestHandler::OpenInputPropertiesDialog(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::OpenInputFiltersDialog(const Request &request)
+static RequestResult Handle(Of<OpenInputFiltersDialogProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -97,7 +98,7 @@ RequestResult RequestHandler::OpenInputFiltersDialog(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::OpenInputInteractDialog(const Request &request)
+static RequestResult Handle(Of<OpenInputInteractDialogProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -118,7 +119,7 @@ RequestResult RequestHandler::OpenInputInteractDialog(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetMonitorList(const Request &)
+static RequestResult Handle(Of<GetMonitorListProc>, const Request &)
 {
 	GetMonitorListResponse resp;
 	QList<QScreen *> screensList = QGuiApplication::screens();
@@ -144,7 +145,7 @@ RequestResult RequestHandler::GetMonitorList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::OpenVideoMixProjector(const Request &request)
+static RequestResult Handle(Of<OpenVideoMixProjectorProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -176,7 +177,7 @@ RequestResult RequestHandler::OpenVideoMixProjector(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::OpenSourceProjector(const Request &request)
+static RequestResult Handle(Of<OpenSourceProjectorProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -202,3 +203,5 @@ RequestResult RequestHandler::OpenSourceProjector(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Ui, UiRequestProcedures)

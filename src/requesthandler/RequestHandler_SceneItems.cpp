@@ -21,8 +21,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/json/Raw.hpp>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/SceneItems.h"
+#include "../protocol/procedures/SceneItems.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ActionHelper.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -40,7 +41,7 @@ struct TransformObjectProbe {
 
 } // namespace
 
-RequestResult RequestHandler::GetSceneItemList(const Request &request)
+static RequestResult Handle(Of<GetSceneItemListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -58,7 +59,7 @@ RequestResult RequestHandler::GetSceneItemList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetGroupSceneItemList(const Request &request)
+static RequestResult Handle(Of<GetGroupSceneItemListProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -76,7 +77,7 @@ RequestResult RequestHandler::GetGroupSceneItemList(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSceneItemId(const Request &request)
+static RequestResult Handle(Of<GetSceneItemIdProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -101,7 +102,7 @@ RequestResult RequestHandler::GetSceneItemId(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSceneItemSource(const Request &request)
+static RequestResult Handle(Of<GetSceneItemSourceProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -122,7 +123,7 @@ RequestResult RequestHandler::GetSceneItemSource(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::CreateSceneItem(const Request &request)
+static RequestResult Handle(Of<CreateSceneItemProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -155,7 +156,7 @@ RequestResult RequestHandler::CreateSceneItem(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::RemoveSceneItem(const Request &request)
+static RequestResult Handle(Of<RemoveSceneItemProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -173,7 +174,7 @@ RequestResult RequestHandler::RemoveSceneItem(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::DuplicateSceneItem(const Request &request)
+static RequestResult Handle(Of<DuplicateSceneItemProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -235,7 +236,7 @@ RequestResult RequestHandler::DuplicateSceneItem(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSceneItemTransform(const Request &request)
+static RequestResult Handle(Of<GetSceneItemTransformProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -254,7 +255,7 @@ RequestResult RequestHandler::GetSceneItemTransform(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemTransform(const Request &request)
+static RequestResult Handle(Of<SetSceneItemTransformProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -370,7 +371,7 @@ RequestResult RequestHandler::SetSceneItemTransform(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneItemEnabled(const Request &request)
+static RequestResult Handle(Of<GetSceneItemEnabledProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -389,7 +390,7 @@ RequestResult RequestHandler::GetSceneItemEnabled(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemEnabled(const Request &request)
+static RequestResult Handle(Of<SetSceneItemEnabledProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -407,7 +408,7 @@ RequestResult RequestHandler::SetSceneItemEnabled(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneItemLocked(const Request &request)
+static RequestResult Handle(Of<GetSceneItemLockedProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -426,7 +427,7 @@ RequestResult RequestHandler::GetSceneItemLocked(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemLocked(const Request &request)
+static RequestResult Handle(Of<SetSceneItemLockedProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -444,7 +445,7 @@ RequestResult RequestHandler::SetSceneItemLocked(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneItemIndex(const Request &request)
+static RequestResult Handle(Of<GetSceneItemIndexProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -463,7 +464,7 @@ RequestResult RequestHandler::GetSceneItemIndex(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemIndex(const Request &request)
+static RequestResult Handle(Of<SetSceneItemIndexProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -481,7 +482,7 @@ RequestResult RequestHandler::SetSceneItemIndex(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneItemBlendMode(const Request &request)
+static RequestResult Handle(Of<GetSceneItemBlendModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -500,7 +501,7 @@ RequestResult RequestHandler::GetSceneItemBlendMode(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemBlendMode(const Request &request)
+static RequestResult Handle(Of<SetSceneItemBlendModeProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -518,7 +519,7 @@ RequestResult RequestHandler::SetSceneItemBlendMode(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetSceneItemBlendMethod(const Request &request)
+static RequestResult Handle(Of<GetSceneItemBlendMethodProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -537,7 +538,7 @@ RequestResult RequestHandler::GetSceneItemBlendMethod(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetSceneItemBlendMethod(const Request &request)
+static RequestResult Handle(Of<SetSceneItemBlendMethodProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -556,7 +557,7 @@ RequestResult RequestHandler::SetSceneItemBlendMethod(const Request &request)
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::GetSceneItemPrivateSettings(const Request &request)
+static RequestResult Handle(Of<GetSceneItemPrivateSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -578,7 +579,7 @@ RequestResult RequestHandler::GetSceneItemPrivateSettings(const Request &request
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::SetSceneItemPrivateSettings(const Request &request)
+static RequestResult Handle(Of<SetSceneItemPrivateSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -599,3 +600,5 @@ RequestResult RequestHandler::SetSceneItemPrivateSettings(const Request &request
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(SceneItems, SceneItemsRequestProcedures, SceneItemsPrivateRequestProcedures)

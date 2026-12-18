@@ -18,14 +18,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Canvases.h"
+#include "../protocol/procedures/Canvases.h"
 #include "../utils/Obs_ObjectHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetCanvasList(const Request &)
+static RequestResult Handle(Of<GetCanvasListProc>, const Request &)
 {
 	GetCanvasListResponse resp;
 
@@ -53,3 +54,5 @@ RequestResult RequestHandler::GetCanvasList(const Request &)
 
 	return MakeResponse(resp);
 }
+
+OBS_BIND_CATEGORY(Canvases, CanvasesRequestProcedures)

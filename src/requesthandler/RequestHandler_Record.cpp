@@ -18,15 +18,16 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Record.h"
+#include "../protocol/procedures/Record.h"
 #include "../utils/Obs_NumberHelper.h"
 #include "../utils/Obs_StringHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetRecordStatus(const Request &)
+static RequestResult Handle(Of<GetRecordStatusProc>, const Request &)
 {
 	OBSOutputAutoRelease recordOutput = obs_frontend_get_recording_output();
 
@@ -43,7 +44,7 @@ RequestResult RequestHandler::GetRecordStatus(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleRecord(const Request &)
+static RequestResult Handle(Of<ToggleRecordProc>, const Request &)
 {
 	ToggleRecordResponse resp;
 	if (obs_frontend_recording_active()) {
@@ -57,7 +58,7 @@ RequestResult RequestHandler::ToggleRecord(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::StartRecord(const Request &)
+static RequestResult Handle(Of<StartRecordProc>, const Request &)
 {
 	if (obs_frontend_recording_active())
 		return RequestResult::Error(RequestStatus::OutputRunning);
@@ -68,7 +69,7 @@ RequestResult RequestHandler::StartRecord(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::StopRecord(const Request &)
+static RequestResult Handle(Of<StopRecordProc>, const Request &)
 {
 	if (!obs_frontend_recording_active())
 		return RequestResult::Error(RequestStatus::OutputNotRunning);
@@ -83,7 +84,7 @@ RequestResult RequestHandler::StopRecord(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleRecordPause(const Request &)
+static RequestResult Handle(Of<ToggleRecordPauseProc>, const Request &)
 {
 	ToggleRecordPauseResponse resp;
 	if (obs_frontend_recording_paused()) {
@@ -97,7 +98,7 @@ RequestResult RequestHandler::ToggleRecordPause(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::PauseRecord(const Request &)
+static RequestResult Handle(Of<PauseRecordProc>, const Request &)
 {
 	if (obs_frontend_recording_paused())
 		return RequestResult::Error(RequestStatus::OutputPaused);
@@ -108,7 +109,7 @@ RequestResult RequestHandler::PauseRecord(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::ResumeRecord(const Request &)
+static RequestResult Handle(Of<ResumeRecordProc>, const Request &)
 {
 	if (!obs_frontend_recording_paused())
 		return RequestResult::Error(RequestStatus::OutputNotPaused);
@@ -119,7 +120,7 @@ RequestResult RequestHandler::ResumeRecord(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SplitRecordFile(const Request &)
+static RequestResult Handle(Of<SplitRecordFileProc>, const Request &)
 {
 	if (!obs_frontend_recording_active())
 		return RequestResult::Error(RequestStatus::OutputNotRunning);
@@ -131,7 +132,7 @@ RequestResult RequestHandler::SplitRecordFile(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::CreateRecordChapter(const Request &request)
+static RequestResult Handle(Of<CreateRecordChapterProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -149,3 +150,5 @@ RequestResult RequestHandler::CreateRecordChapter(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Record, RecordRequestProcedures)

@@ -20,15 +20,16 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cmath>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Stream.h"
+#include "../protocol/procedures/Stream.h"
 #include "../utils/Obs_NumberHelper.h"
 #include "../utils/Obs_StringHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetStreamStatus(const Request &)
+static RequestResult Handle(Of<GetStreamStatusProc>, const Request &)
 {
 	OBSOutputAutoRelease streamOutput = obs_frontend_get_streaming_output();
 
@@ -52,7 +53,7 @@ RequestResult RequestHandler::GetStreamStatus(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::ToggleStream(const Request &)
+static RequestResult Handle(Of<ToggleStreamProc>, const Request &)
 {
 	ToggleStreamResponse resp;
 	if (obs_frontend_streaming_active()) {
@@ -66,7 +67,7 @@ RequestResult RequestHandler::ToggleStream(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::StartStream(const Request &)
+static RequestResult Handle(Of<StartStreamProc>, const Request &)
 {
 	if (obs_frontend_streaming_active())
 		return RequestResult::Error(RequestStatus::OutputRunning);
@@ -77,7 +78,7 @@ RequestResult RequestHandler::StartStream(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::StopStream(const Request &)
+static RequestResult Handle(Of<StopStreamProc>, const Request &)
 {
 	if (!obs_frontend_streaming_active())
 		return RequestResult::Error(RequestStatus::OutputNotRunning);
@@ -88,7 +89,7 @@ RequestResult RequestHandler::StopStream(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SendStreamCaption(const Request &request)
+static RequestResult Handle(Of<SendStreamCaptionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -106,3 +107,5 @@ RequestResult RequestHandler::SendStreamCaption(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Stream, StreamRequestProcedures)

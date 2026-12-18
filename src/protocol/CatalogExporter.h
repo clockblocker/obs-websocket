@@ -468,40 +468,28 @@ consteval EventExportEntry make_event_entry() noexcept
 	};
 }
 
-template <class Tuple, std::size_t... Is>
-consteval std::array<EnumExportEntry, sizeof...(Is)> make_enum_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_enum_entry<std::tuple_element_t<Is, Tuple>>()...};
-}
-
 template <class Tuple>
 consteval auto make_enum_table() noexcept
 {
-	return make_enum_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
-}
-
-template <class Tuple, std::size_t... Is>
-consteval std::array<RequestExportEntry, sizeof...(Is)> make_request_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_request_entry<std::tuple_element_t<Is, Tuple>>()...};
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<EnumExportEntry, sizeof...(Ts)>{make_enum_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 template <class Tuple>
 consteval auto make_request_table() noexcept
 {
-	return make_request_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
-}
-
-template <class Tuple, std::size_t... Is>
-consteval std::array<EventExportEntry, sizeof...(Is)> make_event_table_impl(std::index_sequence<Is...>) noexcept
-{
-	return {make_event_entry<std::tuple_element_t<Is, Tuple>>()...};
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<RequestExportEntry, sizeof...(Ts)>{make_request_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 template <class Tuple>
 consteval auto make_event_table() noexcept
 {
-	return make_event_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+	return []<class... Ts>(std::type_identity<std::tuple<Ts...>>) consteval {
+		return std::array<EventExportEntry, sizeof...(Ts)>{make_event_entry<Ts>()...};
+	}(std::type_identity<Tuple>{});
 }
 
 // ----------------------------------------------------------------------------

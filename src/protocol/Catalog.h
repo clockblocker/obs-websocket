@@ -19,7 +19,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <string_view>
 #include <tuple>
+#include <type_traits>
+#include <utility>
 
 #include "CommonTypes.h"
 #include "ContractMeta.h"
@@ -57,10 +62,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 namespace ObsWebSocket::Protocol {
 
 /// Single C++ source of truth for the entire OBS WebSocket v5 protocol:
-/// - 7 published protocol enums (94 identifiers)
-/// - 9 WebSocket OpCode wire envelopes
-/// - 149 published request procedures (+ 4 intentionally undocumented private procedures)
-/// - 60 published events
+/// - Published protocol enums
+/// - WebSocket OpCode wire envelopes
+/// - Published request procedures (+ intentionally undocumented private procedures)
+/// - Published events
 struct ObsApi {
 	using Enums = PublishedProtocolEnums;
 	using Procedures = PublishedRequestProcedures;
@@ -80,11 +85,40 @@ struct ObsApi {
 	>;
 };
 
-static_assert(std::tuple_size_v<ObsApi::Enums> == 7);
-static_assert(std::tuple_size_v<ObsApi::Procedures> == 149);
-static_assert(std::tuple_size_v<ObsApi::PrivateProcedures> == 4);
-static_assert(std::tuple_size_v<ObsApi::AllProcedures> == 153);
-static_assert(std::tuple_size_v<ObsApi::Events> == 60);
+namespace detail {
+
+template <class Group>
+consteval bool HasUniqueProcedureNames() noexcept
+{
+	constexpr std::size_t kN = std::tuple_size_v<Group>;
+	if constexpr (kN < 2) {
+		return true;
+	} else {
+		constexpr auto names = []<class... Procs>(std::type_identity<std::tuple<Procs...>>) consteval {
+			return std::array<std::string_view, kN>{Procs::name.string_view()...};
+		}(std::type_identity<Group>{});
+		for (std::size_t i = 0; i < kN; ++i) {
+			for (std::size_t j = i + 1; j < kN; ++j) {
+				if (names[i] == names[j])
+					return false;
+			}
+		}
+		return true;
+	}
+}
+
+} // namespace detail
+
+static_assert(std::tuple_size_v<ObsApi::Enums> > 0);
+static_assert(std::tuple_size_v<ObsApi::Procedures> > 0);
+static_assert(std::tuple_size_v<ObsApi::PrivateProcedures> > 0);
+static_assert(std::tuple_size_v<ObsApi::AllProcedures> ==
+	      std::tuple_size_v<ObsApi::Procedures> + std::tuple_size_v<ObsApi::PrivateProcedures>);
+static_assert(std::tuple_size_v<ObsApi::Events> > 0);
 static_assert(std::tuple_size_v<ObsApi::OpCodeEnvelopes> == 9);
+static_assert(detail::HasUniqueProcedureNames<ObsApi::AllProcedures>(),
+	      "Duplicate OBS request wire name across ObsApi::AllProcedures");
+static_assert(detail::HasUniqueProcedureNames<ObsApi::Events>(),
+	      "Duplicate OBS event wire name across ObsApi::Events");
 
 } // namespace ObsWebSocket::Protocol

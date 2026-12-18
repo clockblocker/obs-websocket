@@ -20,8 +20,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cmath>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Transitions.h"
+#include "../protocol/procedures/Transitions.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
 #include "../utils/Obs_SearchHelper.h"
@@ -29,7 +30,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-RequestResult RequestHandler::GetTransitionKindList(const Request &)
+static RequestResult Handle(Of<GetTransitionKindListProc>, const Request &)
 {
 	GetTransitionKindListResponse resp{
 		.transitionKinds = Utils::Obs::ArrayHelper::GetTransitionKindList(),
@@ -37,7 +38,7 @@ RequestResult RequestHandler::GetTransitionKindList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSceneTransitionList(const Request &)
+static RequestResult Handle(Of<GetSceneTransitionListProc>, const Request &)
 {
 	GetSceneTransitionListResponse resp;
 
@@ -53,7 +54,7 @@ RequestResult RequestHandler::GetSceneTransitionList(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetCurrentSceneTransition(const Request &)
+static RequestResult Handle(Of<GetCurrentSceneTransitionProc>, const Request &)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
@@ -86,7 +87,7 @@ RequestResult RequestHandler::GetCurrentSceneTransition(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SetCurrentSceneTransition(const Request &request)
+static RequestResult Handle(Of<SetCurrentSceneTransitionProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -103,7 +104,7 @@ RequestResult RequestHandler::SetCurrentSceneTransition(const Request &request)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetCurrentSceneTransitionDuration(const Request &request)
+static RequestResult Handle(Of<SetCurrentSceneTransitionDurationProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -116,7 +117,7 @@ RequestResult RequestHandler::SetCurrentSceneTransitionDuration(const Request &r
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetCurrentSceneTransitionSettings(const Request &request)
+static RequestResult Handle(Of<SetCurrentSceneTransitionSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -150,7 +151,7 @@ RequestResult RequestHandler::SetCurrentSceneTransitionSettings(const Request &r
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::GetCurrentSceneTransitionCursor(const Request &)
+static RequestResult Handle(Of<GetCurrentSceneTransitionCursorProc>, const Request &)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
@@ -163,7 +164,7 @@ RequestResult RequestHandler::GetCurrentSceneTransitionCursor(const Request &)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::TriggerStudioModeTransition(const Request &)
+static RequestResult Handle(Of<TriggerStudioModeTransitionProc>, const Request &)
 {
 	if (!obs_frontend_preview_program_mode_active())
 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
@@ -175,7 +176,7 @@ RequestResult RequestHandler::TriggerStudioModeTransition(const Request &)
 	return RequestResult::Success();
 }
 
-RequestResult RequestHandler::SetTBarPosition(const Request &request)
+static RequestResult Handle(Of<SetTBarPositionProc>, const Request &request)
 {
 	if (!obs_frontend_preview_program_mode_active())
 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
@@ -198,3 +199,5 @@ RequestResult RequestHandler::SetTBarPosition(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Transitions, TransitionsRequestProcedures)

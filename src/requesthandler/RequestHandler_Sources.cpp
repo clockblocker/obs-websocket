@@ -26,8 +26,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QDir>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
 #include "rpc/TypedRequest.h"
-#include "../protocol/requests/Sources.h"
+#include "../protocol/procedures/Sources.h"
 #include "../utils/Json.h"
 
 using namespace ObsWebSocket::Protocol;
@@ -117,7 +118,7 @@ static bool IsImageFormatValid(const std::string &format)
 	return supportedFormats.contains(format.c_str());
 }
 
-RequestResult RequestHandler::GetSourceActive(const Request &request)
+static RequestResult Handle(Of<GetSourceActiveProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -139,7 +140,7 @@ RequestResult RequestHandler::GetSourceActive(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::GetSourceScreenshot(const Request &request)
+static RequestResult Handle(Of<GetSourceScreenshotProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -186,7 +187,7 @@ RequestResult RequestHandler::GetSourceScreenshot(const Request &request)
 	return MakeResponse(resp);
 }
 
-RequestResult RequestHandler::SaveSourceScreenshot(const Request &request)
+static RequestResult Handle(Of<SaveSourceScreenshotProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -231,7 +232,7 @@ RequestResult RequestHandler::SaveSourceScreenshot(const Request &request)
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::GetSourcePrivateSettings(const Request &request)
+static RequestResult Handle(Of<GetSourcePrivateSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -253,7 +254,7 @@ RequestResult RequestHandler::GetSourcePrivateSettings(const Request &request)
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::SetSourcePrivateSettings(const Request &request)
+static RequestResult Handle(Of<SetSourcePrivateSettingsProc>, const Request &request)
 {
 	RequestStatus::RequestStatus statusCode;
 	std::string comment;
@@ -273,3 +274,5 @@ RequestResult RequestHandler::SetSourcePrivateSettings(const Request &request)
 
 	return RequestResult::Success();
 }
+
+OBS_BIND_CATEGORY(Sources, SourcesRequestProcedures, SourcesPrivateRequestProcedures)
