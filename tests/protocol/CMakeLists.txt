@@ -27,11 +27,46 @@ target_link_libraries(obs-ws-protocol-smoke PRIVATE obs-websocket-protocol)
 target_compile_options(obs-ws-protocol-smoke PRIVATE -Wall -Wextra -Werror)
 add_test(NAME obs-ws-protocol-smoke COMMAND obs-ws-protocol-smoke)
 
-add_executable(obs-ws-protocol-test protocol_test.cpp)
+add_executable(obs-ws-protocol-test
+  protocol_test.cpp
+  protocol_test_support.cpp
+  test_catalog_parity.cpp
+  test_wire_and_enums.cpp
+  test_validation_and_projections.cpp
+  categories/test_cat_canvases.cpp
+  categories/test_cat_config.cpp
+  categories/test_cat_filters.cpp
+  categories/test_cat_general.cpp
+  categories/test_requests_inputs.cpp
+  categories/test_events_inputs.cpp
+  categories/test_cat_media_inputs.cpp
+  categories/test_requests_outputs.cpp
+  categories/test_events_outputs.cpp
+  categories/test_cat_record.cpp
+  categories/test_requests_scene_items.cpp
+  categories/test_events_scene_items.cpp
+  categories/test_cat_scenes.cpp
+  categories/test_cat_sources.cpp
+  categories/test_cat_stream.cpp
+  categories/test_cat_transitions.cpp
+  categories/test_cat_ui.cpp
+)
+add_dependencies(obs-ws-protocol-test obs-ws-protocol-export)
+target_precompile_headers(obs-ws-protocol-test PRIVATE protocol_test_verify.h)
+set_source_files_properties(
+  protocol_test.cpp
+  protocol_test_support.cpp
+  test_catalog_parity.cpp
+  PROPERTIES SKIP_PRECOMPILE_HEADERS ON
+)
 target_link_libraries(obs-ws-protocol-test PRIVATE obs-websocket-protocol)
-target_compile_options(obs-ws-protocol-test PRIVATE -Wall -Wextra -Werror)
+target_compile_options(obs-ws-protocol-test PRIVATE
+  -Wall -Wextra -Werror
+  $<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>
+)
 target_compile_definitions(obs-ws-protocol-test PRIVATE
   OBS_WS_PROTOCOL_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../docs/generated/protocol.json"
+  OBS_WS_PROTOCOL_EXPORT_BIN="$<TARGET_FILE:obs-ws-protocol-export>"
 )
 
 # Optional nlohmann_json cross-verification for MsgPack wire parity (test-only)

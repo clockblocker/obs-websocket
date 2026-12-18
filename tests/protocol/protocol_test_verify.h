@@ -1,0 +1,192 @@
+#pragma once
+
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include <rfl/SchemaName.hpp>
+#include <rfl/introspect.hpp>
+#include <rfl/json/write.hpp>
+#include <rfl/rpc/Types.hpp>
+
+#include "protocol/EventRuntime.h"
+#include "protocol/RequestCodec.h"
+#include "protocol/catalog/CatalogMeta.h"
+#include "protocol/types/EmptyPayload.h"
+#include "protocol_test_support.h"
+
+namespace ObsWebSocket::ProtocolTest {
+
+using namespace ObsWebSocket::Protocol;
+
+template <class T>
+struct DecodeOutcome {
+	std::optional<T> val;
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	std::vector<rfl::rpc::Issue> issues;
+
+	bool ok() const noexcept { return val.has_value(); }
+	const T &value() const { return *val; }
+	const T *operator->() const { return &(*val); }
+};
+
+template <class T>
+DecodeOutcome<T> DecodeRequest(bool hasRequestData, std::string_view raw)
+{
+	auto res = ParseRequestData<T>(hasRequestData, raw);
+	if (auto *v = std::get_if<T>(&res)) {
+		return DecodeOutcome<T>{
+			.val = std::move(*v),
+			.statusCode = RequestStatus::Success,
+			.comment = {},
+			.issues = {},
+		};
+	}
+	auto &err = std::get<MappedRequestError>(res);
+	return DecodeOutcome<T>{
+		.val = std::nullopt,
+		.statusCode = err.statusCode,
+		.comment = std::move(err.comment),
+		.issues = std::move(err.issues),
+	};
+}
+
+template <class StructT>
+void VerifyStructProseMatchesWireFields()
+{
+	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<StructT>>;
+	if constexpr (std::is_same_v<U, rfl::Nothing> || std::is_empty_v<U>)
+		return;
+
+	std::set<std::string_view> wireNames;
+	std::set<std::string_view> rawNames;
+	rfl::for_each_field<U>([&](const auto &fd) {
+		wireNames.insert(fd.name);
+		rawNames.insert(fd.raw_name);
+		// Ensure default runtime introspection carries zero human prose on OBS DTOs
+		OBS_CHECK(fd.description.empty());
+	});
+
+	// Verify rfl::Documentation<U, ObsCatalog> entries match real fields (by wire or C++ member name)
+	constexpr auto docs = rfl::constexpr_field_docs<U, ObsDocs>();
+	constexpr auto wireMeta = rfl::wire_metadata<U>();
+	for (const auto &entry : docs) {
+		OBS_CHECK(!entry.description.empty());
+		const bool matchesWire = wireNames.count(entry.name) == 1;
+		const bool matchesRaw = rawNames.count(entry.name) == 1;
+		OBS_CHECK(matchesWire || matchesRaw);
+		bool resolved = false;
+		for (const auto wn : wireNames) {
+			if (const auto d = rfl::find_field_doc(docs, wn, {}, wireMeta);
+			    d.has_value() && d->description == entry.description) {
+				resolved = true;
+				break;
+			}
+		}
+		OBS_CHECK(resolved);
+	}
+
+	// Verify rfl::for_each_field<U, ObsDocs> exposes every documented description
+	rfl::for_each_field<U, ObsDocs>([&](const auto &fd) {
+		if (const auto d = rfl::find_field_doc(docs, fd.name, fd.raw_name, wireMeta); d.has_value()) {
+			OBS_CHECK(fd.description == d->description);
+		}
+	});
+}
+
+template <class GroupT>
+void VerifyPublishedRequestGroup(CategoryCoverage &cov)
+{
+	rfl::rpc::for_each_procedure<GroupT>([&](auto tag) {
+		using Proc = typename decltype(tag)::type;
+		using Traits = rfl::rpc::ProcedureTraits<Proc>;
+		using Req = typename Traits::Payload;
+		using Resp = typename Traits::Success;
+		constexpr auto &meta = RequestContract<Proc>::meta;
+
+		OBS_CHECK(!Traits::name().empty());
+		OBS_CHECK(!meta.description.empty());
+		OBS_CHECK(!meta.category.empty());
+		OBS_CHECK(!meta.initialVersion.empty());
+		OBS_CHECK(meta.complexity >= 1 && meta.complexity <= 5);
+
+		// Response DTO serializes and roundtrips JSON <-> MsgPack (projected NamedTuple responses tested explicitly)
+		if constexpr (std::is_default_constructible_v<Resp>) {
+			const Resp defaultResp{};
+			const std::string respJson = rfl::json::write(defaultResp);
+			CheckJsonMsgPackRoundtrip(respJson);
+		}
+
+		// If request has required fields, omitted requestData must yield MissingRequestData (301)
+		if constexpr (!std::is_same_v<Req, EmptyPayload>) {
+			OBS_CHECK(!rfl::schema_name<Req>().empty());
+			bool hasRequiredField = false;
+			rfl::for_each_field<Req>([&](const auto &fd) {
+				if (fd.presence == rfl::FieldPresence::Required)
+					hasRequiredField = true;
+			});
+			if (hasRequiredField) {
+				const auto decoded = DecodeRequest<Req>(false, "{}");
+				OBS_CHECK(!decoded.ok());
+				OBS_CHECK(decoded.statusCode == RequestStatus::MissingRequestData);
+			} else {
+				// All-optional request succeeds even when requestData is omitted
+				const auto decoded = DecodeRequest<Req>(false, "{}");
+				OBS_CHECK(decoded.ok());
+				const std::string reqJson = rfl::json::write(decoded.value());
+				CheckJsonMsgPackRoundtrip(reqJson);
+			}
+		}
+
+		VerifyStructProseMatchesWireFields<Req>();
+		VerifyStructProseMatchesWireFields<Resp>();
+		cov.publishedRequests.emplace_back(Traits::name());
+	});
+}
+
+template <class GroupT>
+void VerifyPrivateRequestGroup(CategoryCoverage &cov)
+{
+	rfl::rpc::for_each_procedure<GroupT>([&](auto tag) {
+		using Proc = typename decltype(tag)::type;
+		using Traits = rfl::rpc::ProcedureTraits<Proc>;
+		using Resp = typename Traits::Success;
+		const Resp defaultResp{};
+		CheckJsonMsgPackRoundtrip(rfl::json::write(defaultResp));
+		cov.privateRequests.emplace_back(Traits::name());
+	});
+}
+
+template <class EventTupleT>
+void VerifyEventTuple(CategoryCoverage &cov)
+{
+	rfl::rpc::for_each_procedure<EventTupleT>([&](auto tag) {
+		using Ev = typename decltype(tag)::type;
+		using Data = typename Ev::Data;
+		constexpr auto &rt = EventRuntimeInfo<Ev>::meta;
+		constexpr auto &cat = EventContract<Ev>::meta;
+
+		OBS_CHECK(rt.eventType == cat.eventType);
+		OBS_CHECK(rt.subscription == cat.subscription);
+		OBS_CHECK(!cat.eventType.empty());
+		OBS_CHECK(!cat.description.empty());
+		OBS_CHECK(!cat.eventSubscriptionName.empty());
+		OBS_CHECK(!cat.category.empty());
+		OBS_CHECK(cat.subscription != EventSubscription::None);
+
+		const Data defaultData{};
+		const std::string evJson = rfl::json::write(defaultData);
+		CheckJsonMsgPackRoundtrip(evJson);
+
+		VerifyStructProseMatchesWireFields<Data>();
+		cov.events.emplace_back(cat.eventType);
+	});
+}
+
+} // namespace ObsWebSocket::ProtocolTest

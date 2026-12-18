@@ -1,0 +1,323 @@
+#include "protocol_test_support.h"
+#include "protocol_test_verify.h"
+
+#include <optional>
+#include <string>
+
+#include <rfl/Generic.hpp>
+#include <rfl/Present.hpp>
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
+
+#include "protocol/RawJsonHelpers.h"
+#include "protocol/events/Outputs.h"
+#include "protocol/requests/Config.h"
+#include "protocol/requests/Filters.h"
+#include "protocol/requests/General.h"
+#include "protocol/requests/Inputs.h"
+#include "protocol/requests/SceneItems.h"
+#include "protocol/requests/Scenes.h"
+#include "protocol/requests/Sources.h"
+#include "protocol/requests/Stream.h"
+#include "protocol/requests/Transitions.h"
+#include "protocol/requests/Ui.h"
+#include "protocol/types/Audio.h"
+#include "protocol/types/Filters.h"
+#include "protocol/types/SceneItems.h"
+
+namespace ObsWebSocket::ProtocolTest {
+
+using namespace ObsWebSocket::Protocol;
+
+namespace {
+
+void TestValidationStatusesAndFieldPaths()
+{
+	// 301 MissingRequestData
+	{
+		const auto r = DecodeRequest<CreateSceneRequest>(false, "{}");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::MissingRequestData);
+	}
+	// 300 MissingRequestField
+	{
+		const auto r = DecodeRequest<CreateSceneRequest>(true, R"({})");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::MissingRequestField);
+		OBS_CHECK(r.comment.find("sceneName") != std::string::npos);
+	}
+	// 403 RequestFieldEmpty on NonEmptyString
+	{
+		const auto r = DecodeRequest<CreateSceneRequest>(true, R"({"sceneName":""})");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::RequestFieldEmpty);
+		OBS_CHECK(r.comment.find("sceneName") != std::string::npos);
+	}
+	// 401 InvalidRequestFieldType on wrong scalar type
+	{
+		const auto r = DecodeRequest<CreateSceneRequest>(true, R"({"sceneName":123})");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::InvalidRequestFieldType);
+		OBS_CHECK(r.comment.find("sceneName") != std::string::npos);
+	}
+	// 403 RequestFieldEmpty on NonEmptyRawJsonObject
+	{
+		const auto r = DecodeRequest<BroadcastCustomEventRequest>(true, R"({"eventData":{}})");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::RequestFieldEmpty);
+		OBS_CHECK(r.comment.find("eventData") != std::string::npos);
+	}
+	// 401 InvalidRequestFieldType on NonEmptyRawJsonObject given array
+	{
+		const auto r = DecodeRequest<BroadcastCustomEventRequest>(true, R"({"eventData":[1,2]})");
+		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::InvalidRequestFieldType);
+		OBS_CHECK(r.comment.find("eventData") != std::string::npos);
+	}
+	// Valid BroadcastCustomEvent
+	{
+		const auto r = DecodeRequest<BroadcastCustomEventRequest>(true, R"({"eventData":{"hello":"world","n":1}})");
+		OBS_CHECK(r.ok() && r->eventData.value().str() == R"({"hello":"world","n":1})");
+	}
+
+	// 402 RequestFieldOutOfRange boundaries
+	{
+		OBS_CHECK(DecodeRequest<SleepRequest>(true, R"({"sleepMillis":-1})").statusCode ==
+			  RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SleepRequest>(true, R"({"sleepMillis":0})").ok());
+		OBS_CHECK(DecodeRequest<SleepRequest>(true, R"({"sleepMillis":50000})").ok());
+		OBS_CHECK(DecodeRequest<SleepRequest>(true, R"({"sleepMillis":50001})").statusCode ==
+			  RequestStatus::RequestFieldOutOfRange);
+
+		OBS_CHECK(DecodeRequest<SetVideoSettingsRequest>(true, R"({"baseWidth":7})").statusCode ==
+			  RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetVideoSettingsRequest>(true, R"({"baseWidth":8})").ok());
+		OBS_CHECK(DecodeRequest<SetVideoSettingsRequest>(true, R"({"baseWidth":4096})").ok());
+		OBS_CHECK(DecodeRequest<SetVideoSettingsRequest>(true, R"({"baseWidth":4097})").statusCode ==
+			  RequestStatus::RequestFieldOutOfRange);
+
+		OBS_CHECK(DecodeRequest<GetSourceScreenshotRequest>(
+				  true, R"({"sourceName":"S","imageFormat":"png","imageCompressionQuality":-2})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<GetSourceScreenshotRequest>(
+				  true, R"({"sourceName":"S","imageFormat":"png","imageCompressionQuality":-1})")
+				  .ok());
+		OBS_CHECK(DecodeRequest<GetSourceScreenshotRequest>(
+				  true, R"({"sourceName":"S","imageFormat":"png","imageCompressionQuality":100})")
+				  .ok());
+		OBS_CHECK(DecodeRequest<GetSourceScreenshotRequest>(
+				  true, R"({"sourceName":"S","imageFormat":"png","imageCompressionQuality":101})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+
+		OBS_CHECK(DecodeRequest<SetInputVolumeRequest>(true, R"({"inputName":"Mic","inputVolumeMul":20.1})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetInputVolumeRequest>(true, R"({"inputName":"Mic","inputVolumeDb":-100.5})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetInputAudioBalanceRequest>(true, R"({"inputName":"Mic","inputAudioBalance":1.5})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetInputAudioSyncOffsetRequest>(
+				  true, R"({"inputName":"Mic","inputAudioSyncOffset":-951})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetCurrentSceneTransitionDurationRequest>(true, R"({"transitionDuration":49})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetCurrentSceneTransitionDurationRequest>(true, R"({"transitionDuration":20001})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetTBarPositionRequest>(true, R"({"position":-0.01})").statusCode ==
+			  RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<SetSourceFilterIndexRequest>(
+				  true, R"({"sourceName":"S","filterName":"F","filterIndex":8193})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(DecodeRequest<OpenVideoMixProjectorRequest>(
+				  true, R"({"videoMixType":"OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW","monitorIndex":10})")
+				  .statusCode == RequestStatus::RequestFieldOutOfRange);
+	}
+
+	// Nested field paths in validation errors
+	{
+		const auto badPos = DecodeRequest<SetSceneItemTransformRequest>(
+			true, R"({"sceneName":"S","sceneItemId":1,"sceneItemTransform":{"positionX":90002}})");
+		OBS_CHECK(!badPos.ok() && badPos.statusCode == RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(badPos.comment.find("sceneItemTransform.positionX") != std::string::npos);
+
+		const auto badBounds = DecodeRequest<SetSceneItemTransformRequest>(
+			true, R"({"sceneName":"S","sceneItemId":1,"sceneItemTransform":{"boundsType":0}})");
+		OBS_CHECK(!badBounds.ok() && badBounds.statusCode == RequestStatus::InvalidRequestFieldType);
+		OBS_CHECK(badBounds.comment.find("sceneItemTransform.boundsType") != std::string::npos);
+
+		const auto badKeyMod = DecodeRequest<TriggerHotkeyByKeySequenceRequest>(
+			true, R"({"keyId":"OBS_KEY_A","keyModifiers":{"shift":"yes"}})");
+		OBS_CHECK(!badKeyMod.ok() && badKeyMod.statusCode == RequestStatus::InvalidRequestFieldType);
+		OBS_CHECK(badKeyMod.comment.find("keyModifiers.shift") != std::string::npos);
+	}
+
+	// EnumNamesOnly rejects integers on request enum fields
+	{
+		const auto badMon = DecodeRequest<SetInputAudioMonitorTypeRequest>(
+			true, R"({"inputName":"Mic","monitorType":1})");
+		OBS_CHECK(!badMon.ok() && badMon.statusCode == RequestStatus::InvalidRequestFieldType);
+
+		const auto okMon = DecodeRequest<SetInputAudioMonitorTypeRequest>(
+			true, R"({"inputName":"Mic","monitorType":"OBS_MONITORING_TYPE_MONITOR_ONLY"})");
+		OBS_CHECK(okMon.ok() && okMon->monitorType == ObsMonitoringType::OBS_MONITORING_TYPE_MONITOR_ONLY);
+	}
+
+	// Tri-state SetSceneSceneTransitionOverride
+	{
+		// Omitted
+		const auto omitted = DecodeRequest<SetSceneSceneTransitionOverrideRequest>(true, R"({"sceneName":"S"})");
+		OBS_CHECK(omitted.ok());
+		OBS_CHECK(!omitted->transitionName.has_value());
+		OBS_CHECK(!omitted->transitionDuration.has_value());
+
+		// Explicit null -> clear override
+		const auto cleared = DecodeRequest<SetSceneSceneTransitionOverrideRequest>(
+			true, R"({"sceneName":"S","transitionName":null,"transitionDuration":null})");
+		OBS_CHECK(cleared.ok());
+		OBS_CHECK(cleared->transitionName.has_value() && !cleared->transitionName->has_value());
+		OBS_CHECK(cleared->transitionDuration.has_value() && !cleared->transitionDuration->has_value());
+
+		// Valid values
+		const auto valid = DecodeRequest<SetSceneSceneTransitionOverrideRequest>(
+			true, R"({"sceneName":"S","transitionName":"Fade","transitionDuration":300})");
+		OBS_CHECK(valid.ok());
+		OBS_CHECK(valid->transitionName.has_value() && valid->transitionName->has_value() &&
+			  valid->transitionName->value().value() == "Fade");
+		OBS_CHECK(valid->transitionDuration.has_value() && valid->transitionDuration->has_value() &&
+			  valid->transitionDuration->value().value() == 300);
+
+		// Empty string rejected with 403
+		const auto emptyName = DecodeRequest<SetSceneSceneTransitionOverrideRequest>(
+			true, R"({"sceneName":"S","transitionName":""})");
+		OBS_CHECK(!emptyName.ok() && emptyName.statusCode == RequestStatus::RequestFieldEmpty);
+
+		// Out-of-range duration rejected with 402
+		const auto badDur = DecodeRequest<SetSceneSceneTransitionOverrideRequest>(
+			true, R"({"sceneName":"S","transitionDuration":25})");
+		OBS_CHECK(!badDur.ok() && badDur.statusCode == RequestStatus::RequestFieldOutOfRange);
+	}
+
+	// Special upstream semantics
+	{
+		// SendStreamCaption allows empty captionText
+		const auto cap = DecodeRequest<SendStreamCaptionRequest>(true, R"({"captionText":""})");
+		OBS_CHECK(cap.ok() && cap->captionText.empty());
+
+		// SetProfileParameter allows omitted or null parameterValue (deletes parameter)
+		const auto delOmitted = DecodeRequest<SetProfileParameterRequest>(
+			true, R"({"parameterCategory":"Cat","parameterName":"Key"})");
+		OBS_CHECK(delOmitted.ok() && !delOmitted->parameterValue.has_value());
+		const auto delNull = DecodeRequest<SetProfileParameterRequest>(
+			true, R"({"parameterCategory":"Cat","parameterName":"Key","parameterValue":null})");
+		OBS_CHECK(delNull.ok() && !delNull->parameterValue.has_value());
+
+		// SetPersistentData rejects null (upstream Request::Contains semantics) and accepts any non-null JSON value
+		{
+			const auto rNull = DecodeRequest<SetPersistentDataRequest>(
+				true, R"({"realm":"OBS_WEBSOCKET_DATA_REALM_GLOBAL","slotName":"s","slotValue":null})");
+			OBS_CHECK(!rNull.ok() && rNull.statusCode == RequestStatus::MissingRequestField);
+		}
+		for (const char *val : {"true", "42", "3.14", "\"abc\"", "[1,2]", "{\"k\":\"v\"}"}) {
+			const std::string body =
+				std::string(R"({"realm":"OBS_WEBSOCKET_DATA_REALM_GLOBAL","slotName":"s","slotValue":)") +
+				val + "}";
+			const auto r = DecodeRequest<SetPersistentDataRequest>(true, body);
+			OBS_CHECK(r.ok() && r->slotValue.value().str() == val);
+		}
+	}
+}
+
+void TestProjectionsAndPresentNullability()
+{
+	// rfl::Extend (GetStatsResponse)
+	{
+		ObsStats stats{
+			.cpuUsage = 12.5,
+			.memoryUsage = 256.0,
+			.availableDiskSpace = 50000.0,
+			.activeFps = 60.0,
+			.averageFrameRenderTime = 1.2,
+			.renderSkippedFrames = 0,
+			.renderTotalFrames = 1000,
+			.outputSkippedFrames = 1,
+			.outputTotalFrames = 999,
+		};
+		GetStatsResponse resp = rfl::extend(stats, SessionMessageCounts{
+								   .webSocketSessionIncomingMessages = 10,
+								   .webSocketSessionOutgoingMessages = 20,
+							   });
+		const std::string json = rfl::json::write(resp);
+		const auto obj = rfl::json::read<rfl::Generic::Object>(json);
+		OBS_CHECK(obj.has_value() && obj->size() == 11);
+		OBS_CHECK(obj->get("cpuUsage").has_value());
+		OBS_CHECK(obj->get("webSocketSessionIncomingMessages").has_value());
+		OBS_CHECK(obj->get("webSocketSessionOutgoingMessages").has_value());
+		CheckJsonMsgPackRoundtrip(json);
+	}
+
+	// rfl::Pick (SceneItemBasic)
+	{
+		SceneItemEntry fullItem;
+		fullItem.sceneItemId = 7;
+		fullItem.sceneItemIndex = 2;
+		SceneItemBasic basic = rfl::pick<"sceneItemId", "sceneItemIndex">(fullItem);
+		const std::string json = rfl::json::write(basic);
+		const auto obj = rfl::json::read<rfl::Generic::Object>(json);
+		OBS_CHECK(obj.has_value() && obj->size() == 2);
+		OBS_CHECK(obj->get("sceneItemId")->to_int().value() == 7);
+		OBS_CHECK(obj->get("sceneItemIndex")->to_int().value() == 2);
+	}
+
+	// rfl::Omit (SourceFilterDetail / GetSourceFilterResponse)
+	{
+		SourceFilterEntry full{
+			.filterEnabled = true,
+			.filterIndex = 1,
+			.filterKind = "gain_filter",
+			.filterName = "Gain",
+			.filterSettings = MakeRawJsonObjectFromTrusted(R"({"db":3.5})"),
+		};
+		GetSourceFilterResponse detail = rfl::omit<"filterName">(full);
+		const std::string json = rfl::json::write(detail);
+		OBS_CHECK(json.find("filterName") == std::string::npos);
+		OBS_CHECK(json.find("\"filterEnabled\":true") != std::string::npos);
+		OBS_CHECK(json.find("\"filterKind\":\"gain_filter\"") != std::string::npos);
+		OBS_CHECK(json.find("\"db\":3.5") != std::string::npos);
+		CheckJsonMsgPackRoundtrip(json);
+	}
+
+	// rfl::WireMetadata wire renames ("1".."6") on InputAudioTracks & InputAudioTracksPatch
+	{
+		InputAudioTracks tracks{.track1 = true, .track2 = false, .track3 = true, .track4 = false, .track5 = false, .track6 = true};
+		const std::string json = rfl::json::write(tracks);
+		OBS_CHECK(json.find("\"1\":true") != std::string::npos);
+		OBS_CHECK(json.find("\"6\":true") != std::string::npos);
+		OBS_CHECK(json.find("track1") == std::string::npos);
+		const auto patch = rfl::json::read<InputAudioTracksPatch>(R"({"1":false,"4":true})");
+		OBS_CHECK(patch.has_value());
+		OBS_CHECK(patch->track1.has_value() && *patch->track1 == false);
+		OBS_CHECK(!patch->track2.has_value());
+		OBS_CHECK(patch->track4.has_value() && *patch->track4 == true);
+	}
+
+	// rfl::Present<std::optional<T>> always emits explicit null key
+	{
+		RecordStateChangedEventData ev{
+			.outputActive = false,
+			.outputState = OBS_WEBSOCKET_OUTPUT_STARTING,
+			.outputPath = rfl::Present<std::optional<std::string>>(std::nullopt),
+		};
+		const std::string json = rfl::json::write(ev);
+		OBS_CHECK(json.find(R"("outputPath":null)") != std::string::npos);
+		CheckJsonMsgPackRoundtrip(json);
+
+		GetSceneListResponse sl;
+		const std::string slJson = rfl::json::write(sl);
+		OBS_CHECK(slJson.find(R"("currentProgramSceneName":null)") != std::string::npos);
+		OBS_CHECK(slJson.find(R"("currentPreviewSceneUuid":null)") != std::string::npos);
+		CheckJsonMsgPackRoundtrip(slJson);
+	}
+}
+
+} // namespace
+
+void RunValidationAndProjectionTests()
+{
+	TestValidationStatusesAndFieldPaths();
+	TestProjectionsAndPresentNullability();
+}
+
+} // namespace ObsWebSocket::ProtocolTest
