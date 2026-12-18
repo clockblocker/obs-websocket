@@ -481,6 +481,106 @@ void TestRequestBatchAndVendorApi()
 	OBS_CHECK(MockObs::GetCapturedEvents().back().eventDataJson.find("VendorPing") != std::string::npos);
 }
 
+void TestCanvasRoutingAndIntentionalDeltas()
+{
+	MockObs::Reset();
+	GetConfig()->AuthRequired = false;
+	auto session = std::make_shared<WebSocketSession>();
+	session->SetAuthenticationRequired(false);
+	auto idRes = SendWire(session, R"({"op":1,"d":{"rpcVersion":1}})");
+	OBS_CHECK(idRes.closeCode == WebSocketCloseCode::DontClose);
+
+	// Baseline main-canvas mic state
+	auto initMute = CallRequest(session, "GetInputMute", R"({"inputUuid":"uuid-mic"})");
+	OBS_CHECK(RespCode(initMute) == RequestStatus::Success);
+	const bool initialMuted = RespData(initMute).get("inputMuted")->to_bool().value();
+
+	// 1. Input reads and mutations MUST honor canvasUuid on name lookups (no wrong-canvas main mutation)
+	for (const char *canvasUuid : {"missing", "canvas-vertical"}) {
+		const std::string target = std::string(R"({"inputName":"Mic/Aux","canvasUuid":")") + canvasUuid + R"("})";
+		const std::string setMutePayload =
+			std::string(R"({"inputName":"Mic/Aux","canvasUuid":")") + canvasUuid + R"(","inputMuted":)" +
+			(initialMuted ? "false" : "true") + "}";
+
+		// Valid UUID takes precedence over canvasUuid + name
+		const std::string uuidPrecedence =
+			std::string(R"({"inputName":"Mic/Aux","inputUuid":"uuid-mic","canvasUuid":")") + canvasUuid + R"("})";
+		auto byId = CallRequest(session, "GetInputMute", uuidPrecedence);
+		OBS_CHECK(RespCode(byId) == RequestStatus::Success);
+		OBS_CHECK(RespData(byId).get("inputMuted")->to_bool().value() == initialMuted);
+
+		OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", target)) == RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, "GetInputVolume", target)) == RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, "GetInputSettings", target)) == RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, "SetInputMute", setMutePayload)) == RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, "ToggleInputMute", target)) == RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, "RemoveInput", target)) == RequestStatus::ResourceNotFound);
+
+		// Confirm main-canvas Mic/Aux was neither mutated nor removed
+		auto afterMute = CallRequest(session, "GetInputMute", R"({"inputUuid":"uuid-mic"})");
+		OBS_CHECK(RespCode(afterMute) == RequestStatus::Success);
+		OBS_CHECK(RespData(afterMute).get("inputMuted")->to_bool().value() == initialMuted);
+
+		// Source/Filter/SceneItem controls with missing/non-main canvas
+		const std::string filterPayload =
+			std::string(R"({"sourceName":"Mic/Aux","canvasUuid":")") + canvasUuid + R"(","filterName":"Gain"})";
+		OBS_CHECK(RespCode(CallRequest(session, "GetSourceFilter", filterPayload)) == RequestStatus::ResourceNotFound);
+		const std::string itemPayload =
+			std::string(R"({"sceneName":"Scene 1","canvasUuid":")") + canvasUuid + R"(","sourceName":"Color Source"})";
+		OBS_CHECK(RespCode(CallRequest(session, "GetSceneItemId", itemPayload)) == RequestStatus::ResourceNotFound);
+	}
+
+	// 2. SetCurrentProgramScene & SetCurrentPreviewScene MUST honor canvasUuid (600 missing, 604 non-main, 100 UUID priority)
+	OBS_CHECK(RespCode(CallRequest(session, "SetStudioModeEnabled", R"({"studioModeEnabled":true})")) ==
+		  RequestStatus::Success);
+	auto initProg = CallRequest(session, "GetCurrentProgramScene");
+	auto initPrev = CallRequest(session, "GetCurrentPreviewScene");
+	const std::string origProg = RespData(initProg).get("sceneName")->to_string().value();
+	const std::string origPrev = RespData(initPrev).get("sceneName")->to_string().value();
+
+	for (const char *method : {"SetCurrentProgramScene", "SetCurrentPreviewScene"}) {
+		OBS_CHECK(RespCode(CallRequest(session, method, R"({"sceneName":"Scene 2","canvasUuid":"missing"})")) ==
+			  RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, method, R"({"sceneName":"Scene 2","canvasUuid":"canvas-vertical"})")) ==
+			  RequestStatus::ResourceNotFound);
+		OBS_CHECK(RespCode(CallRequest(session, method,
+					       R"({"sceneName":"Vertical Scene","canvasUuid":"canvas-vertical"})")) ==
+			  RequestStatus::InvalidResourceState);
+	}
+	OBS_CHECK(RespData(CallRequest(session, "GetCurrentProgramScene")).get("sceneName")->to_string().value() == origProg);
+	OBS_CHECK(RespData(CallRequest(session, "GetCurrentPreviewScene")).get("sceneName")->to_string().value() == origPrev);
+
+	// Valid sceneUuid takes precedence over canvasUuid
+	OBS_CHECK(RespCode(CallRequest(session, "SetCurrentProgramScene",
+				       R"({"sceneUuid":"uuid-scene-2","canvasUuid":"missing"})")) == RequestStatus::Success);
+	OBS_CHECK(RespData(CallRequest(session, "GetCurrentProgramScene")).get("sceneName")->to_string().value() == "Scene 2");
+	OBS_CHECK(RespCode(CallRequest(session, "SetCurrentPreviewScene",
+				       R"({"sceneUuid":"uuid-scene-1","canvasUuid":"missing"})")) == RequestStatus::Success);
+	OBS_CHECK(RespData(CallRequest(session, "GetCurrentPreviewScene")).get("sceneName")->to_string().value() == "Scene 1");
+
+	// 3. Intentional typed-DTO validation & contract deltas vs upstream 4469b0b:
+	//    - All supplied fields are type- and empty-validated up front (401/403 rather than silently ignored or 300).
+	OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", R"({"inputUuid":"uuid-mic","inputName":7})")) ==
+		  RequestStatus::InvalidRequestFieldType);
+	OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", R"({"inputName":"Mic/Aux","inputUuid":3})")) ==
+		  RequestStatus::InvalidRequestFieldType);
+	OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", R"({"inputName":7})")) ==
+		  RequestStatus::InvalidRequestFieldType);
+	OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", R"({"inputName":""})")) == RequestStatus::RequestFieldEmpty);
+	OBS_CHECK(RespCode(CallRequest(session, "GetInputMute", R"({"inputName":"Mic/Aux","canvasUuid":""})")) ==
+		  RequestStatus::RequestFieldEmpty);
+
+	//    - Non-main GetSceneList emits all 4 nullable fields (`null`) per protocol.json
+	//      (upstream 4469b0b accidentally assigned currentProgramScene* twice and omitted currentPreviewScene*).
+	auto vertScenes = CallRequest(session, "GetSceneList", R"({"canvasUuid":"canvas-vertical"})");
+	OBS_CHECK(RespCode(vertScenes) == RequestStatus::Success);
+	auto vsData = RespData(vertScenes);
+	OBS_CHECK(vsData.get("currentProgramSceneName").has_value() && vsData.get("currentProgramSceneName")->is_null());
+	OBS_CHECK(vsData.get("currentProgramSceneUuid").has_value() && vsData.get("currentProgramSceneUuid")->is_null());
+	OBS_CHECK(vsData.get("currentPreviewSceneName").has_value() && vsData.get("currentPreviewSceneName")->is_null());
+	OBS_CHECK(vsData.get("currentPreviewSceneUuid").has_value() && vsData.get("currentPreviewSceneUuid")->is_null());
+}
+
 } // namespace
 
 int main()
@@ -488,6 +588,7 @@ int main()
 	TestOpCodeHandshakeAndErrors();
 	TestRealHandlersAcrossAllCategories();
 	TestRequestBatchAndVendorApi();
+	TestCanvasRoutingAndIntentionalDeltas();
 	MockObs::Shutdown();
 	std::printf("ALL plugin_smoke_test checks passed (42 real ported src/ TUs compiled, linked, and executed)!\n");
 	return 0;

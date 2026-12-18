@@ -146,6 +146,28 @@ void VerifyPublishedRequestGroup(CategoryCoverage &cov)
 
 		VerifyStructProseMatchesWireFields<Req>();
 		VerifyStructProseMatchesWireFields<Resp>();
+
+		// Verify any exporter-only RequestFieldDocOverrides<Proc> and RequestHiddenFields<Proc>
+		// entries match real wire fields with zero duplicates
+		constexpr std::span<const rfl::FieldDoc> procOverrides = RequestFieldDocOverrides<Proc>::fields;
+		constexpr std::span<const std::string_view> procHidden = RequestHiddenFields<Proc>::fields;
+		if (!procOverrides.empty() || !procHidden.empty()) {
+			std::set<std::string_view> reqWireNames;
+			rfl::for_each_field<Req>([&](const auto &fd) { reqWireNames.insert(fd.name); });
+			std::set<std::string_view> seenOverrides;
+			for (const auto &ov : procOverrides) {
+				OBS_CHECK(!ov.description.empty());
+				OBS_CHECK(reqWireNames.count(ov.name) == 1);
+				OBS_CHECK(seenOverrides.insert(ov.name).second);
+			}
+			std::set<std::string_view> seenHidden;
+			for (const auto hiddenName : procHidden) {
+				OBS_CHECK(!hiddenName.empty());
+				OBS_CHECK(reqWireNames.count(hiddenName) == 1);
+				OBS_CHECK(seenHidden.insert(hiddenName).second);
+			}
+		}
+
 		cov.publishedRequests.emplace_back(Traits::name());
 	});
 }

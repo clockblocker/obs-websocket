@@ -6,6 +6,7 @@
 #include <string>
 #include <tuple>
 
+#include <rfl/Flatten.hpp>
 #include <rfl/enums.hpp>
 #include <rfl/json/read.hpp>
 #include <rfl/json/to_schema.hpp>
@@ -15,8 +16,38 @@
 #include "protocol/Envelopes.h"
 #include "protocol/MsgPack.h"
 #include "protocol/catalog/CommonProse.h"
+#include "protocol/catalog/SelectorProse.h"
 #include "protocol/types/Audio.h"
 #include "protocol/types/Outputs.h"
+#include "protocol/types/Selectors.h"
+
+namespace ObsWebSocket::ProtocolTestHelpers {
+
+struct FlattenedSelectorProbe {
+	rfl::Flatten<ObsWebSocket::Protocol::InputSelector> input;
+	bool extraFlag = false;
+};
+
+} // namespace ObsWebSocket::ProtocolTestHelpers
+
+namespace rfl {
+
+template <>
+struct WireMetadata<ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe> {
+	static constexpr std::array<FieldWireMeta, 1> fields = {{
+		{.name = "extraFlag", .rename = "extra-flag"},
+	}};
+};
+
+template <>
+struct Documentation<ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe, ObsWebSocket::Protocol::ObsCatalog> {
+	static constexpr std::array<FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Custom inputName override"},
+		{.name = "extraFlag", .description = "Additional test flag"},
+	}};
+};
+
+} // namespace rfl
 
 namespace ObsWebSocket::ProtocolTest {
 
@@ -303,6 +334,56 @@ void TestWireRenamesAndOpCodeProseSeparation()
 	const std::string tracksSchemaCatalog = rfl::json::to_schema<InputAudioTracks, ObsDocs>();
 	OBS_CHECK(tracksSchemaCatalog.find("\"1\"") != std::string::npos);
 	OBS_CHECK(tracksSchemaCatalog.find("Audio track 1 enabled") != std::string::npos);
+
+	// 1c. Flattened selector + outer WireMetadata rename composition:
+	//     inherits inputUuid prose from InputSelector, overrides inputName locally,
+	//     and resolves extraFlag prose through outer WireMetadata rename ("extra-flag")
+	{
+		using Probe = ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe;
+		size_t probeFields = 0;
+		bool seenCanvasUuid = false;
+		bool seenInputName = false;
+		bool seenInputUuid = false;
+		bool seenExtraFlag = false;
+		rfl::for_each_field<Probe, ObsDocs>([&](const auto &fd) {
+			++probeFields;
+			if (fd.name == "canvasUuid") {
+				seenCanvasUuid = true;
+				OBS_CHECK(fd.description == "UUID of the canvas the input is in, if using the inputName field");
+			} else if (fd.name == "inputName") {
+				seenInputName = true;
+				OBS_CHECK(fd.description == "Custom inputName override");
+			} else if (fd.name == "inputUuid") {
+				seenInputUuid = true;
+				OBS_CHECK(fd.description == "UUID of the input");
+			} else if (fd.name == "extra-flag") {
+				seenExtraFlag = true;
+				OBS_CHECK(fd.description == "Additional test flag");
+			} else {
+				OBS_CHECK(false);
+			}
+		});
+		OBS_CHECK(probeFields == 4 && seenCanvasUuid && seenInputName && seenInputUuid && seenExtraFlag);
+		const std::string probeSchemaDefault = rfl::json::to_schema<Probe>();
+		const std::string probeSchemaCatalog = rfl::json::to_schema<Probe, ObsDocs>();
+		OBS_CHECK(probeSchemaDefault.find("UUID of the input") == std::string::npos);
+		OBS_CHECK(probeSchemaDefault.find("\"extra-flag\"") != std::string::npos);
+		OBS_CHECK(probeSchemaCatalog.find("UUID of the canvas the input is in") != std::string::npos);
+		OBS_CHECK(probeSchemaCatalog.find("UUID of the input") != std::string::npos);
+		OBS_CHECK(probeSchemaCatalog.find("Custom inputName override") != std::string::npos);
+		OBS_CHECK(probeSchemaCatalog.find("Additional test flag") != std::string::npos);
+
+		const Probe probeVal{
+			.input = InputSelector{.canvasUuid = std::nullopt, .inputName = NonEmptyString("Mic"), .inputUuid = std::nullopt},
+			.extraFlag = true,
+		};
+		const std::string probeWire = rfl::json::write(probeVal);
+		OBS_CHECK(probeWire.find("\"inputName\":\"Mic\"") != std::string::npos);
+		OBS_CHECK(probeWire.find("\"extra-flag\":true") != std::string::npos);
+		const auto probeRoundtrip = rfl::json::read<Probe>(probeWire);
+		OBS_CHECK(probeRoundtrip.has_value() && probeRoundtrip->input.value().inputName.has_value() &&
+			  probeRoundtrip->input.value().inputName->value() == "Mic" && probeRoundtrip->extraFlag);
+	}
 
 	// 2. Verify all 9 OpCode envelopes match wire fields and carry zero prose on runtime path
 	using OpCodeEnvelopes = std::tuple<
