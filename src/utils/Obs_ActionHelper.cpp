@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include "Obs.h"
+#include "Obs_ActionHelper.h"
+#include "Obs_NumberHelper.h"
 #include "plugin-macros.generated.h"
 
 struct CreateSceneItemData {

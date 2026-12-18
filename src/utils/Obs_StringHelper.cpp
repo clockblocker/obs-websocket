@@ -20,11 +20,13 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <inttypes.h>
 #include <QString>
 
+#include <obs.hpp>
+#include <obs-frontend-api.h>
 #include <obs-module.h>
 
 #include <util/util.hpp>
 
-#include "Obs.h"
+#include "Obs_StringHelper.h"
 #include "plugin-macros.generated.h"
 
 std::string Utils::Obs::StringHelper::GetObsVersion()

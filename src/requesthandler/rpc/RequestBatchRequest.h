@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 
 #include "Request.h"
+#include "../../protocol/RawJsonHelpers.h"
 
 struct RequestBatchRequest : Request {
 	RequestBatchRequest(std::string requestType, std::string requestDataRaw,

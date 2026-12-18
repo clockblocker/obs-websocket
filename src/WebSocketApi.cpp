@@ -18,7 +18,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "WebSocketApi.h"
 #include "requesthandler/RequestHandler.h"
-#include "utils/Json.h"
 
 #define RETURN_STATUS(status)                             \
 	{                                                 \

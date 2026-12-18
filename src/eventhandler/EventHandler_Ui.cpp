@@ -19,6 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "EventHandler.h"
 #include "../protocol/events/Ui.h"
+#include "../utils/Obs_StringHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 

@@ -19,14 +19,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <cstdint>
-#include <optional>
 #include <string>
-#include <vector>
 
-#include "../CommonTypes.h"
-#include "../ContractMeta.h"
+#include "../EventRuntime.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -46,85 +41,30 @@ struct CanvasNameChangedEventData {
 	std::string canvasName;
 };
 
-} // namespace ObsWebSocket::Protocol
-
-namespace rfl {
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::CanvasCreatedEventData> {
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "canvasName", .description = "Name of the new canvas"},
-		{.name = "canvasUuid", .description = "UUID of the new canvas"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::CanvasRemovedEventData> {
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "canvasName", .description = "Name of the removed canvas"},
-		{.name = "canvasUuid", .description = "UUID of the removed canvas"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::CanvasNameChangedEventData> {
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas"},
-		{.name = "oldCanvasName", .description = "Old name of the canvas"},
-		{.name = "canvasName", .description = "New name of the canvas"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::CanvasCreatedEventData> { static constexpr std::string_view value = "CanvasCreatedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CanvasRemovedEventData> { static constexpr std::string_view value = "CanvasRemovedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CanvasNameChangedEventData> { static constexpr std::string_view value = "CanvasNameChangedEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
-
 using CanvasCreatedEvent = EventProcedure<"CanvasCreated", CanvasCreatedEventData>;
 template <>
-struct EventContract<CanvasCreatedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<CanvasCreatedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "CanvasCreated",
-		.description = "A new canvas has been created.",
 		.subscription = EventSubscription::Canvases,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 
 using CanvasRemovedEvent = EventProcedure<"CanvasRemoved", CanvasRemovedEventData>;
 template <>
-struct EventContract<CanvasRemovedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<CanvasRemovedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "CanvasRemoved",
-		.description = "A canvas has been removed.",
 		.subscription = EventSubscription::Canvases,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 
 using CanvasNameChangedEvent = EventProcedure<"CanvasNameChanged", CanvasNameChangedEventData>;
 template <>
-struct EventContract<CanvasNameChangedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<CanvasNameChangedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "CanvasNameChanged",
-		.description = "The name of a canvas has changed.",
 		.subscription = EventSubscription::Canvases,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 

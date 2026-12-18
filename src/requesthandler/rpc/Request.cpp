@@ -19,6 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "Request.h"
 #include "../../obs-websocket.h"
+#include "../../protocol/RawJsonHelpers.h"
 
 Request::Request(std::string requestType, std::string requestDataRaw,
 		 RequestBatchExecutionType::RequestBatchExecutionType executionType)
@@ -31,11 +32,11 @@ Request::Request(std::string requestType, std::string requestDataRaw,
 {
 }
 
-obs_canvas_t *Request::AcquireCanvas(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				     RequestStatus::RequestStatus &statusCode, std::string &comment)
+obs_canvas_t *Request::AcquireCanvas(const std::string *canvasUuid, RequestStatus::RequestStatus &statusCode,
+				     std::string &comment)
 {
-	if (canvasUuid.has_value()) {
-		const std::string &uuid = canvasUuid->value();
+	if (canvasUuid) {
+		const std::string &uuid = *canvasUuid;
 		obs_canvas_t *ret = obs_get_canvas_by_uuid(uuid.c_str());
 		if (!ret) {
 			statusCode = RequestStatus::ResourceNotFound;
@@ -48,14 +49,13 @@ obs_canvas_t *Request::AcquireCanvas(const std::optional<ObsWebSocket::Protocol:
 	return obs_get_main_canvas();
 }
 
-obs_source_t *Request::AcquireSource(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				     const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceName,
-				     const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceUuid,
-				     std::string_view canvasUuidKeyName, std::string_view nameKeyName,
-				     std::string_view uuidKeyName, RequestStatus::RequestStatus &statusCode, std::string &comment)
+obs_source_t *Request::AcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+				     const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+				     std::string_view nameKeyName, std::string_view uuidKeyName,
+				     RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	if (sourceUuid.has_value()) {
-		const std::string &uuid = sourceUuid->value();
+	if (sourceUuid) {
+		const std::string &uuid = *sourceUuid;
 		obs_source_t *ret = obs_get_source_by_uuid(uuid.c_str());
 		if (!ret) {
 			statusCode = RequestStatus::ResourceNotFound;
@@ -65,11 +65,11 @@ obs_source_t *Request::AcquireSource(const std::optional<ObsWebSocket::Protocol:
 		return ret;
 	}
 
-	if (sourceName.has_value()) {
+	if (sourceName) {
 		OBSCanvasAutoRelease canvas = AcquireCanvas(canvasUuid, statusCode, comment);
 		if (!canvas)
 			return nullptr;
-		const std::string &name = sourceName->value();
+		const std::string &name = *sourceName;
 		obs_source_t *ret = (obs_canvas_get_flags(canvas) & MAIN)
 					    ? obs_get_source_by_name(name.c_str())
 					    : obs_canvas_get_source_by_name(canvas, name.c_str());
@@ -88,10 +88,8 @@ obs_source_t *Request::AcquireSource(const std::optional<ObsWebSocket::Protocol:
 	return nullptr;
 }
 
-obs_source_t *Request::AcquireScene(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-				    RequestStatus::RequestStatus &statusCode, std::string &comment,
+obs_source_t *Request::AcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+				    const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode, std::string &comment,
 				    ObsWebSocketSceneFilter filter)
 {
 	obs_source_t *ret = AcquireSource(canvasUuid, sceneName, sceneUuid, "canvasUuid", "sceneName", "sceneUuid", statusCode,
@@ -122,10 +120,8 @@ obs_source_t *Request::AcquireScene(const std::optional<ObsWebSocket::Protocol::
 	return ret;
 }
 
-obs_scene_t *Request::AcquireScene2(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-				    RequestStatus::RequestStatus &statusCode, std::string &comment,
+obs_scene_t *Request::AcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+				    const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode, std::string &comment,
 				    ObsWebSocketSceneFilter filter)
 {
 	OBSSourceAutoRelease sceneSource =
@@ -157,10 +153,8 @@ obs_scene_t *Request::AcquireScene2(const std::optional<ObsWebSocket::Protocol::
 	}
 }
 
-obs_source_t *Request::AcquireInput(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &inputName,
-				    const std::optional<ObsWebSocket::Protocol::NonEmptyString> &inputUuid,
-				    RequestStatus::RequestStatus &statusCode, std::string &comment)
+obs_source_t *Request::AcquireInput(const std::string *canvasUuid, const std::string *inputName,
+				    const std::string *inputUuid, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
 	obs_source_t *ret = AcquireSource(canvasUuid, inputName, inputUuid, "canvasUuid", "inputName", "inputUuid", statusCode,
 					  comment);
@@ -177,10 +171,8 @@ obs_source_t *Request::AcquireInput(const std::optional<ObsWebSocket::Protocol::
 	return ret;
 }
 
-FilterPair Request::AcquireFilter(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-				  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceName,
-				  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceUuid,
-				  const ObsWebSocket::Protocol::NonEmptyString &filterName,
+FilterPair Request::AcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+				  const std::string *sourceUuid, const std::string &filterName,
 				  RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
 	obs_source_t *source = AcquireSource(canvasUuid, sourceName, sourceUuid, "canvasUuid", "sourceName", "sourceUuid",
@@ -188,22 +180,21 @@ FilterPair Request::AcquireFilter(const std::optional<ObsWebSocket::Protocol::No
 	if (!source)
 		return FilterPair{source, nullptr};
 
-	const std::string &fname = filterName.value();
-	obs_source_t *filter = obs_source_get_filter_by_name(source, fname.c_str());
+	obs_source_t *filter = obs_source_get_filter_by_name(source, filterName.c_str());
 	if (!filter) {
 		std::string sourceNameStr = obs_source_get_name(source);
 		statusCode = RequestStatus::ResourceNotFound;
-		comment = std::string("No filter was found in the source `") + sourceNameStr + "` with the name `" + fname + "`.";
+		comment = std::string("No filter was found in the source `") + sourceNameStr + "` with the name `" + filterName +
+			  "`.";
 		return FilterPair{source, nullptr};
 	}
 
 	return FilterPair{source, filter};
 }
 
-obs_sceneitem_t *Request::AcquireSceneItem(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					   const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-					   const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-					   int64_t sceneItemId, RequestStatus::RequestStatus &statusCode, std::string &comment,
+obs_sceneitem_t *Request::AcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+					   const std::string *sceneUuid, int64_t sceneItemId,
+					   RequestStatus::RequestStatus &statusCode, std::string &comment,
 					   ObsWebSocketSceneFilter filter)
 {
 	OBSSceneAutoRelease scene = AcquireScene2(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
@@ -223,14 +214,13 @@ obs_sceneitem_t *Request::AcquireSceneItem(const std::optional<ObsWebSocket::Pro
 	return sceneItem;
 }
 
-obs_output_t *Request::AcquireOutput(const ObsWebSocket::Protocol::NonEmptyString &outputName,
-				     RequestStatus::RequestStatus &statusCode, std::string &comment)
+obs_output_t *Request::AcquireOutput(const std::string &outputName, RequestStatus::RequestStatus &statusCode,
+				     std::string &comment)
 {
-	const std::string &name = outputName.value();
-	obs_output_t *ret = obs_get_output_by_name(name.c_str());
+	obs_output_t *ret = obs_get_output_by_name(outputName.c_str());
 	if (!ret) {
 		statusCode = RequestStatus::ResourceNotFound;
-		comment = std::string("No output was found with the name `") + name + "`.";
+		comment = std::string("No output was found with the name `") + outputName + "`.";
 		return nullptr;
 	}
 

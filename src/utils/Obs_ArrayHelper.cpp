@@ -18,10 +18,21 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include <algorithm>
+#include <obs-frontend-api.h>
 
 #include <rfl/make_field.hpp>
 
-#include "Obs.h"
+#include "../protocol/types/Audio.h"
+#include "../protocol/types/Filters.h"
+#include "../protocol/types/ListProperty.h"
+#include "../protocol/types/Outputs.h"
+#include "../protocol/types/SceneItems.h"
+#include "../protocol/types/Scenes.h"
+#include "../protocol/types/Transitions.h"
+#include "Json.h"
+#include "Obs_ArrayHelper.h"
+#include "Obs_ArrayHelper_SceneItems.h"
+#include "Obs_ObjectHelper.h"
 #include "plugin-macros.generated.h"
 
 static std::vector<std::string> ConvertStringArray(char **array)

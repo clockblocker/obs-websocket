@@ -23,12 +23,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <atomic>
 #include <mutex>
 #include <condition_variable>
+#include <functional>
 #include <memory>
 #include <thread>
+#include <vector>
 #include <obs.hpp>
 
-#include "Obs.h"
-#include "Json.h"
+namespace ObsWebSocket::Protocol {
+struct InputVolumeMeter;
+} // namespace ObsWebSocket::Protocol
 
 namespace Utils {
 	namespace Obs {

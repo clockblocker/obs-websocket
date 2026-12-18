@@ -19,55 +19,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <cstdint>
-#include <optional>
-#include <span>
-#include <string>
 #include <vector>
 
-#include <rfl/rpc/Types.hpp>
-
-#include "../CommonTypes.h"
-#include "../ContractMeta.h"
+#include "../types/Video.h"
 
 namespace ObsWebSocket::Protocol {
 
 struct GetCanvasListResponse {
 	std::vector<CanvasEntry> canvases;
 };
-
-} // namespace ObsWebSocket::Protocol
-
-namespace rfl {
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::GetCanvasListResponse> {
-	static constexpr std::array<FieldMeta, 1> fields = {{
-		{.name = "canvases", .description = "Array of canvases"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetCanvasListResponse> { static constexpr std::string_view value = "GetCanvasListResponse"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
-
-using GetCanvasListProc = rfl::rpc::Procedure<"GetCanvasList", EmptyPayload, GetCanvasListResponse>;
-template <>
-struct RequestContract<GetCanvasListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of canvases in OBS.",
-		.category = "canvases",
-		.complexity = 3,
-		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
-	};
-};
-
-using CanvasesRequestProcedures = rfl::rpc::Group<
-	GetCanvasListProc
->;
 
 } // namespace ObsWebSocket::Protocol

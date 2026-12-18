@@ -19,14 +19,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <cstdint>
-#include <optional>
 #include <string>
 #include <vector>
 
-#include "../CommonTypes.h"
-#include "../ContractMeta.h"
+#include "../EventRuntime.h"
+#include "../types/Scenes.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -62,158 +59,57 @@ struct SceneListChangedEventData {
 	std::vector<SceneEntry> scenes;
 };
 
-} // namespace ObsWebSocket::Protocol
-
-namespace rfl {
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::SceneCreatedEventData> {
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "sceneName", .description = "Name of the new scene"},
-		{.name = "sceneUuid", .description = "UUID of the new scene"},
-		{.name = "isGroup", .description = "Whether the new scene is a group"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::SceneRemovedEventData> {
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "sceneName", .description = "Name of the removed scene"},
-		{.name = "sceneUuid", .description = "UUID of the removed scene"},
-		{.name = "isGroup", .description = "Whether the scene was a group"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::SceneNameChangedEventData> {
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "sceneUuid", .description = "UUID of the scene"},
-		{.name = "oldSceneName", .description = "Old name of the scene"},
-		{.name = "sceneName", .description = "New name of the scene"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::CurrentProgramSceneChangedEventData> {
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "sceneName", .description = "Name of the scene that was switched to"},
-		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::CurrentPreviewSceneChangedEventData> {
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "sceneName", .description = "Name of the scene that was switched to"},
-		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::SceneListChangedEventData> {
-	static constexpr std::array<FieldMeta, 1> fields = {{
-		{.name = "scenes", .description = "Updated array of scenes"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneCreatedEventData> { static constexpr std::string_view value = "SceneCreatedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneRemovedEventData> { static constexpr std::string_view value = "SceneRemovedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneNameChangedEventData> { static constexpr std::string_view value = "SceneNameChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentProgramSceneChangedEventData> { static constexpr std::string_view value = "CurrentProgramSceneChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentPreviewSceneChangedEventData> { static constexpr std::string_view value = "CurrentPreviewSceneChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneListChangedEventData> { static constexpr std::string_view value = "SceneListChangedEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
-
 using SceneCreatedEvent = EventProcedure<"SceneCreated", SceneCreatedEventData>;
 template <>
-struct EventContract<SceneCreatedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<SceneCreatedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "SceneCreated",
-		.description = "A new scene has been created.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
 using SceneRemovedEvent = EventProcedure<"SceneRemoved", SceneRemovedEventData>;
 template <>
-struct EventContract<SceneRemovedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<SceneRemovedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "SceneRemoved",
-		.description = "A scene has been removed.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
 using SceneNameChangedEvent = EventProcedure<"SceneNameChanged", SceneNameChangedEventData>;
 template <>
-struct EventContract<SceneNameChangedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<SceneNameChangedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "SceneNameChanged",
-		.description = "The name of a scene has changed.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
 using CurrentProgramSceneChangedEvent = EventProcedure<"CurrentProgramSceneChanged", CurrentProgramSceneChangedEventData>;
 template <>
-struct EventContract<CurrentProgramSceneChangedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<CurrentProgramSceneChangedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "CurrentProgramSceneChanged",
-		.description = "The current program scene has changed.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
 using CurrentPreviewSceneChangedEvent = EventProcedure<"CurrentPreviewSceneChanged", CurrentPreviewSceneChangedEventData>;
 template <>
-struct EventContract<CurrentPreviewSceneChangedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<CurrentPreviewSceneChangedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "CurrentPreviewSceneChanged",
-		.description = "The current preview scene has changed.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
 using SceneListChangedEvent = EventProcedure<"SceneListChanged", SceneListChangedEventData>;
 template <>
-struct EventContract<SceneListChangedEvent> {
-	static constexpr EventContractMeta meta{
+struct EventRuntimeInfo<SceneListChangedEvent> {
+	static constexpr EventRuntimeMeta meta{
 		.eventType = "SceneListChanged",
-		.description = "The list of scenes has changed.\n\nTODO: Make OBS fire this event when scenes are reordered.",
 		.subscription = EventSubscription::Scenes,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "EventHandler.h"
 #include "../protocol/events/Inputs.h"
+#include "../utils/Json.h"
 
 using namespace ObsWebSocket::Protocol;
 

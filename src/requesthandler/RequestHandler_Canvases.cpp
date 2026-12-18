@@ -18,7 +18,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/Canvases.h"
+#include "../utils/Obs_ObjectHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;

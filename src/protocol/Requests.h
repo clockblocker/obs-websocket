@@ -21,20 +21,20 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <rfl/rpc/Types.hpp>
 
-#include "requests/Canvases.h"
-#include "requests/Config.h"
-#include "requests/Filters.h"
-#include "requests/General.h"
-#include "requests/Inputs.h"
-#include "requests/MediaInputs.h"
-#include "requests/Outputs.h"
-#include "requests/Record.h"
-#include "requests/SceneItems.h"
-#include "requests/Scenes.h"
-#include "requests/Sources.h"
-#include "requests/Stream.h"
-#include "requests/Transitions.h"
-#include "requests/Ui.h"
+#include "procedures/Canvases.h"
+#include "procedures/Config.h"
+#include "procedures/Filters.h"
+#include "procedures/General.h"
+#include "procedures/Inputs.h"
+#include "procedures/MediaInputs.h"
+#include "procedures/Outputs.h"
+#include "procedures/Record.h"
+#include "procedures/SceneItems.h"
+#include "procedures/Scenes.h"
+#include "procedures/Sources.h"
+#include "procedures/Stream.h"
+#include "procedures/Transitions.h"
+#include "procedures/Ui.h"
 
 namespace ObsWebSocket::Protocol {
 

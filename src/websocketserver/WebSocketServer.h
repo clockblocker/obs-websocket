@@ -39,9 +39,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "types/WebSocketCloseCode.h"
 #include "types/WebSocketOpCode.h"
 #include "../requesthandler/rpc/Request.h"
+#include "../protocol/EnvelopeCodec.h"
 #include "../protocol/Envelopes.h"
 #include "../protocol/MsgPack.h"
-#include "../protocol/RequestCodec.h"
 #include "plugin-macros.generated.h"
 
 class WebSocketServer : QObject {

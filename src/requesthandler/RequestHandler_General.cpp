@@ -24,8 +24,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QSysInfo>
 
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/events/General.h"
 #include "../protocol/requests/General.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_ObjectHelper.h"
+#include "../utils/Obs_SearchHelper.h"
+#include "../utils/Obs_StringHelper.h"
 #include "../websocketserver/WebSocketServer.h"
 #include "../eventhandler/types/EventSubscription.h"
 #include "../WebSocketApi.h"
@@ -82,7 +88,7 @@ RequestResult RequestHandler::BroadcastCustomEvent(const Request &request)
 
 	// OBS v5 CustomEvent emits the client's eventData object directly as
 	// OpCode 5 `d.eventData` (not double-nested under an extra `eventData` key).
-	constexpr auto &meta = EventContract<CustomEventEvent>::meta;
+	constexpr auto &meta = EventRuntimeInfo<CustomEventEvent>::meta;
 	webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), req->eventData.value().str());
 
 	return RequestResult::Success();

@@ -20,7 +20,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cmath>
 
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/Stream.h"
+#include "../utils/Obs_NumberHelper.h"
+#include "../utils/Obs_StringHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;

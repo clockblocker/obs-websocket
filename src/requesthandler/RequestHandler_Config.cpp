@@ -23,7 +23,13 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <util/config-file.h>
 
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/Config.h"
+#include "../protocol/types/Video.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_ObjectHelper.h"
+#include "../utils/Obs_StringHelper.h"
 
 #define GLOBAL_PERSISTENT_DATA_FILE_NAME "persistent_data.json"
 

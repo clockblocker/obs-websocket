@@ -29,6 +29,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "eventhandler/EventHandler.h"
 #include "forms/SettingsDialog.h"
 #include "protocol/events/General.h"
+#include "utils/Json.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("obs-websocket", "en-US")
@@ -207,7 +208,7 @@ void ClearServerOffBySafeMode()
 void OnWebSocketApiVendorEvent(std::string vendorName, std::string eventType, obs_data_t *obsEventData)
 {
 	using namespace ObsWebSocket::Protocol;
-	constexpr auto &meta = EventContract<VendorEventEvent>::meta;
+	constexpr auto &meta = EventRuntimeInfo<VendorEventEvent>::meta;
 
 	VendorEventEventData payload{
 		.vendorName = std::move(vendorName),

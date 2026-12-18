@@ -19,6 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "EventHandler.h"
 #include "../protocol/events/Scenes.h"
+#include "../utils/Obs_ArrayHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 

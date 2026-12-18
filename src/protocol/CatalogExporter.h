@@ -329,9 +329,11 @@ struct StructFieldTable<Struct, false> {
 		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == rfl::FieldPresence::Required)
 			pres = rfl::FieldPresence::DefaultVal;
 
-		std::string_view desc = Info::inline_description;
-		if (m && !m->description.empty())
+		std::string_view desc = CatalogMeta::find_field_prose<Struct>(wireName);
+		if (desc.empty() && m && !m->description.empty())
 			desc = m->description;
+		if (desc.empty())
+			desc = Info::inline_description;
 
 		const rfl::NumericBounds *valueBounds = nullptr;
 		if constexpr (Info::has_validator) {

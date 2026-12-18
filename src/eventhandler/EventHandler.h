@@ -20,16 +20,28 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <atomic>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 #include <rfl/json/write.hpp>
 
 #include "types/EventSubscription.h"
 #include "../obs-websocket.h"
-#include "../protocol/ContractMeta.h"
-#include "../utils/Obs.h"
-#include "../utils/Obs_VolumeMeter.h"
+#include "../protocol/EventRuntime.h"
+#include "../protocol/ObsProtocolEnums.h"
+#include "../utils/Obs_Common.h"
 #include "plugin-macros.generated.h"
+
+namespace ObsWebSocket::Protocol {
+struct InputVolumeMeter;
+} // namespace ObsWebSocket::Protocol
+
+namespace Utils::Obs::VolumeMeter {
+class Handler;
+} // namespace Utils::Obs::VolumeMeter
 
 class EventHandler {
 public:
@@ -71,7 +83,7 @@ private:
 	template <class EventProc>
 	void BroadcastTypedEvent(const typename EventProc::Data &data, uint8_t rpcVersion = 0)
 	{
-		constexpr auto &meta = ObsWebSocket::Protocol::EventContract<EventProc>::meta;
+		constexpr auto &meta = ObsWebSocket::Protocol::EventRuntimeInfo<EventProc>::meta;
 		if constexpr (std::is_same_v<typename EventProc::Data, ObsWebSocket::Protocol::EmptyPayload>) {
 			BroadcastEvent(meta.subscription, std::string(meta.eventType), {}, rpcVersion);
 		} else {
@@ -83,7 +95,7 @@ private:
 		requires std::is_same_v<typename EventProc::Data, ObsWebSocket::Protocol::EmptyPayload>
 	void BroadcastTypedEvent(uint8_t rpcVersion = 0)
 	{
-		constexpr auto &meta = ObsWebSocket::Protocol::EventContract<EventProc>::meta;
+		constexpr auto &meta = ObsWebSocket::Protocol::EventRuntimeInfo<EventProc>::meta;
 		BroadcastEvent(meta.subscription, std::string(meta.eventType), {}, rpcVersion);
 	}
 

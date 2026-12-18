@@ -1,0 +1,308 @@
+/*
+obs-websocket
+Copyright (C) 2016-2021 Stephane Lepin <stephane.lepin@gmail.com>
+Copyright (C) 2020-2021 Kyle Manning <tt2468@gmail.com>
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+#pragma once
+
+#include <array>
+#include <string_view>
+
+#include <rfl/SchemaName.hpp>
+
+#include "../../procedures/Filters.h"
+#include "../CatalogMeta.h"
+
+namespace ObsWebSocket::Protocol::CatalogMeta {
+
+template <>
+struct StructProse<GetSourceFilterKindListResponse> {
+	static constexpr std::array<FieldProse, 1> fields = {{
+		{.name = "sourceFilterKinds", .description = "Array of source filter kinds"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterListRequest> {
+	static constexpr std::array<FieldProse, 3> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source"},
+		{.name = "sourceUuid", .description = "UUID of the source"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterListResponse> {
+	static constexpr std::array<FieldProse, 1> fields = {{
+		{.name = "filters", .description = "Array of filters"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterDefaultSettingsRequest> {
+	static constexpr std::array<FieldProse, 1> fields = {{
+		{.name = "filterKind", .description = "Filter kind to get the default settings for"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterDefaultSettingsResponse> {
+	static constexpr std::array<FieldProse, 1> fields = {{
+		{.name = "defaultFilterSettings", .description = "Object of default settings for the filter kind"},
+	}};
+};
+
+template <>
+struct StructProse<CreateSourceFilterRequest> {
+	static constexpr std::array<FieldProse, 6> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source to add the filter to"},
+		{.name = "sourceUuid", .description = "UUID of the source to add the filter to"},
+		{.name = "filterName", .description = "Name of the new filter to be created"},
+		{.name = "filterKind", .description = "The kind of filter to be created"},
+		{.name = "filterSettings", .description = "Settings object to initialize the filter with"},
+	}};
+};
+
+template <>
+struct StructProse<RemoveSourceFilterRequest> {
+	static constexpr std::array<FieldProse, 4> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source the filter is on"},
+		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
+		{.name = "filterName", .description = "Name of the filter to remove"},
+	}};
+};
+
+template <>
+struct StructProse<SetSourceFilterNameRequest> {
+	static constexpr std::array<FieldProse, 5> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source the filter is on"},
+		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
+		{.name = "filterName", .description = "Current name of the filter"},
+		{.name = "newFilterName", .description = "New name for the filter"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterRequest> {
+	static constexpr std::array<FieldProse, 4> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source"},
+		{.name = "sourceUuid", .description = "UUID of the source"},
+		{.name = "filterName", .description = "Name of the filter"},
+	}};
+};
+
+template <>
+struct StructProse<GetSourceFilterResponse> {
+	static constexpr std::array<FieldProse, 4> fields = {{
+		{.name = "filterEnabled", .description = "Whether the filter is enabled"},
+		{.name = "filterIndex", .description = "Index of the filter in the list, beginning at 0"},
+		{.name = "filterKind", .description = "The kind of filter"},
+		{.name = "filterSettings", .description = "Settings object associated with the filter"},
+	}};
+};
+
+template <>
+struct StructProse<SetSourceFilterIndexRequest> {
+	static constexpr std::array<FieldProse, 5> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source the filter is on"},
+		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
+		{.name = "filterName", .description = "Name of the filter"},
+		{.name = "filterIndex", .description = "New index position of the filter"},
+	}};
+};
+
+template <>
+struct StructProse<SetSourceFilterSettingsRequest> {
+	static constexpr std::array<FieldProse, 6> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source the filter is on"},
+		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
+		{.name = "filterName", .description = "Name of the filter to set the settings of"},
+		{.name = "filterSettings", .description = "Object of settings to apply"},
+		{.name = "overlay", .description = "True == apply the settings on top of existing ones, False == reset the input to its defaults, then apply settings."},
+	}};
+};
+
+template <>
+struct StructProse<SetSourceFilterEnabledRequest> {
+	static constexpr std::array<FieldProse, 5> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
+		{.name = "sourceName", .description = "Name of the source the filter is on"},
+		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
+		{.name = "filterName", .description = "Name of the filter"},
+		{.name = "filterEnabled", .description = "New enable state of the filter"},
+	}};
+};
+
+} // namespace ObsWebSocket::Protocol::CatalogMeta
+
+namespace rfl {
+
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterKindListResponse> { static constexpr std::string_view value = "GetSourceFilterKindListResponse"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterListRequest> { static constexpr std::string_view value = "GetSourceFilterListRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterListResponse> { static constexpr std::string_view value = "GetSourceFilterListResponse"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsRequest> { static constexpr std::string_view value = "GetSourceFilterDefaultSettingsRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsResponse> { static constexpr std::string_view value = "GetSourceFilterDefaultSettingsResponse"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::CreateSourceFilterRequest> { static constexpr std::string_view value = "CreateSourceFilterRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::RemoveSourceFilterRequest> { static constexpr std::string_view value = "RemoveSourceFilterRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterNameRequest> { static constexpr std::string_view value = "SetSourceFilterNameRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterRequest> { static constexpr std::string_view value = "GetSourceFilterRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterIndexRequest> { static constexpr std::string_view value = "SetSourceFilterIndexRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterSettingsRequest> { static constexpr std::string_view value = "SetSourceFilterSettingsRequest"; };
+template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterEnabledRequest> { static constexpr std::string_view value = "SetSourceFilterEnabledRequest"; };
+
+} // namespace rfl
+
+namespace ObsWebSocket::Protocol {
+
+template <>
+struct FieldCatalogExtras<CreateSourceFilterRequest> {
+	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
+		{.wireName = "filterSettings", .optionalBehavior = "Default settings used"},
+	}};
+};
+
+template <>
+struct FieldCatalogExtras<SetSourceFilterIndexRequest> {
+	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
+		{.wireName = "filterIndex", .hasRestrictionsOverride = true, .restrictionsOverride = ">= 0"},
+	}};
+};
+
+template <>
+struct FieldCatalogExtras<SetSourceFilterSettingsRequest> {
+	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
+		{.wireName = "overlay", .optionalBehavior = "true"},
+	}};
+};
+
+template <>
+struct RequestContract<GetSourceFilterKindListProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Gets an array of all available source filter kinds.\n\nSimilar to `GetInputKindList`",
+		.category = "filters",
+		.complexity = 2,
+		.initialVersion = "5.4.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<GetSourceFilterListProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Gets an array of all of a source's filters.",
+		.category = "filters",
+		.complexity = 2,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<GetSourceFilterDefaultSettingsProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Gets the default settings for a filter kind.",
+		.category = "filters",
+		.complexity = 3,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<CreateSourceFilterProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Creates a new filter, adding it to the specified source.",
+		.category = "filters",
+		.complexity = 3,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<RemoveSourceFilterProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Removes a filter from a source.",
+		.category = "filters",
+		.complexity = 2,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<SetSourceFilterNameProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Sets the name of a source filter (rename).",
+		.category = "filters",
+		.complexity = 2,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<GetSourceFilterProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Gets the info for a specific source filter.",
+		.category = "filters",
+		.complexity = 2,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<SetSourceFilterIndexProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Sets the index position of a filter on a source.",
+		.category = "filters",
+		.complexity = 3,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<SetSourceFilterSettingsProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Sets the settings of a source filter.",
+		.category = "filters",
+		.complexity = 3,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+template <>
+struct RequestContract<SetSourceFilterEnabledProc> {
+	static constexpr RequestContractMeta meta{
+		.description = "Sets the enable state of a source filter.",
+		.category = "filters",
+		.complexity = 3,
+		.initialVersion = "5.0.0",
+		.rpcVersion = -1,
+	};
+};
+
+} // namespace ObsWebSocket::Protocol

@@ -23,7 +23,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <obs.hpp>
 #include <util/platform.h>
 
-#include "utils/Obs.h"
 #include "plugin-macros.generated.h"
 
 #define CURRENT_RPC_VERSION 1

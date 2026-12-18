@@ -17,8 +17,17 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <rfl/Omittable.hpp>
+#include <rfl/json/Raw.hpp>
+
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/SceneItems.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ActionHelper.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_ObjectHelper.h"
+#include "../utils/Obs_SearchHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
@@ -180,8 +189,9 @@ RequestResult RequestHandler::DuplicateSceneItem(const Request &request)
 	obs_scene_t *destinationScene;
 	if (req->destinationSceneName.has_value() || req->destinationSceneUuid.has_value()) {
 		OBSSourceAutoRelease destinationSceneSource = Request::AcquireSource(
-			req->destinationCanvasUuid, req->destinationSceneName, req->destinationSceneUuid, "destinationCanvasUuid",
-			"destinationSceneName", "destinationSceneUuid", statusCode, comment);
+			OptionalStringPtr(req->destinationCanvasUuid), OptionalStringPtr(req->destinationSceneName),
+			OptionalStringPtr(req->destinationSceneUuid), "destinationCanvasUuid", "destinationSceneName",
+			"destinationSceneUuid", statusCode, comment);
 		if (!destinationSceneSource)
 			return RequestResult::Error(statusCode, comment);
 

@@ -19,8 +19,13 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <util/config-file.h>
 
-#include "Obs.h"
 #include "../obs-websocket.h"
+#include "../protocol/types/SceneTransform.h"
+#include "../protocol/types/Stats.h"
+#include "../protocol/types/Video.h"
+#include "ObsEnumConvert.h"
+#include "Obs_ObjectHelper.h"
+#include "Obs_StringHelper.h"
 #include "plugin-macros.generated.h"
 
 ObsWebSocket::Protocol::ObsStats Utils::Obs::ObjectHelper::GetStats()
