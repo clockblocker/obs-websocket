@@ -26,31 +26,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/SceneItems.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemListRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene to get the items of"},
-		{.name = "sceneUuid", .description = "UUID of the scene to get the items of"},
-	}};
-};
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::GetSceneItemListResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItems", .description = "Array of scene items in the scene"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetGroupSceneItemListRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the group is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the group to get the items of"},
-		{.name = "sceneUuid", .description = "UUID of the group to get the items of"},
 	}};
 };
 
@@ -80,16 +63,6 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemIdResponse, ObsWebSocke
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemSourceRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetSceneItemSourceResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "sourceName", .description = "Name of the source associated with the scene item"},
@@ -99,8 +72,7 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemSourceResponse, ObsWebS
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::CreateSceneItemRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 6> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
+	static constexpr std::array<FieldDoc, 5> fields = {{
 		{.name = "sceneName", .description = "Name of the scene to create the new item in"},
 		{.name = "sceneUuid", .description = "UUID of the scene to create the new item in"},
 		{.name = "sourceName", .description = "Name of the source to add to the scene"},
@@ -117,22 +89,8 @@ struct Documentation<ObsWebSocket::Protocol::CreateSceneItemResponse, ObsWebSock
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::RemoveSceneItemRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::DuplicateSceneItemRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 7> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 3> fields = {{
 		{.name = "destinationSceneName", .description = "Name of the scene to create the duplicated item in"},
 		{.name = "destinationSceneUuid", .description = "UUID of the scene to create the duplicated item in"},
 		{.name = "destinationCanvasUuid", .description = "UUID of the canvas the destination scene is in"},
@@ -147,16 +105,6 @@ struct Documentation<ObsWebSocket::Protocol::DuplicateSceneItemResponse, ObsWebS
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemTransformRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetSceneItemTransformResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemTransform", .description = "Object containing scene item transform info"},
@@ -165,22 +113,8 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemTransformResponse, ObsW
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemTransformRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemTransform", .description = "Object containing scene item transform info to update"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 	}};
 };
 
@@ -193,22 +127,8 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemEnabledResponse, ObsWeb
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemEnabled", .description = "New enable state of the scene item"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemLockedRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 	}};
 };
 
@@ -221,22 +141,8 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemLockedResponse, ObsWebS
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemLockedRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemLocked", .description = "New lock state of the scene item"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemIndexRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 	}};
 };
 
@@ -249,22 +155,8 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemIndexResponse, ObsWebSo
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemIndexRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemIndex", .description = "New index position of the scene item"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendModeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 	}};
 };
 
@@ -277,22 +169,8 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendModeResponse, ObsW
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemBlendModeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemBlendMode", .description = "New blend mode"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendMethodRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
 	}};
 };
 
@@ -305,54 +183,56 @@ struct Documentation<ObsWebSocket::Protocol::GetSceneItemBlendMethodResponse, Ob
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetSceneItemBlendMethodRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "sceneItemBlendMethod", .description = "New blend method"},
 	}};
 };
 
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemListRequest> { static constexpr std::string_view value = "GetSceneItemListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemListResponse> { static constexpr std::string_view value = "GetSceneItemListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetGroupSceneItemListRequest> { static constexpr std::string_view value = "GetGroupSceneItemListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetGroupSceneItemListResponse> { static constexpr std::string_view value = "GetGroupSceneItemListResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIdRequest> { static constexpr std::string_view value = "GetSceneItemIdRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIdResponse> { static constexpr std::string_view value = "GetSceneItemIdResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemSourceRequest> { static constexpr std::string_view value = "GetSceneItemSourceRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemSourceResponse> { static constexpr std::string_view value = "GetSceneItemSourceResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneItemRequest> { static constexpr std::string_view value = "CreateSceneItemRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateSceneItemResponse> { static constexpr std::string_view value = "CreateSceneItemResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RemoveSceneItemRequest> { static constexpr std::string_view value = "RemoveSceneItemRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::DuplicateSceneItemRequest> { static constexpr std::string_view value = "DuplicateSceneItemRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::DuplicateSceneItemResponse> { static constexpr std::string_view value = "DuplicateSceneItemResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemTransformRequest> { static constexpr std::string_view value = "GetSceneItemTransformRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemTransformResponse> { static constexpr std::string_view value = "GetSceneItemTransformResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemTransformRequest> { static constexpr std::string_view value = "SetSceneItemTransformRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemEnabledRequest> { static constexpr std::string_view value = "GetSceneItemEnabledRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemEnabledResponse> { static constexpr std::string_view value = "GetSceneItemEnabledResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemEnabledRequest> { static constexpr std::string_view value = "SetSceneItemEnabledRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemLockedRequest> { static constexpr std::string_view value = "GetSceneItemLockedRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemLockedResponse> { static constexpr std::string_view value = "GetSceneItemLockedResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemLockedRequest> { static constexpr std::string_view value = "SetSceneItemLockedRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIndexRequest> { static constexpr std::string_view value = "GetSceneItemIndexRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemIndexResponse> { static constexpr std::string_view value = "GetSceneItemIndexResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemIndexRequest> { static constexpr std::string_view value = "SetSceneItemIndexRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendModeRequest> { static constexpr std::string_view value = "GetSceneItemBlendModeRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendModeResponse> { static constexpr std::string_view value = "GetSceneItemBlendModeResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemBlendModeRequest> { static constexpr std::string_view value = "SetSceneItemBlendModeRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendMethodRequest> { static constexpr std::string_view value = "GetSceneItemBlendMethodRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemBlendMethodResponse> { static constexpr std::string_view value = "GetSceneItemBlendMethodResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemBlendMethodRequest> { static constexpr std::string_view value = "SetSceneItemBlendMethodRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemPrivateSettingsRequest> { static constexpr std::string_view value = "GetSceneItemPrivateSettingsRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneItemPrivateSettingsResponse> { static constexpr std::string_view value = "GetSceneItemPrivateSettingsResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSceneItemPrivateSettingsRequest> { static constexpr std::string_view value = "SetSceneItemPrivateSettingsRequest"; };
 
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<GetSceneItemListProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "sceneName", .description = "Name of the scene to get the items of"},
+		{.name = "sceneUuid", .description = "UUID of the scene to get the items of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetGroupSceneItemListProc> {
+	static constexpr std::array<rfl::FieldDoc, 3> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the group is in, if using the sceneName field"},
+		{.name = "sceneName", .description = "Name of the group to get the items of"},
+		{.name = "sceneUuid", .description = "UUID of the group to get the items of"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<GetSceneItemIdRequest> {

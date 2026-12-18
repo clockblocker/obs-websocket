@@ -27,6 +27,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../types/Ui.h"
 #include "../types/Video.h"
 #include "CatalogMeta.h"
+#include "SelectorProse.h"
 
 namespace rfl {
 

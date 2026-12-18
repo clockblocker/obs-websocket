@@ -98,6 +98,7 @@ target_sources(
           src/protocol/catalog/CatalogMeta.h
           src/protocol/catalog/CommonProse.h
           src/protocol/catalog/EnumCatalog.h
+          src/protocol/catalog/SelectorProse.h
           src/protocol/catalog/events/Canvases.h
           src/protocol/catalog/events/Config.h
           src/protocol/catalog/events/Filters.h
@@ -173,6 +174,7 @@ target_sources(
           src/protocol/types/SceneItems.h
           src/protocol/types/SceneTransform.h
           src/protocol/types/Scenes.h
+          src/protocol/types/Selectors.h
           src/protocol/types/Stats.h
           src/protocol/types/StatsSession.h
           src/protocol/types/Transitions.h

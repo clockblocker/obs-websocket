@@ -24,12 +24,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
 #include <rfl/Present.hpp>
 
 #include "../ObsProtocolEnums.h"
 #include "../types/Audio.h"
 #include "../types/DynamicObject.h"
 #include "../types/ListProperty.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -60,9 +62,7 @@ struct GetSpecialInputsResponse {
 };
 
 struct CreateInputRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
+	rfl::Flatten<SceneSelector> scene;
 	NonEmptyString inputName;
 	NonEmptyString inputKind;
 	std::optional<RawJsonObject> inputSettings;
@@ -74,14 +74,10 @@ struct CreateInputResponse {
 	int64_t sceneItemId = 0;
 };
 
-struct RemoveInputRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using RemoveInputRequest = InputSelector;
 
 struct SetInputNameRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	NonEmptyString newInputName;
 };
 
@@ -93,10 +89,7 @@ struct GetInputDefaultSettingsResponse {
 	RawJsonObject defaultInputSettings = MakeEmptyRawJsonObject();
 };
 
-struct GetInputSettingsRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputSettingsRequest = InputSelector;
 
 struct GetInputSettingsResponse {
 	RawJsonObject inputSettings = MakeEmptyRawJsonObject();
@@ -104,40 +97,29 @@ struct GetInputSettingsResponse {
 };
 
 struct SetInputSettingsRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	RawJsonObject inputSettings;
 	std::optional<bool> overlay;
 };
 
-struct GetInputMuteRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputMuteRequest = InputSelector;
 
 struct GetInputMuteResponse {
 	bool inputMuted = false;
 };
 
 struct SetInputMuteRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	bool inputMuted = false;
 };
 
-struct ToggleInputMuteRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using ToggleInputMuteRequest = InputSelector;
 
 struct ToggleInputMuteResponse {
 	bool inputMuted = false;
 };
 
-struct GetInputVolumeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputVolumeRequest = InputSelector;
 
 struct GetInputVolumeResponse {
 	double inputVolumeMul = 0.0;
@@ -145,105 +127,79 @@ struct GetInputVolumeResponse {
 };
 
 struct SetInputVolumeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	std::optional<VolumeMul> inputVolumeMul;
 	std::optional<VolumeDb> inputVolumeDb;
 };
 
-struct GetInputAudioBalanceRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputAudioBalanceRequest = InputSelector;
 
 struct GetInputAudioBalanceResponse {
 	double inputAudioBalance = 0.0;
 };
 
 struct SetInputAudioBalanceRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	NormalizedFloat inputAudioBalance;
 };
 
-struct GetInputAudioSyncOffsetRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputAudioSyncOffsetRequest = InputSelector;
 
 struct GetInputAudioSyncOffsetResponse {
 	int64_t inputAudioSyncOffset = 0;
 };
 
 struct SetInputAudioSyncOffsetRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	AudioSyncOffset inputAudioSyncOffset;
 };
 
-struct GetInputAudioMonitorTypeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputAudioMonitorTypeRequest = InputSelector;
 
 struct GetInputAudioMonitorTypeResponse {
 	ObsMonitoringType monitorType = ObsMonitoringType::OBS_MONITORING_TYPE_NONE;
 };
 
 struct SetInputAudioMonitorTypeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	ObsMonitoringType monitorType;
 };
 
-struct GetInputAudioTracksRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputAudioTracksRequest = InputSelector;
 
 struct GetInputAudioTracksResponse {
 	InputAudioTracks inputAudioTracks;
 };
 
 struct SetInputAudioTracksRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	InputAudioTracksPatch inputAudioTracks;
 };
 
-struct GetInputDeinterlaceModeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputDeinterlaceModeRequest = InputSelector;
 
 struct GetInputDeinterlaceModeResponse {
 	ObsDeinterlaceMode inputDeinterlaceMode = ObsDeinterlaceMode::OBS_DEINTERLACE_MODE_DISABLE;
 };
 
 struct SetInputDeinterlaceModeRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	ObsDeinterlaceMode inputDeinterlaceMode;
 };
 
-struct GetInputDeinterlaceFieldOrderRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
-};
+using GetInputDeinterlaceFieldOrderRequest = InputSelector;
 
 struct GetInputDeinterlaceFieldOrderResponse {
 	ObsDeinterlaceFieldOrder inputDeinterlaceFieldOrder = ObsDeinterlaceFieldOrder::OBS_DEINTERLACE_FIELD_ORDER_TOP;
 };
 
 struct SetInputDeinterlaceFieldOrderRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	ObsDeinterlaceFieldOrder inputDeinterlaceFieldOrder;
 };
 
 struct GetInputPropertiesListPropertyItemsRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	NonEmptyString propertyName;
 };
 
@@ -252,8 +208,7 @@ struct GetInputPropertiesListPropertyItemsResponse {
 };
 
 struct PressInputPropertiesButtonRequest {
-	std::optional<NonEmptyString> inputName;
-	std::optional<NonEmptyString> inputUuid;
+	rfl::Flatten<InputSelector> input;
 	NonEmptyString propertyName;
 };
 

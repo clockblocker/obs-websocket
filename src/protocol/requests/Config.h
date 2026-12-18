@@ -28,6 +28,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/json/Raw.hpp>
 
 #include "../types/DynamicObject.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
@@ -52,30 +53,20 @@ struct GetSceneCollectionListResponse {
 	std::vector<std::string> sceneCollections;
 };
 
-struct SetCurrentSceneCollectionRequest {
-	NonEmptyString sceneCollectionName;
-};
+using SetCurrentSceneCollectionRequest = SceneCollectionSelector;
 
-struct CreateSceneCollectionRequest {
-	NonEmptyString sceneCollectionName;
-};
+using CreateSceneCollectionRequest = SceneCollectionSelector;
 
 struct GetProfileListResponse {
 	std::string currentProfileName;
 	std::vector<std::string> profiles;
 };
 
-struct SetCurrentProfileRequest {
-	NonEmptyString profileName;
-};
+using SetCurrentProfileRequest = ProfileSelector;
 
-struct CreateProfileRequest {
-	NonEmptyString profileName;
-};
+using CreateProfileRequest = ProfileSelector;
 
-struct RemoveProfileRequest {
-	NonEmptyString profileName;
-};
+using RemoveProfileRequest = ProfileSelector;
 
 struct GetProfileParameterRequest {
 	NonEmptyString parameterCategory;

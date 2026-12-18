@@ -24,38 +24,31 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
+#include <rfl/Flatten.hpp>
+
 #include "../ObsProtocolEnums.h"
 #include "../types/DynamicObject.h"
 #include "../types/SceneItems.h"
 #include "../types/SceneTransform.h"
+#include "../types/Selectors.h"
 #include "../types/Validation.h"
 
 namespace ObsWebSocket::Protocol {
 
-struct GetSceneItemListRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using GetSceneItemListRequest = SceneSelector;
 
 struct GetSceneItemListResponse {
 	std::vector<SceneItemEntry> sceneItems;
 };
 
-struct GetGroupSceneItemListRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-};
+using GetGroupSceneItemListRequest = SceneSelector;
 
 struct GetGroupSceneItemListResponse {
 	std::vector<SceneItemEntry> sceneItems;
 };
 
 struct GetSceneItemIdRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
+	rfl::Flatten<SceneSelector> scene;
 	NonEmptyString sourceName;
 	std::optional<SearchOffset> searchOffset;
 };
@@ -64,12 +57,7 @@ struct GetSceneItemIdResponse {
 	int64_t sceneItemId = 0;
 };
 
-struct GetSceneItemSourceRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemSourceRequest = SceneItemSelector;
 
 struct GetSceneItemSourceResponse {
 	std::string sourceName;
@@ -77,9 +65,7 @@ struct GetSceneItemSourceResponse {
 };
 
 struct CreateSceneItemRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
+	rfl::Flatten<SceneSelector> scene;
 	std::optional<NonEmptyString> sourceName;
 	std::optional<NonEmptyString> sourceUuid;
 	std::optional<bool> sceneItemEnabled;
@@ -89,18 +75,10 @@ struct CreateSceneItemResponse {
 	int64_t sceneItemId = 0;
 };
 
-struct RemoveSceneItemRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using RemoveSceneItemRequest = SceneItemSelector;
 
 struct DuplicateSceneItemRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	std::optional<NonEmptyString> destinationSceneName;
 	std::optional<NonEmptyString> destinationSceneUuid;
 	std::optional<NonEmptyString> destinationCanvasUuid;
@@ -110,127 +88,74 @@ struct DuplicateSceneItemResponse {
 	int64_t sceneItemId = 0;
 };
 
-struct GetSceneItemTransformRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemTransformRequest = SceneItemSelector;
 
 struct GetSceneItemTransformResponse {
 	SceneItemTransform sceneItemTransform;
 };
 
 struct SetSceneItemTransformRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	SceneItemTransformPatch sceneItemTransform;
 };
 
-struct GetSceneItemEnabledRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemEnabledRequest = SceneItemSelector;
 
 struct GetSceneItemEnabledResponse {
 	bool sceneItemEnabled = false;
 };
 
 struct SetSceneItemEnabledRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	bool sceneItemEnabled = false;
 };
 
-struct GetSceneItemLockedRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemLockedRequest = SceneItemSelector;
 
 struct GetSceneItemLockedResponse {
 	bool sceneItemLocked = false;
 };
 
 struct SetSceneItemLockedRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	bool sceneItemLocked = false;
 };
 
-struct GetSceneItemIndexRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemIndexRequest = SceneItemSelector;
 
 struct GetSceneItemIndexResponse {
 	int sceneItemIndex = 0;
 };
 
 struct SetSceneItemIndexRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	SceneItemIndex sceneItemIndex;
 };
 
-struct GetSceneItemBlendModeRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemBlendModeRequest = SceneItemSelector;
 
 struct GetSceneItemBlendModeResponse {
 	ObsBlendingType sceneItemBlendMode = ObsBlendingType::OBS_BLEND_NORMAL;
 };
 
 struct SetSceneItemBlendModeRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	ObsBlendingType sceneItemBlendMode;
 };
 
-struct GetSceneItemBlendMethodRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemBlendMethodRequest = SceneItemSelector;
 
 struct GetSceneItemBlendMethodResponse {
 	ObsBlendingMethod sceneItemBlendMethod = ObsBlendingMethod::OBS_BLEND_METHOD_DEFAULT;
 };
 
 struct SetSceneItemBlendMethodRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	ObsBlendingMethod sceneItemBlendMethod;
 };
 
 /// Intentionally undocumented private settings request.
-struct GetSceneItemPrivateSettingsRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
-};
+using GetSceneItemPrivateSettingsRequest = SceneItemSelector;
 
 struct GetSceneItemPrivateSettingsResponse {
 	RawJsonObject sceneItemSettings = MakeEmptyRawJsonObject();
@@ -238,10 +163,7 @@ struct GetSceneItemPrivateSettingsResponse {
 
 /// Intentionally undocumented private settings request.
 struct SetSceneItemPrivateSettingsRequest {
-	std::optional<NonEmptyString> canvasUuid;
-	std::optional<NonEmptyString> sceneName;
-	std::optional<NonEmptyString> sceneUuid;
-	NonNegativeInt sceneItemId;
+	rfl::Flatten<SceneItemSelector> sceneItem;
 	RawJsonObject sceneItemSettings;
 };
 

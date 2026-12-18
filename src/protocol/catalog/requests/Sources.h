@@ -26,17 +26,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Sources.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceActiveRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
-		{.name = "sourceName", .description = "Name of the source to get the active state of"},
-		{.name = "sourceUuid", .description = "UUID of the source to get the active state of"},
-	}};
-};
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::GetSourceActiveResponse, ObsWebSocket::Protocol::ObsCatalog> {
@@ -80,19 +72,26 @@ struct Documentation<ObsWebSocket::Protocol::SaveSourceScreenshotRequest, ObsWeb
 	}};
 };
 
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceActiveRequest> { static constexpr std::string_view value = "GetSourceActiveRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceActiveResponse> { static constexpr std::string_view value = "GetSourceActiveResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceScreenshotRequest> { static constexpr std::string_view value = "GetSourceScreenshotRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceScreenshotResponse> { static constexpr std::string_view value = "GetSourceScreenshotResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SaveSourceScreenshotRequest> { static constexpr std::string_view value = "SaveSourceScreenshotRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourcePrivateSettingsRequest> { static constexpr std::string_view value = "GetSourcePrivateSettingsRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSourcePrivateSettingsResponse> { static constexpr std::string_view value = "GetSourcePrivateSettingsResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetSourcePrivateSettingsRequest> { static constexpr std::string_view value = "SetSourcePrivateSettingsRequest"; };
 
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<GetSourceActiveProc> {
+	static constexpr std::array<rfl::FieldDoc, 3> fields = {{
+		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
+		{.name = "sourceName", .description = "Name of the source to get the active state of"},
+		{.name = "sourceUuid", .description = "UUID of the source to get the active state of"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<GetSourceScreenshotRequest> {

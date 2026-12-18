@@ -26,16 +26,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/MediaInputs.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetMediaInputStatusRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the media input"},
-		{.name = "inputUuid", .description = "UUID of the media input"},
-	}};
-};
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::GetMediaInputStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
@@ -73,8 +66,6 @@ struct Documentation<ObsWebSocket::Protocol::TriggerMediaInputActionRequest, Obs
 	}};
 };
 
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetMediaInputStatusRequest> { static constexpr std::string_view value = "GetMediaInputStatusRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetMediaInputStatusResponse> { static constexpr std::string_view value = "GetMediaInputStatusResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetMediaInputCursorRequest> { static constexpr std::string_view value = "SetMediaInputCursorRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::OffsetMediaInputCursorRequest> { static constexpr std::string_view value = "OffsetMediaInputCursorRequest"; };
@@ -83,6 +74,15 @@ template <> struct SchemaName<ObsWebSocket::Protocol::TriggerMediaInputActionReq
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<GetMediaInputStatusProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the media input"},
+		{.name = "inputUuid", .description = "UUID of the media input"},
+	}};
+};
+
 
 template <>
 struct RequestContract<GetMediaInputStatusProc> {

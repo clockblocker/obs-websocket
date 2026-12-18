@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Outputs.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
 
@@ -72,13 +73,6 @@ struct Documentation<ObsWebSocket::Protocol::GetOutputListResponse, ObsWebSocket
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetOutputStatusRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "outputName", .description = "Output name"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetOutputStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 8> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
@@ -93,37 +87,9 @@ struct Documentation<ObsWebSocket::Protocol::GetOutputStatusResponse, ObsWebSock
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleOutputRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "outputName", .description = "Output name"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::ToggleOutputResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputActive", .description = "Whether the output is active"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::StartOutputRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "outputName", .description = "Output name"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::StopOutputRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "outputName", .description = "Output name"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetOutputSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "outputName", .description = "Output name"},
 	}};
 };
 
@@ -136,12 +102,10 @@ struct Documentation<ObsWebSocket::Protocol::GetOutputSettingsResponse, ObsWebSo
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetOutputSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "outputName", .description = "Output name"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "outputSettings", .description = "Output settings"},
 	}};
 };
-
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetVirtualCamStatusResponse> { static constexpr std::string_view value = "GetVirtualCamStatusResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleVirtualCamResponse> { static constexpr std::string_view value = "ToggleVirtualCamResponse"; };
@@ -149,13 +113,8 @@ template <> struct SchemaName<ObsWebSocket::Protocol::GetReplayBufferStatusRespo
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleReplayBufferResponse> { static constexpr std::string_view value = "ToggleReplayBufferResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetLastReplayBufferReplayResponse> { static constexpr std::string_view value = "GetLastReplayBufferReplayResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputListResponse> { static constexpr std::string_view value = "GetOutputListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputStatusRequest> { static constexpr std::string_view value = "GetOutputStatusRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputStatusResponse> { static constexpr std::string_view value = "GetOutputStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleOutputRequest> { static constexpr std::string_view value = "ToggleOutputRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleOutputResponse> { static constexpr std::string_view value = "ToggleOutputResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::StartOutputRequest> { static constexpr std::string_view value = "StartOutputRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::StopOutputRequest> { static constexpr std::string_view value = "StopOutputRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputSettingsRequest> { static constexpr std::string_view value = "GetOutputSettingsRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetOutputSettingsResponse> { static constexpr std::string_view value = "GetOutputSettingsResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetOutputSettingsRequest> { static constexpr std::string_view value = "SetOutputSettingsRequest"; };
 

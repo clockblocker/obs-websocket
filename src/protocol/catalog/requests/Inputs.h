@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Inputs.h"
 #include "../CatalogMeta.h"
+#include "../SelectorProse.h"
 
 namespace rfl {
 
@@ -71,8 +72,7 @@ struct Documentation<ObsWebSocket::Protocol::GetSpecialInputsResponse, ObsWebSoc
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::CreateInputRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 7> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
+	static constexpr std::array<FieldDoc, 6> fields = {{
 		{.name = "sceneName", .description = "Name of the scene to add the input to as a scene item"},
 		{.name = "sceneUuid", .description = "UUID of the scene to add the input to as a scene item"},
 		{.name = "inputName", .description = "Name of the new input to created"},
@@ -87,14 +87,6 @@ struct Documentation<ObsWebSocket::Protocol::CreateInputResponse, ObsWebSocket::
 	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputUuid", .description = "UUID of the newly created input"},
 		{.name = "sceneItemId", .description = "ID of the newly created scene item"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::RemoveInputRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to remove"},
-		{.name = "inputUuid", .description = "UUID of the input to remove"},
 	}};
 };
 
@@ -122,14 +114,6 @@ struct Documentation<ObsWebSocket::Protocol::GetInputDefaultSettingsResponse, Ob
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to get the settings of"},
-		{.name = "inputUuid", .description = "UUID of the input to get the settings of"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetInputSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 2> fields = {{
 		{.name = "inputSettings", .description = "Object of settings for the input"},
@@ -144,14 +128,6 @@ struct Documentation<ObsWebSocket::Protocol::SetInputSettingsRequest, ObsWebSock
 		{.name = "inputUuid", .description = "UUID of the input to set the settings of"},
 		{.name = "inputSettings", .description = "Object of settings to apply"},
 		{.name = "overlay", .description = "True == apply the settings on top of existing ones, False == reset the input to its defaults, then apply settings."},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputMuteRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of input to get the mute state of"},
-		{.name = "inputUuid", .description = "UUID of input to get the mute state of"},
 	}};
 };
 
@@ -172,25 +148,9 @@ struct Documentation<ObsWebSocket::Protocol::SetInputMuteRequest, ObsWebSocket::
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleInputMuteRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to toggle the mute state of"},
-		{.name = "inputUuid", .description = "UUID of the input to toggle the mute state of"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::ToggleInputMuteResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputMuted", .description = "Whether the input has been muted or unmuted"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputVolumeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to get the volume of"},
-		{.name = "inputUuid", .description = "UUID of the input to get the volume of"},
 	}};
 };
 
@@ -213,14 +173,6 @@ struct Documentation<ObsWebSocket::Protocol::SetInputVolumeRequest, ObsWebSocket
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputAudioBalanceRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to get the audio balance of"},
-		{.name = "inputUuid", .description = "UUID of the input to get the audio balance of"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetInputAudioBalanceResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputAudioBalance", .description = "Audio balance value from 0.0-1.0"},
@@ -233,14 +185,6 @@ struct Documentation<ObsWebSocket::Protocol::SetInputAudioBalanceRequest, ObsWeb
 		{.name = "inputName", .description = "Name of the input to set the audio balance of"},
 		{.name = "inputUuid", .description = "UUID of the input to set the audio balance of"},
 		{.name = "inputAudioBalance", .description = "New audio balance value"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputAudioSyncOffsetRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to get the audio sync offset of"},
-		{.name = "inputUuid", .description = "UUID of the input to get the audio sync offset of"},
 	}};
 };
 
@@ -261,14 +205,6 @@ struct Documentation<ObsWebSocket::Protocol::SetInputAudioSyncOffsetRequest, Obs
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputAudioMonitorTypeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input to get the audio monitor type of"},
-		{.name = "inputUuid", .description = "UUID of the input to get the audio monitor type of"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetInputAudioMonitorTypeResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "monitorType", .description = "Audio monitor type"},
@@ -285,14 +221,6 @@ struct Documentation<ObsWebSocket::Protocol::SetInputAudioMonitorTypeRequest, Ob
 };
 
 template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputAudioTracksRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-	}};
-};
-
-template <>
 struct Documentation<ObsWebSocket::Protocol::GetInputAudioTracksResponse, ObsWebSocket::Protocol::ObsCatalog> {
 	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputAudioTracks", .description = "Object of audio tracks and associated enable states"},
@@ -301,18 +229,8 @@ struct Documentation<ObsWebSocket::Protocol::GetInputAudioTracksResponse, ObsWeb
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetInputAudioTracksRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputAudioTracks", .description = "Track settings to apply"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputDeinterlaceModeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
 	}};
 };
 
@@ -325,18 +243,8 @@ struct Documentation<ObsWebSocket::Protocol::GetInputDeinterlaceModeResponse, Ob
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetInputDeinterlaceModeRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputDeinterlaceMode", .description = "Deinterlace mode for the input"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetInputDeinterlaceFieldOrderRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
 	}};
 };
 
@@ -349,18 +257,14 @@ struct Documentation<ObsWebSocket::Protocol::GetInputDeinterlaceFieldOrderRespon
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::SetInputDeinterlaceFieldOrderRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "inputDeinterlaceFieldOrder", .description = "Deinterlace field order for the input"},
 	}};
 };
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::GetInputPropertiesListPropertyItemsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "propertyName", .description = "Name of the list property to get the items of"},
 	}};
 };
@@ -374,13 +278,10 @@ struct Documentation<ObsWebSocket::Protocol::GetInputPropertiesListPropertyItems
 
 template <>
 struct Documentation<ObsWebSocket::Protocol::PressInputPropertiesButtonRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
+	static constexpr std::array<FieldDoc, 1> fields = {{
 		{.name = "propertyName", .description = "Name of the button property to press"},
 	}};
 };
-
 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputListRequest> { static constexpr std::string_view value = "GetInputListRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputListResponse> { static constexpr std::string_view value = "GetInputListResponse"; };
@@ -389,37 +290,26 @@ template <> struct SchemaName<ObsWebSocket::Protocol::GetInputKindListResponse> 
 template <> struct SchemaName<ObsWebSocket::Protocol::GetSpecialInputsResponse> { static constexpr std::string_view value = "GetSpecialInputsResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateInputRequest> { static constexpr std::string_view value = "CreateInputRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::CreateInputResponse> { static constexpr std::string_view value = "CreateInputResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RemoveInputRequest> { static constexpr std::string_view value = "RemoveInputRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputNameRequest> { static constexpr std::string_view value = "SetInputNameRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDefaultSettingsRequest> { static constexpr std::string_view value = "GetInputDefaultSettingsRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDefaultSettingsResponse> { static constexpr std::string_view value = "GetInputDefaultSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputSettingsRequest> { static constexpr std::string_view value = "GetInputSettingsRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputSettingsResponse> { static constexpr std::string_view value = "GetInputSettingsResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputSettingsRequest> { static constexpr std::string_view value = "SetInputSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputMuteRequest> { static constexpr std::string_view value = "GetInputMuteRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputMuteResponse> { static constexpr std::string_view value = "GetInputMuteResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputMuteRequest> { static constexpr std::string_view value = "SetInputMuteRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleInputMuteRequest> { static constexpr std::string_view value = "ToggleInputMuteRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::ToggleInputMuteResponse> { static constexpr std::string_view value = "ToggleInputMuteResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputVolumeRequest> { static constexpr std::string_view value = "GetInputVolumeRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputVolumeResponse> { static constexpr std::string_view value = "GetInputVolumeResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputVolumeRequest> { static constexpr std::string_view value = "SetInputVolumeRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioBalanceRequest> { static constexpr std::string_view value = "GetInputAudioBalanceRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioBalanceResponse> { static constexpr std::string_view value = "GetInputAudioBalanceResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputAudioBalanceRequest> { static constexpr std::string_view value = "SetInputAudioBalanceRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioSyncOffsetRequest> { static constexpr std::string_view value = "GetInputAudioSyncOffsetRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioSyncOffsetResponse> { static constexpr std::string_view value = "GetInputAudioSyncOffsetResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputAudioSyncOffsetRequest> { static constexpr std::string_view value = "SetInputAudioSyncOffsetRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioMonitorTypeRequest> { static constexpr std::string_view value = "GetInputAudioMonitorTypeRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioMonitorTypeResponse> { static constexpr std::string_view value = "GetInputAudioMonitorTypeResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputAudioMonitorTypeRequest> { static constexpr std::string_view value = "SetInputAudioMonitorTypeRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioTracksRequest> { static constexpr std::string_view value = "GetInputAudioTracksRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputAudioTracksResponse> { static constexpr std::string_view value = "GetInputAudioTracksResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputAudioTracksRequest> { static constexpr std::string_view value = "SetInputAudioTracksRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDeinterlaceModeRequest> { static constexpr std::string_view value = "GetInputDeinterlaceModeRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDeinterlaceModeResponse> { static constexpr std::string_view value = "GetInputDeinterlaceModeResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputDeinterlaceModeRequest> { static constexpr std::string_view value = "SetInputDeinterlaceModeRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDeinterlaceFieldOrderRequest> { static constexpr std::string_view value = "GetInputDeinterlaceFieldOrderRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputDeinterlaceFieldOrderResponse> { static constexpr std::string_view value = "GetInputDeinterlaceFieldOrderResponse"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::SetInputDeinterlaceFieldOrderRequest> { static constexpr std::string_view value = "SetInputDeinterlaceFieldOrderRequest"; };
 template <> struct SchemaName<ObsWebSocket::Protocol::GetInputPropertiesListPropertyItemsRequest> { static constexpr std::string_view value = "GetInputPropertiesListPropertyItemsRequest"; };
@@ -429,6 +319,71 @@ template <> struct SchemaName<ObsWebSocket::Protocol::PressInputPropertiesButton
 } // namespace rfl
 
 namespace ObsWebSocket::Protocol {
+
+template <>
+struct RequestFieldDocOverrides<RemoveInputProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to remove"},
+		{.name = "inputUuid", .description = "UUID of the input to remove"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputSettingsProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to get the settings of"},
+		{.name = "inputUuid", .description = "UUID of the input to get the settings of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputMuteProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of input to get the mute state of"},
+		{.name = "inputUuid", .description = "UUID of input to get the mute state of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<ToggleInputMuteProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to toggle the mute state of"},
+		{.name = "inputUuid", .description = "UUID of the input to toggle the mute state of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputVolumeProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to get the volume of"},
+		{.name = "inputUuid", .description = "UUID of the input to get the volume of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputAudioBalanceProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to get the audio balance of"},
+		{.name = "inputUuid", .description = "UUID of the input to get the audio balance of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputAudioSyncOffsetProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to get the audio sync offset of"},
+		{.name = "inputUuid", .description = "UUID of the input to get the audio sync offset of"},
+	}};
+};
+
+template <>
+struct RequestFieldDocOverrides<GetInputAudioMonitorTypeProc> {
+	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
+		{.name = "inputName", .description = "Name of the input to get the audio monitor type of"},
+		{.name = "inputUuid", .description = "UUID of the input to get the audio monitor type of"},
+	}};
+};
+
 
 template <>
 struct FieldCatalogExtras<GetInputListRequest> {
