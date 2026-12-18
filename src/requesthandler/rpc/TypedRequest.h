@@ -24,6 +24,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string_view>
 #include <utility>
 
+#include <rfl/Result.hpp>
+
 #include "Request.h"
 #include "RequestResult.h"
 #include "../../protocol/RequestCodecCore.h"
@@ -32,13 +34,13 @@ namespace ObsWebSocket::Rpc {
 
 /// Parses and validates `request.RequestDataRaw` directly into typed C++ DTO `ReqT`
 /// using reflect-cpp's native zero-DOM JSON reader (no runtime yyjson, no DOM copy,
-/// no intermediate std::variant<ReqT, MappedRequestError>).
+/// no intermediate std::optional<ReqT> move/wrapper).
 template <class ReqT, class... Ps>
-inline std::optional<ReqT> ParseRequest(const Request &request, RequestStatus::RequestStatus &statusCode, std::string &comment)
+inline rfl::Result<ReqT> ParseRequest(const Request &request, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
 	if (request.HasRequestData && !Protocol::IsRawJsonObject(request.RequestDataRaw)) [[unlikely]] {
 		Protocol::PopulateNonObjectRequestError(statusCode, comment);
-		return std::nullopt;
+		return rfl::error(rfl::Error{});
 	}
 
 	const std::string_view payload =
@@ -47,9 +49,8 @@ inline std::optional<ReqT> ParseRequest(const Request &request, RequestStatus::R
 	if (!parsed) [[unlikely]] {
 		Protocol::PopulateParseRequestError(request.HasRequestData, parsed.error(), request.RequestDataRaw, statusCode,
 						    comment);
-		return std::nullopt;
 	}
-	return std::move(*parsed);
+	return parsed;
 }
 
 /// Serializes typed C++ response DTO `RespT` directly into a compact JSON string
