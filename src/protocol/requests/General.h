@@ -22,9 +22,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <rfl/Extend.hpp>
+#include <rfl/SchemaName.hpp>
 
 #include "../types/DynamicObject.h"
 #include "../types/Stats.h"
@@ -82,3 +84,13 @@ struct SleepRequest {
 };
 
 } // namespace ObsWebSocket::Protocol
+
+namespace rfl {
+
+// Co-located with the projected rfl::Extend alias so every TU (narrow or catalog) sees the same SchemaName.
+template <>
+struct SchemaName<ObsWebSocket::Protocol::GetStatsResponse> {
+	static constexpr std::string_view value = "GetStatsResponse";
+};
+
+} // namespace rfl

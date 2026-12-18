@@ -20,18 +20,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/General.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetVersionResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 7> fields = {{
+consteval auto DescribeFields(DocFor<GetVersionResponse>)
+{
+	return rfl::doc({
 		{.name = "obsVersion", .description = "Current OBS Studio version"},
 		{.name = "obsWebSocketVersion", .description = "Current obs-websocket version"},
 		{.name = "rpcVersion", .description = "Current latest obs-websocket RPC version"},
@@ -39,12 +36,12 @@ struct Documentation<ObsWebSocket::Protocol::GetVersionResponse, ObsWebSocket::P
 		{.name = "supportedImageFormats", .description = "Image formats available in `GetSourceScreenshot` and `SaveSourceScreenshot` requests."},
 		{.name = "platform", .description = "Name of the platform. Usually `windows`, `macos`, or `ubuntu` (linux flavor). Not guaranteed to be any of those"},
 		{.name = "platformDescription", .description = "Description of the platform, like `Windows 10 (10.0)`"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetStatsResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 11> fields = {{
+consteval auto DescribeFields(DocFor<GetStatsResponse>)
+{
+	return rfl::doc({
 		{.name = "cpuUsage", .description = "Current CPU usage in percent"},
 		{.name = "memoryUsage", .description = "Amount of memory in MB currently being used by OBS"},
 		{.name = "availableDiskSpace", .description = "Available disk space on the device being used for recording storage"},
@@ -56,79 +53,64 @@ struct Documentation<ObsWebSocket::Protocol::GetStatsResponse, ObsWebSocket::Pro
 		{.name = "outputTotalFrames", .description = "Total number of frames outputted by the output thread"},
 		{.name = "webSocketSessionIncomingMessages", .description = "Total number of messages received by obs-websocket from the client"},
 		{.name = "webSocketSessionOutgoingMessages", .description = "Total number of messages sent by obs-websocket to the client"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::BroadcastCustomEventRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<BroadcastCustomEventRequest>)
+{
+	return rfl::doc({
 		{.name = "eventData", .description = "Data payload to emit to all receivers"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CallVendorRequestRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<CallVendorRequestRequest>)
+{
+	return rfl::doc({
 		{.name = "vendorName", .description = "Name of the vendor to use"},
 		{.name = "requestType", .description = "The request type to call"},
 		{.name = "requestData", .description = "Object containing appropriate request data"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CallVendorRequestResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<CallVendorRequestResponse>)
+{
+	return rfl::doc({
 		{.name = "vendorName", .description = "Echoed of `vendorName`"},
 		{.name = "requestType", .description = "Echoed of `requestType`"},
 		{.name = "responseData", .description = "Object containing appropriate response data. {} if request does not provide any response data"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetHotkeyListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetHotkeyListResponse>)
+{
+	return rfl::doc({
 		{.name = "hotkeys", .description = "Array of hotkey names"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::TriggerHotkeyByNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<TriggerHotkeyByNameRequest>)
+{
+	return rfl::doc({
 		{.name = "hotkeyName", .description = "Name of the hotkey to trigger"},
 		{.name = "contextName", .description = "Name of context of the hotkey to trigger"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::TriggerHotkeyByKeySequenceRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<TriggerHotkeyByKeySequenceRequest>)
+{
+	return rfl::doc({
 		{.name = "keyId", .description = "The OBS key ID to use. See https://github.com/obsproject/obs-studio/blob/master/libobs/obs-hotkeys.h"},
 		{.name = "keyModifiers", .description = "Object containing key modifiers to apply"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SleepRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SleepRequest>)
+{
+	return rfl::doc({
 		{.name = "sleepMillis", .description = "Number of milliseconds to sleep for (if `SERIAL_REALTIME` mode)"},
 		{.name = "sleepFrames", .description = "Number of frames to sleep for (if `SERIAL_FRAME` mode)"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetVersionResponse> { static constexpr std::string_view value = "GetVersionResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetStatsResponse> { static constexpr std::string_view value = "GetStatsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::BroadcastCustomEventRequest> { static constexpr std::string_view value = "BroadcastCustomEventRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CallVendorRequestRequest> { static constexpr std::string_view value = "CallVendorRequestRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CallVendorRequestResponse> { static constexpr std::string_view value = "CallVendorRequestResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetHotkeyListResponse> { static constexpr std::string_view value = "GetHotkeyListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::TriggerHotkeyByNameRequest> { static constexpr std::string_view value = "TriggerHotkeyByNameRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::TriggerHotkeyByKeySequenceRequest> { static constexpr std::string_view value = "TriggerHotkeyByKeySequenceRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SleepRequest> { static constexpr std::string_view value = "SleepRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct FieldCatalogExtras<KeyModifiers> {

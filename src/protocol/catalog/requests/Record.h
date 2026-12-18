@@ -20,64 +20,50 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/Record.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetRecordStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
+consteval auto DescribeFields(DocFor<GetRecordStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "Whether the output is active"},
 		{.name = "outputPaused", .description = "Whether the output is paused"},
 		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
 		{.name = "outputDuration", .description = "Current duration in milliseconds for the output"},
 		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleRecordResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleRecordResponse>)
+{
+	return rfl::doc({
 		{.name = "outputActive", .description = "The new active state of the output"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::StopRecordResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<StopRecordResponse>)
+{
+	return rfl::doc({
 		{.name = "outputPath", .description = "File name for the saved recording"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::ToggleRecordPauseResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<ToggleRecordPauseResponse>)
+{
+	return rfl::doc({
 		{.name = "outputPaused", .description = "Whether the recording output is now paused"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateRecordChapterRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<CreateRecordChapterRequest>)
+{
+	return rfl::doc({
 		{.name = "chapterName", .description = "Name of the new chapter"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetRecordStatusResponse> { static constexpr std::string_view value = "GetRecordStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleRecordResponse> { static constexpr std::string_view value = "ToggleRecordResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::StopRecordResponse> { static constexpr std::string_view value = "StopRecordResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ToggleRecordPauseResponse> { static constexpr std::string_view value = "ToggleRecordPauseResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateRecordChapterRequest> { static constexpr std::string_view value = "CreateRecordChapterRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct FieldCatalogExtras<ToggleRecordPauseResponse> {

@@ -20,60 +20,48 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/MediaInputs.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetMediaInputStatusResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<GetMediaInputStatusResponse>)
+{
+	return rfl::doc({
 		{.name = "mediaState", .description = "State of the media input"},
 		{.name = "mediaDuration", .description = "Total duration of the playing media in milliseconds. `null` if not playing"},
 		{.name = "mediaCursor", .description = "Position of the cursor in milliseconds. `null` if not playing"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetMediaInputCursorRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SetMediaInputCursorRequest>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaCursor", .description = "New cursor position to set"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::OffsetMediaInputCursorRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<OffsetMediaInputCursorRequest>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaCursorOffset", .description = "Value to offset the current cursor position by"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::TriggerMediaInputActionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<TriggerMediaInputActionRequest>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the media input"},
 		{.name = "inputUuid", .description = "UUID of the media input"},
 		{.name = "mediaAction", .description = "Identifier of the `ObsMediaInputAction` enum"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetMediaInputStatusResponse> { static constexpr std::string_view value = "GetMediaInputStatusResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetMediaInputCursorRequest> { static constexpr std::string_view value = "SetMediaInputCursorRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OffsetMediaInputCursorRequest> { static constexpr std::string_view value = "OffsetMediaInputCursorRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::TriggerMediaInputActionRequest> { static constexpr std::string_view value = "TriggerMediaInputActionRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct RequestFieldDocOverrides<GetMediaInputStatusProc> {
@@ -82,7 +70,6 @@ struct RequestFieldDocOverrides<GetMediaInputStatusProc> {
 		{.name = "inputUuid", .description = "UUID of the media input"},
 	}};
 };
-
 
 consteval ContractDoc Describe(DocFor<GetMediaInputStatusProc>)
 {

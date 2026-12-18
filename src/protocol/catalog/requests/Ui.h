@@ -20,65 +20,52 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/Ui.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetStudioModeEnabledResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetStudioModeEnabledResponse>)
+{
+	return rfl::doc({
 		{.name = "studioModeEnabled", .description = "Whether studio mode is enabled"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetStudioModeEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetStudioModeEnabledRequest>)
+{
+	return rfl::doc({
 		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetMonitorListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetMonitorListResponse>)
+{
+	return rfl::doc({
 		{.name = "monitors", .description = "a list of detected monitors with some information"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::OpenVideoMixProjectorRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<OpenVideoMixProjectorRequest>)
+{
+	return rfl::doc({
 		{.name = "videoMixType", .description = "Type of mix to open"},
 		{.name = "monitorIndex", .description = "Monitor index, use `GetMonitorList` to obtain index"},
 		{.name = "projectorGeometry", .description = "Size/Position data for a windowed projector, in Qt Base64 encoded format. Mutually exclusive with `monitorIndex`"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::OpenSourceProjectorRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<OpenSourceProjectorRequest>)
+{
+	return rfl::doc({
 		{.name = "sourceName", .description = "Name of the source to open a projector for"},
 		{.name = "sourceUuid", .description = "UUID of the source to open a projector for"},
 		{.name = "monitorIndex", .description = "Monitor index, use `GetMonitorList` to obtain index"},
 		{.name = "projectorGeometry", .description = "Size/Position data for a windowed projector, in Qt Base64 encoded format. Mutually exclusive with `monitorIndex`"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetStudioModeEnabledResponse> { static constexpr std::string_view value = "GetStudioModeEnabledResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetStudioModeEnabledRequest> { static constexpr std::string_view value = "SetStudioModeEnabledRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetMonitorListResponse> { static constexpr std::string_view value = "GetMonitorListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OpenVideoMixProjectorRequest> { static constexpr std::string_view value = "OpenVideoMixProjectorRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::OpenSourceProjectorRequest> { static constexpr std::string_view value = "OpenSourceProjectorRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct RequestFieldDocOverrides<OpenInputPropertiesDialogProc> {
@@ -103,7 +90,6 @@ struct RequestFieldDocOverrides<OpenInputInteractDialogProc> {
 		{.name = "inputUuid", .description = "UUID of the input to open the dialog of"},
 	}};
 };
-
 
 template <>
 struct FieldCatalogExtras<OpenVideoMixProjectorRequest> {

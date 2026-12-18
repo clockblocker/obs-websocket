@@ -19,69 +19,52 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/Config.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentSceneCollectionChangingEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "sceneCollectionName", .description = "Name of the current scene collection"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentSceneCollectionChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "sceneCollectionName", .description = "Name of the new scene collection"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneCollectionListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "sceneCollections", .description = "Updated list of scene collections"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentProfileChangingEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profileName", .description = "Name of the current profile"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentProfileChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profileName", .description = "Name of the new profile"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::ProfileListChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "profiles", .description = "Updated list of profiles"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneCollectionChangingEventData> { static constexpr std::string_view value = "CurrentSceneCollectionChangingEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneCollectionChangedEventData> { static constexpr std::string_view value = "CurrentSceneCollectionChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneCollectionListChangedEventData> { static constexpr std::string_view value = "SceneCollectionListChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentProfileChangingEventData> { static constexpr std::string_view value = "CurrentProfileChangingEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentProfileChangedEventData> { static constexpr std::string_view value = "CurrentProfileChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ProfileListChangedEventData> { static constexpr std::string_view value = "ProfileListChangedEventData"; };
-
-} // namespace rfl
-
 namespace ObsWebSocket::Protocol {
+
+consteval auto DescribeFields(DocFor<CurrentSceneCollectionChangingEventData>)
+{
+	return rfl::doc({
+		{.name = "sceneCollectionName", .description = "Name of the current scene collection"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<CurrentSceneCollectionChangedEventData>)
+{
+	return rfl::doc({
+		{.name = "sceneCollectionName", .description = "Name of the new scene collection"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<SceneCollectionListChangedEventData>)
+{
+	return rfl::doc({
+		{.name = "sceneCollections", .description = "Updated list of scene collections"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<CurrentProfileChangingEventData>)
+{
+	return rfl::doc({
+		{.name = "profileName", .description = "Name of the current profile"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<CurrentProfileChangedEventData>)
+{
+	return rfl::doc({
+		{.name = "profileName", .description = "Name of the new profile"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<ProfileListChangedEventData>)
+{
+	return rfl::doc({
+		{.name = "profiles", .description = "Updated list of profiles"},
+	});
+}
 
 consteval ContractDoc Describe(DocFor<CurrentSceneCollectionChangingEvent>)
 {

@@ -19,19 +19,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/Inputs.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputCreatedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 7> fields = {{
+consteval auto DescribeFields(DocFor<InputCreatedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputKind", .description = "The kind of the input"},
@@ -39,133 +34,114 @@ struct Documentation<ObsWebSocket::Protocol::InputCreatedEventData, ObsWebSocket
 		{.name = "inputKindCaps", .description = "Bitflag value for the caps that an input supports. See obs_source_info.output_flags in the libobs docs"},
 		{.name = "inputSettings", .description = "The settings configured to the input when it was created"},
 		{.name = "defaultInputSettings", .description = "The default settings for the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputRemovedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<InputRemovedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputNameChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputNameChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "oldInputName", .description = "Old name of the input"},
 		{.name = "inputName", .description = "New name of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputSettingsChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputSettingsChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputSettings", .description = "New settings object of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputActiveStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputActiveStateChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "videoActive", .description = "Whether the input is active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputShowStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputShowStateChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "videoShowing", .description = "Whether the input is showing"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputMuteStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputMuteStateChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputMuted", .description = "Whether the input is muted"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputVolumeChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<InputVolumeChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputVolumeMul", .description = "New volume level multiplier"},
 		{.name = "inputVolumeDb", .description = "New volume level in dB"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputAudioBalanceChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputAudioBalanceChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioBalance", .description = "New audio balance value of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputAudioSyncOffsetChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputAudioSyncOffsetChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioSyncOffset", .description = "New sync offset in milliseconds"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputAudioTracksChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputAudioTracksChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "inputAudioTracks", .description = "Object of audio tracks along with their associated enable states"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputAudioMonitorTypeChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<InputAudioMonitorTypeChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "inputName", .description = "Name of the input"},
 		{.name = "inputUuid", .description = "UUID of the input"},
 		{.name = "monitorType", .description = "New monitor type of the input"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::InputVolumeMetersEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<InputVolumeMetersEventData>)
+{
+	return rfl::doc({
 		{.name = "inputs", .description = "Array of active inputs with their associated volume levels"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::InputCreatedEventData> { static constexpr std::string_view value = "InputCreatedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputRemovedEventData> { static constexpr std::string_view value = "InputRemovedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputNameChangedEventData> { static constexpr std::string_view value = "InputNameChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputSettingsChangedEventData> { static constexpr std::string_view value = "InputSettingsChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputActiveStateChangedEventData> { static constexpr std::string_view value = "InputActiveStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputShowStateChangedEventData> { static constexpr std::string_view value = "InputShowStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputMuteStateChangedEventData> { static constexpr std::string_view value = "InputMuteStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputVolumeChangedEventData> { static constexpr std::string_view value = "InputVolumeChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputAudioBalanceChangedEventData> { static constexpr std::string_view value = "InputAudioBalanceChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputAudioSyncOffsetChangedEventData> { static constexpr std::string_view value = "InputAudioSyncOffsetChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputAudioTracksChangedEventData> { static constexpr std::string_view value = "InputAudioTracksChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputAudioMonitorTypeChangedEventData> { static constexpr std::string_view value = "InputAudioMonitorTypeChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::InputVolumeMetersEventData> { static constexpr std::string_view value = "InputVolumeMetersEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<InputCreatedEvent>)
 {

@@ -20,35 +20,32 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/Transitions.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetTransitionKindListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetTransitionKindListResponse>)
+{
+	return rfl::doc({
 		{.name = "transitionKinds", .description = "Array of transition kinds"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneTransitionListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneTransitionListResponse>)
+{
+	return rfl::doc({
 		{.name = "currentSceneTransitionName", .description = "Name of the current scene transition. Can be null"},
 		{.name = "currentSceneTransitionUuid", .description = "UUID of the current scene transition. Can be null"},
 		{.name = "currentSceneTransitionKind", .description = "Kind of the current scene transition. Can be null"},
 		{.name = "transitions", .description = "Array of transitions"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetCurrentSceneTransitionResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 7> fields = {{
+consteval auto DescribeFields(DocFor<GetCurrentSceneTransitionResponse>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Name of the transition"},
 		{.name = "transitionUuid", .description = "UUID of the transition"},
 		{.name = "transitionKind", .description = "Kind of the transition"},
@@ -56,59 +53,45 @@ struct Documentation<ObsWebSocket::Protocol::GetCurrentSceneTransitionResponse, 
 		{.name = "transitionDuration", .description = "Configured transition duration in milliseconds. `null` if transition is fixed"},
 		{.name = "transitionConfigurable", .description = "Whether the transition supports being configured"},
 		{.name = "transitionSettings", .description = "Object of settings for the transition. `null` if transition is not configurable"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetCurrentSceneTransitionRequest>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Name of the transition to make active"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionDurationRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetCurrentSceneTransitionDurationRequest>)
+{
+	return rfl::doc({
 		{.name = "transitionDuration", .description = "Duration in milliseconds"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetCurrentSceneTransitionSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SetCurrentSceneTransitionSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "transitionSettings", .description = "Settings object to apply to the transition. Can be `{}`"},
 		{.name = "overlay", .description = "Whether to overlay over the current settings or replace them"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetCurrentSceneTransitionCursorResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetCurrentSceneTransitionCursorResponse>)
+{
+	return rfl::doc({
 		{.name = "transitionCursor", .description = "Cursor position, between 0.0 and 1.0"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetTBarPositionRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SetTBarPositionRequest>)
+{
+	return rfl::doc({
 		{.name = "position", .description = "New position"},
 		{.name = "release", .description = "Whether to release the TBar. Only set `false` if you know that you will be sending another position update"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetTransitionKindListResponse> { static constexpr std::string_view value = "GetTransitionKindListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneTransitionListResponse> { static constexpr std::string_view value = "GetSceneTransitionListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetCurrentSceneTransitionResponse> { static constexpr std::string_view value = "GetCurrentSceneTransitionResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentSceneTransitionRequest> { static constexpr std::string_view value = "SetCurrentSceneTransitionRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentSceneTransitionDurationRequest> { static constexpr std::string_view value = "SetCurrentSceneTransitionDurationRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetCurrentSceneTransitionSettingsRequest> { static constexpr std::string_view value = "SetCurrentSceneTransitionSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetCurrentSceneTransitionCursorResponse> { static constexpr std::string_view value = "GetCurrentSceneTransitionCursorResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetTBarPositionRequest> { static constexpr std::string_view value = "SetTBarPositionRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct FieldCatalogExtras<SetCurrentSceneTransitionSettingsRequest> {

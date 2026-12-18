@@ -21,8 +21,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 #include <rfl/Omit.hpp>
+#include <rfl/SchemaName.hpp>
 
 #include "DynamicObject.h"
 
@@ -40,3 +42,13 @@ struct SourceFilterEntry {
 using SourceFilterDetail = rfl::Omit<SourceFilterEntry, "filterName">;
 
 } // namespace ObsWebSocket::Protocol
+
+namespace rfl {
+
+// Co-located with the projected rfl::Omit alias so every TU (narrow or catalog) sees the same SchemaName.
+template <>
+struct SchemaName<ObsWebSocket::Protocol::SourceFilterDetail> {
+	static constexpr std::string_view value = "SourceFilterDetail";
+};
+
+} // namespace rfl

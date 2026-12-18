@@ -19,37 +19,24 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/Ui.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::StudioModeStateChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
-	}};
-};
-
-template <>
-struct Documentation<ObsWebSocket::Protocol::ScreenshotSavedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
-		{.name = "savedScreenshotPath", .description = "Path of the saved image file"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::StudioModeStateChangedEventData> { static constexpr std::string_view value = "StudioModeStateChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ScreenshotSavedEventData> { static constexpr std::string_view value = "ScreenshotSavedEventData"; };
-
-} // namespace rfl
-
 namespace ObsWebSocket::Protocol {
+
+consteval auto DescribeFields(DocFor<StudioModeStateChangedEventData>)
+{
+	return rfl::doc({
+		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
+	});
+}
+
+consteval auto DescribeFields(DocFor<ScreenshotSavedEventData>)
+{
+	return rfl::doc({
+		{.name = "savedScreenshotPath", .description = "Path of the saved image file"},
+	});
+}
 
 consteval ContractDoc Describe(DocFor<StudioModeStateChangedEvent>)
 {

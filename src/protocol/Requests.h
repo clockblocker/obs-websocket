@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <rfl/rpc/Types.hpp>
 
+#include "EnumWireNames.h"
 #include "procedures/Canvases.h"
 #include "procedures/Config.h"
 #include "procedures/Filters.h"

@@ -164,7 +164,6 @@ target_sources(
           src/protocol/requests/Transitions.h
           src/protocol/requests/Ui.h
           src/protocol/types/Audio.h
-          src/protocol/types/CommonSchemaNames.h
           src/protocol/types/DynamicObject.h
           src/protocol/types/EmptyPayload.h
           src/protocol/types/Filters.h

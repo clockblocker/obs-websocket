@@ -20,153 +20,131 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/Config.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetPersistentDataRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetPersistentDataRequest>)
+{
+	return rfl::doc({
 		{.name = "realm", .description = "The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`"},
 		{.name = "slotName", .description = "The name of the slot to retrieve data from"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetPersistentDataResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetPersistentDataResponse>)
+{
+	return rfl::doc({
 		{.name = "slotValue", .description = "Value associated with the slot. `null` if not set"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetPersistentDataRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SetPersistentDataRequest>)
+{
+	return rfl::doc({
 		{.name = "realm", .description = "The data realm to select. `OBS_WEBSOCKET_DATA_REALM_GLOBAL` or `OBS_WEBSOCKET_DATA_REALM_PROFILE`"},
 		{.name = "slotName", .description = "The name of the slot to retrieve data from"},
 		{.name = "slotValue", .description = "The value to apply to the slot"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSceneCollectionListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetSceneCollectionListResponse>)
+{
+	return rfl::doc({
 		{.name = "currentSceneCollectionName", .description = "The name of the current scene collection"},
 		{.name = "sceneCollections", .description = "Array of all available scene collections"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetProfileListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetProfileListResponse>)
+{
+	return rfl::doc({
 		{.name = "currentProfileName", .description = "The name of the current profile"},
 		{.name = "profiles", .description = "Array of all available profiles"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetProfileParameterRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetProfileParameterRequest>)
+{
+	return rfl::doc({
 		{.name = "parameterCategory", .description = "Category of the parameter to get"},
 		{.name = "parameterName", .description = "Name of the parameter to get"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetProfileParameterResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetProfileParameterResponse>)
+{
+	return rfl::doc({
 		{.name = "parameterValue", .description = "Value associated with the parameter. `null` if not set and no default"},
 		{.name = "defaultParameterValue", .description = "Default value associated with the parameter. `null` if no default"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetProfileParameterRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SetProfileParameterRequest>)
+{
+	return rfl::doc({
 		{.name = "parameterCategory", .description = "Category of the parameter to set"},
 		{.name = "parameterName", .description = "Name of the parameter to set"},
 		{.name = "parameterValue", .description = "Value of the parameter to set. Use `null` to delete"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetVideoSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 6> fields = {{
+consteval auto DescribeFields(DocFor<GetVideoSettingsResponse>)
+{
+	return rfl::doc({
 		{.name = "fpsNumerator", .description = "Numerator of the fractional FPS value"},
 		{.name = "fpsDenominator", .description = "Denominator of the fractional FPS value"},
 		{.name = "baseWidth", .description = "Width of the base (canvas) resolution in pixels"},
 		{.name = "baseHeight", .description = "Height of the base (canvas) resolution in pixels"},
 		{.name = "outputWidth", .description = "Width of the output resolution in pixels"},
 		{.name = "outputHeight", .description = "Height of the output resolution in pixels"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetVideoSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 6> fields = {{
+consteval auto DescribeFields(DocFor<SetVideoSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "fpsNumerator", .description = "Numerator of the fractional FPS value"},
 		{.name = "fpsDenominator", .description = "Denominator of the fractional FPS value"},
 		{.name = "baseWidth", .description = "Width of the base (canvas) resolution in pixels"},
 		{.name = "baseHeight", .description = "Height of the base (canvas) resolution in pixels"},
 		{.name = "outputWidth", .description = "Width of the output resolution in pixels"},
 		{.name = "outputHeight", .description = "Height of the output resolution in pixels"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetStreamServiceSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<GetStreamServiceSettingsResponse>)
+{
+	return rfl::doc({
 		{.name = "streamServiceType", .description = "Stream service type, like `rtmp_custom` or `rtmp_common`"},
 		{.name = "streamServiceSettings", .description = "Stream service settings"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetStreamServiceSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SetStreamServiceSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "streamServiceType", .description = "Type of stream service to apply. Example: `rtmp_common` or `rtmp_custom`"},
 		{.name = "streamServiceSettings", .description = "Settings to apply to the service"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetRecordDirectoryResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetRecordDirectoryResponse>)
+{
+	return rfl::doc({
 		{.name = "recordDirectory", .description = "Output directory"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetRecordDirectoryRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetRecordDirectoryRequest>)
+{
+	return rfl::doc({
 		{.name = "recordDirectory", .description = "Output directory"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataRequest> { static constexpr std::string_view value = "GetPersistentDataRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetPersistentDataResponse> { static constexpr std::string_view value = "GetPersistentDataResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetPersistentDataRequest> { static constexpr std::string_view value = "SetPersistentDataRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSceneCollectionListResponse> { static constexpr std::string_view value = "GetSceneCollectionListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileListResponse> { static constexpr std::string_view value = "GetProfileListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileParameterRequest> { static constexpr std::string_view value = "GetProfileParameterRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetProfileParameterResponse> { static constexpr std::string_view value = "GetProfileParameterResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetProfileParameterRequest> { static constexpr std::string_view value = "SetProfileParameterRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetVideoSettingsResponse> { static constexpr std::string_view value = "GetVideoSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetVideoSettingsRequest> { static constexpr std::string_view value = "SetVideoSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetStreamServiceSettingsResponse> { static constexpr std::string_view value = "GetStreamServiceSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetStreamServiceSettingsRequest> { static constexpr std::string_view value = "SetStreamServiceSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetRecordDirectoryResponse> { static constexpr std::string_view value = "GetRecordDirectoryResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetRecordDirectoryRequest> { static constexpr std::string_view value = "SetRecordDirectoryRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct RequestFieldDocOverrides<SetCurrentSceneCollectionProc> {
@@ -202,7 +180,6 @@ struct RequestFieldDocOverrides<RemoveProfileProc> {
 		{.name = "profileName", .description = "Name of the profile to remove"},
 	}};
 };
-
 
 template <>
 struct FieldCatalogExtras<SetProfileParameterRequest> {

@@ -27,7 +27,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <vector>
 
 #include <rfl/Omittable.hpp>
-#include <rfl/SchemaName.hpp>
 #include <rfl/Size.hpp>
 #include <rfl/Validator.hpp>
 #include <rfl/WireMetadata.hpp>
@@ -189,18 +188,5 @@ struct WireMetadata<ObsWebSocket::Protocol::IncomingWireEnvelope> {
 		{.name = "requestTypeLegacy", .rename = "request-type"},
 	}};
 };
-
-template <> struct SchemaName<ObsWebSocket::Protocol::HelloAuthentication> { static constexpr std::string_view value = "HelloAuthentication"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::HelloData> { static constexpr std::string_view value = "HelloData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::IdentifyData> { static constexpr std::string_view value = "IdentifyData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::IdentifiedData> { static constexpr std::string_view value = "IdentifiedData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::ReidentifyData> { static constexpr std::string_view value = "ReidentifyData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::EventData> { static constexpr std::string_view value = "EventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestEnvelopeData> { static constexpr std::string_view value = "RequestEnvelopeData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestStatusPayload> { static constexpr std::string_view value = "RequestStatusPayload"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestResponseData> { static constexpr std::string_view value = "RequestResponseData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestBatchItem> { static constexpr std::string_view value = "RequestBatchItem"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestBatchData> { static constexpr std::string_view value = "RequestBatchData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::RequestBatchResponseData> { static constexpr std::string_view value = "RequestBatchResponseData"; };
 
 } // namespace rfl

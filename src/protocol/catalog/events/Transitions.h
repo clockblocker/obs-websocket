@@ -19,65 +19,49 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/Transitions.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentSceneTransitionChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<CurrentSceneTransitionChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Name of the new transition"},
 		{.name = "transitionUuid", .description = "UUID of the new transition"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CurrentSceneTransitionDurationChangedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<CurrentSceneTransitionDurationChangedEventData>)
+{
+	return rfl::doc({
 		{.name = "transitionDuration", .description = "Transition duration in milliseconds"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneTransitionStartedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SceneTransitionStartedEventData>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneTransitionEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SceneTransitionEndedEventData>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SceneTransitionVideoEndedEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SceneTransitionVideoEndedEventData>)
+{
+	return rfl::doc({
 		{.name = "transitionName", .description = "Scene transition name"},
 		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneTransitionChangedEventData> { static constexpr std::string_view value = "CurrentSceneTransitionChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CurrentSceneTransitionDurationChangedEventData> { static constexpr std::string_view value = "CurrentSceneTransitionDurationChangedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneTransitionStartedEventData> { static constexpr std::string_view value = "SceneTransitionStartedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneTransitionEndedEventData> { static constexpr std::string_view value = "SceneTransitionEndedEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SceneTransitionVideoEndedEventData> { static constexpr std::string_view value = "SceneTransitionVideoEndedEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<CurrentSceneTransitionChangedEvent>)
 {

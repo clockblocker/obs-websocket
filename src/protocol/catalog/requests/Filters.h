@@ -20,109 +20,92 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
 
 #include "../../procedures/Filters.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceFilterKindListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSourceFilterKindListResponse>)
+{
+	return rfl::doc({
 		{.name = "sourceFilterKinds", .description = "Array of source filter kinds"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceFilterListResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSourceFilterListResponse>)
+{
+	return rfl::doc({
 		{.name = "filters", .description = "Array of filters"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSourceFilterDefaultSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "filterKind", .description = "Filter kind to get the default settings for"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<GetSourceFilterDefaultSettingsResponse>)
+{
+	return rfl::doc({
 		{.name = "defaultFilterSettings", .description = "Object of default settings for the filter kind"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CreateSourceFilterRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 5> fields = {{
+consteval auto DescribeFields(DocFor<CreateSourceFilterRequest>)
+{
+	return rfl::doc({
 		{.name = "sourceName", .description = "Name of the source to add the filter to"},
 		{.name = "sourceUuid", .description = "UUID of the source to add the filter to"},
 		{.name = "filterName", .description = "Name of the new filter to be created"},
 		{.name = "filterKind", .description = "The kind of filter to be created"},
 		{.name = "filterSettings", .description = "Settings object to initialize the filter with"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSourceFilterNameRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
+consteval auto DescribeFields(DocFor<SetSourceFilterNameRequest>)
+{
+	return rfl::doc({
 		{.name = "filterName", .description = "Current name of the filter"},
 		{.name = "newFilterName", .description = "New name for the filter"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::GetSourceFilterResponse, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 4> fields = {{
+consteval auto DescribeFields(DocFor<GetSourceFilterResponse>)
+{
+	return rfl::doc({
 		{.name = "filterEnabled", .description = "Whether the filter is enabled"},
 		{.name = "filterIndex", .description = "Index of the filter in the list, beginning at 0"},
 		{.name = "filterKind", .description = "The kind of filter"},
 		{.name = "filterSettings", .description = "Settings object associated with the filter"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSourceFilterIndexRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSourceFilterIndexRequest>)
+{
+	return rfl::doc({
 		{.name = "filterIndex", .description = "New index position of the filter"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSourceFilterSettingsRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<SetSourceFilterSettingsRequest>)
+{
+	return rfl::doc({
 		{.name = "filterName", .description = "Name of the filter to set the settings of"},
 		{.name = "filterSettings", .description = "Object of settings to apply"},
 		{.name = "overlay", .description = "True == apply the settings on top of existing ones, False == reset the input to its defaults, then apply settings."},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::SetSourceFilterEnabledRequest, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<SetSourceFilterEnabledRequest>)
+{
+	return rfl::doc({
 		{.name = "filterEnabled", .description = "New enable state of the filter"},
-	}};
-};
-
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterKindListResponse> { static constexpr std::string_view value = "GetSourceFilterKindListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterListResponse> { static constexpr std::string_view value = "GetSourceFilterListResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsRequest> { static constexpr std::string_view value = "GetSourceFilterDefaultSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::GetSourceFilterDefaultSettingsResponse> { static constexpr std::string_view value = "GetSourceFilterDefaultSettingsResponse"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CreateSourceFilterRequest> { static constexpr std::string_view value = "CreateSourceFilterRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterNameRequest> { static constexpr std::string_view value = "SetSourceFilterNameRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterIndexRequest> { static constexpr std::string_view value = "SetSourceFilterIndexRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterSettingsRequest> { static constexpr std::string_view value = "SetSourceFilterSettingsRequest"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::SetSourceFilterEnabledRequest> { static constexpr std::string_view value = "SetSourceFilterEnabledRequest"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 template <>
 struct RequestFieldDocOverrides<RemoveSourceFilterProc> {
@@ -138,7 +121,6 @@ struct RequestFieldDocOverrides<GetSourceFilterProc> {
 		{.name = "sourceUuid", .description = "UUID of the source"},
 	}};
 };
-
 
 template <>
 struct FieldCatalogExtras<CreateSourceFilterRequest> {

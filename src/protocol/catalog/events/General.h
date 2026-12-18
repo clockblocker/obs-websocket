@@ -19,39 +19,26 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
-#include <rfl/SchemaName.hpp>
-
 #include "../../events/General.h"
 #include "../CatalogMeta.h"
 
-namespace rfl {
+namespace ObsWebSocket::Protocol {
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::VendorEventEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 3> fields = {{
+consteval auto DescribeFields(DocFor<VendorEventEventData>)
+{
+	return rfl::doc({
 		{.name = "vendorName", .description = "Name of the vendor emitting the event"},
 		{.name = "eventType", .description = "Vendor-provided event typedef"},
 		{.name = "eventData", .description = "Vendor-provided event data. {} if event does not provide any data"},
-	}};
-};
+	});
+}
 
-template <>
-struct Documentation<ObsWebSocket::Protocol::CustomEventEventData, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 1> fields = {{
+consteval auto DescribeFields(DocFor<CustomEventEventData>)
+{
+	return rfl::doc({
 		{.name = "eventData", .description = "Custom event data"},
-	}};
-};
-
-
-template <> struct SchemaName<ObsWebSocket::Protocol::VendorEventEventData> { static constexpr std::string_view value = "VendorEventEventData"; };
-template <> struct SchemaName<ObsWebSocket::Protocol::CustomEventEventData> { static constexpr std::string_view value = "CustomEventEventData"; };
-
-} // namespace rfl
-
-namespace ObsWebSocket::Protocol {
+	});
+}
 
 consteval ContractDoc Describe(DocFor<ExitStartedEvent>)
 {

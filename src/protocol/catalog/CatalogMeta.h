@@ -28,6 +28,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <utility>
 
 #include <rfl/Documentation.hpp>
+#include <rfl/UnqualifiedSchemaNames.hpp>
 
 #include "../../eventhandler/types/EventSubscription.h"
 #include "../EventRuntime.h"
@@ -57,15 +58,28 @@ using unwrap_readonly_t = typename UnwrapReadonly<std::remove_cvref_t<T>>::type;
 } // namespace detail
 
 // ============================================================================
-// Exporter-only documentation catalog tag for `rfl::Documentation<T, ObsCatalog>`
+// Exporter-only documentation catalog tag for `rfl::CatalogDocs<ObsCatalog>`
 // ============================================================================
 // Runtime DTO headers carry only C++ types, validators, and `rfl::WireMetadata`.
 // Human-readable catalog prose lives exclusively under `src/protocol/catalog/`
-// specialized on `rfl::Documentation<T, ObsCatalog>` and consumed via
-// `rfl::CatalogDocs<ObsCatalog>` in `CatalogExporter.h`, `rfl::for_each_field`,
+// via `consteval auto DescribeFields(DocFor<T>)` (returning `rfl::doc(...)` or
+// `rfl::checked_doc<T>(...)`) or `rfl::Documentation<T, ObsCatalog>`, consumed
+// via `rfl::CatalogDocs<ObsCatalog>` in `CatalogExporter.h`, `rfl::for_each_field`,
 // `rfl::json::to_schema`, and `rfl::rpc::to_manifest`.
 
-struct ObsCatalog {};
+template <class T>
+struct DocFor {};
+
+struct ObsCatalog {
+	template <class T>
+	static consteval auto doc()
+	{
+		if constexpr (requires { DescribeFields(DocFor<T>{}); })
+			return DescribeFields(DocFor<T>{});
+		else
+			return rfl::no_doc;
+	}
+};
 
 using ObsDocs = rfl::CatalogDocs<ObsCatalog>;
 
@@ -124,70 +138,6 @@ inline constexpr std::optional<FieldCatalogExtra> find_field_catalog_extra(std::
 	return std::nullopt;
 }
 
-template <class Sub>
-inline constexpr std::optional<rfl::FieldDoc> find_substruct_field_doc(std::string_view wireName) noexcept
-{
-	return rfl::find_field_doc(rfl::constexpr_field_docs<Sub, ObsDocs>(), wireName, {}, rfl::wire_metadata<Sub>());
-}
-
-/// Lightweight constexpr prose fallback for composite DTOs that compose a shared
-/// selector via `rfl::Flatten<*Selector>` without instantiating full
-/// `rfl::for_each_field` descriptors across all catalog structs.
-template <class T>
-inline constexpr std::optional<rfl::FieldDoc> find_flattened_selector_doc(std::string_view wireName) noexcept
-{
-	using U = detail::unwrap_readonly_t<T>;
-	if constexpr (requires(const U &u) { u.input.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().input.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.scene.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().scene.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.sceneItem.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().sceneItem.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.source.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().source.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.filter.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().filter.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.output.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().output.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.profile.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().profile.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	if constexpr (requires(const U &u) { u.sceneCollection.value(); }) {
-		if (auto d = find_substruct_field_doc<
-			    std::remove_cvref_t<decltype(std::declval<const U &>().sceneCollection.value())>>(wireName);
-		    d && !d->description.empty())
-			return d;
-	}
-	return std::nullopt;
-}
-
 /// OBS-specific procedure contract metadata (categories, complexity, versions).
 /// Wire shape, fields, types, and constraints come from the C++ Payload/Success
 /// DTOs; field descriptions come from `rfl::Documentation<T, ObsCatalog>`.
@@ -198,9 +148,6 @@ struct ContractDoc {
 	std::string_view initialVersion = "5.0.0";
 	int rpcVersion = -1; // -1 == latest protocol RPC version, not deprecated
 };
-
-template <class Proc>
-struct DocFor {};
 
 using RequestContractMeta = ContractDoc;
 
