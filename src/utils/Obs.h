@@ -19,93 +19,20 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <string>
-#include <vector>
-#include <obs.hpp>
+// Compatibility umbrella for OBS utility helpers. Internal plugin headers and
+// TUs should include the narrow `Obs_*Helper.h` / `Obs_Common.h` headers
+// directly instead of this umbrella.
+
 #include <obs-frontend-api.h>
 
 #include "../protocol/CommonTypes.h"
 #include "../protocol/ObsProtocolEnums.h"
 #include "Json.h"
-
-// Autorelease object definitions
-inline void ___properties_dummy_addref(obs_properties_t *) {}
-using OBSPropertiesAutoDestroy = OBSRef<obs_properties_t *, ___properties_dummy_addref, obs_properties_destroy>;
-
-template<typename T> T *GetCalldataPointer(const calldata_t *data, const char *name)
-{
-	void *ptr = nullptr;
-	calldata_get_ptr(data, name, &ptr);
-	return static_cast<T *>(ptr);
-}
-
-namespace Utils {
-	namespace Obs {
-		namespace StringHelper {
-			std::string GetObsVersion();
-			std::string GetModuleConfigPath(std::string fileName);
-			std::string GetCurrentSceneCollection();
-			std::string GetCurrentProfile();
-			std::string GetCurrentProfilePath();
-			std::string GetCurrentRecordOutputPath();
-			std::string GetLastRecordFileName();
-			std::string GetLastReplayBufferFileName();
-			std::string GetLastScreenshotFileName();
-			std::string DurationToTimecode(uint64_t);
-		}
-
-		namespace NumberHelper {
-			uint64_t GetOutputDuration(obs_output_t *output);
-			size_t GetSceneCount();
-			size_t GetCanvasSceneCount(obs_canvas_t *canvas);
-			size_t GetSourceFilterIndex(obs_source_t *source, obs_source_t *filter);
-		}
-
-		namespace ArrayHelper {
-			std::vector<std::string> GetSceneCollectionList();
-			std::vector<std::string> GetProfileList();
-			std::vector<obs_hotkey_t *> GetHotkeyList();
-			std::vector<std::string> GetHotkeyNameList();
-			std::vector<ObsWebSocket::Protocol::SceneEntry> GetSceneList();
-			std::vector<ObsWebSocket::Protocol::SceneEntry> GetCanvasSceneList(obs_canvas_t *canvas);
-			std::vector<std::string> GetCanvasGroupList(obs_canvas_t *canvas);
-			std::vector<ObsWebSocket::Protocol::SceneItemEntry> GetSceneItemList(obs_scene_t *scene);
-			std::vector<ObsWebSocket::Protocol::SceneItemBasic> GetSceneItemBasicList(obs_scene_t *scene);
-			std::vector<ObsWebSocket::Protocol::InputEntry> GetInputList(std::string inputKind = "");
-			std::vector<std::string> GetInputKindList(bool unversioned = false, bool includeDisabled = false);
-			std::vector<ObsWebSocket::Protocol::ListPropertyItem> GetListPropertyItems(obs_property_t *property);
-			std::vector<std::string> GetTransitionKindList();
-			std::vector<ObsWebSocket::Protocol::SceneTransitionEntry> GetSceneTransitionList();
-			std::vector<ObsWebSocket::Protocol::SourceFilterEntry> GetSourceFilterList(obs_source_t *source);
-			std::vector<std::string> GetFilterKindList();
-			std::vector<ObsWebSocket::Protocol::OutputEntry> GetOutputList();
-		}
-
-		namespace ObjectHelper {
-			ObsWebSocket::Protocol::ObsStats GetStats();
-			ObsWebSocket::Protocol::SceneItemTransform GetSceneItemTransform(obs_sceneitem_t *item);
-			ObsWebSocket::Protocol::CanvasVideoSettings GetCanvasVideoSettings(obs_canvas_t *canvas);
-		}
-
-		namespace SearchHelper {
-			obs_hotkey_t *GetHotkeyByName(std::string name, std::string context);
-			obs_source_t *GetSceneTransitionByName(std::string name); // Increments source ref. Use OBSSourceAutoRelease
-			obs_sceneitem_t *GetSceneItemByName(obs_scene_t *scene, std::string name,
-							    int offset = 0); // Increments ref. Use OBSSceneItemAutoRelease
-		}
-
-		namespace ActionHelper {
-			obs_sceneitem_t *
-			CreateSceneItem(obs_source_t *source, obs_scene_t *scene, bool sceneItemEnabled = true,
-					obs_transform_info *sceneItemTransform = nullptr,
-					obs_sceneitem_crop *sceneItemCrop = nullptr); // Increments ref. Use OBSSceneItemAutoRelease
-			obs_sceneitem_t *CreateInput(std::string inputName, std::string inputKind, obs_data_t *inputSettings,
-						     obs_scene_t *scene,
-						     bool sceneItemEnabled = true); // Increments ref. Use OBSSceneItemAutoRelease
-			obs_source_t *
-			CreateSourceFilter(obs_source_t *source, std::string filterName, std::string filterKind,
-					   obs_data_t *filterSettings); // Increments source ref. Use OBSSourceAutoRelease
-			void SetSourceFilterIndex(obs_source_t *source, obs_source_t *filter, size_t index);
-		}
-	}
-}
+#include "Obs_ActionHelper.h"
+#include "Obs_ArrayHelper.h"
+#include "Obs_ArrayHelper_SceneItems.h"
+#include "Obs_Common.h"
+#include "Obs_NumberHelper.h"
+#include "Obs_ObjectHelper.h"
+#include "Obs_SearchHelper.h"
+#include "Obs_StringHelper.h"

@@ -26,7 +26,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QDir>
 
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/Sources.h"
+#include "../utils/Json.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;

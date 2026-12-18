@@ -34,7 +34,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/comparisons.hpp>
 #include <rfl/json/Raw.hpp>
 
-#include "Enums.h"
+#include "EnumWireNames.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -180,132 +180,13 @@ struct RequestBatchResponseData {
 
 namespace rfl {
 
+// Wire-only rename for pre-5.0 `request-type` sentinel detection.
+// Catalog descriptions for all envelope DTOs live in exporter-only
+// `src/protocol/catalog/CommonProse.h`.
 template <>
 struct Metadata<ObsWebSocket::Protocol::IncomingWireEnvelope> {
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "op", .description = "WebSocketOpCode operation code"},
-		{.name = "d", .description = "Raw JSON object payload for the operation"},
-		{.name = "requestTypeLegacy", .description = "Legacy 4.x sentinel", .rename = "request-type"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::HelloAuthentication> {
-	static constexpr std::string_view description = "Authentication challenge parameters sent in OpCode 0 Hello";
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "challenge", .description = "Base64-encoded challenge string"},
-		{.name = "salt", .description = "Base64-encoded salt string"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::HelloData> {
-	static constexpr std::string_view description = "OpCode 0 Hello message payload";
-	static constexpr std::array<FieldMeta, 4> fields = {{
-		{.name = "obsStudioVersion", .description = "Current OBS Studio version"},
-		{.name = "obsWebSocketVersion", .description = "Current obs-websocket version"},
-		{.name = "rpcVersion", .description = "Current obs-websocket RPC version"},
-		{.name = "authentication", .description = "Authentication parameters if authentication is required"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::IdentifyData> {
-	static constexpr std::string_view description = "OpCode 1 Identify message payload";
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "rpcVersion", .description = "Requested obs-websocket RPC version"},
-		{.name = "authentication", .description = "Authentication string computed from challenge and salt"},
-		{.name = "eventSubscriptions", .description = "Bitmask of EventSubscription values to subscribe to"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::IdentifiedData> {
-	static constexpr std::string_view description = "OpCode 2 Identified message payload";
 	static constexpr std::array<FieldMeta, 1> fields = {{
-		{.name = "negotiatedRpcVersion", .description = "Negotiated obs-websocket RPC version"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::ReidentifyData> {
-	static constexpr std::string_view description = "OpCode 3 Reidentify message payload";
-	static constexpr std::array<FieldMeta, 1> fields = {{
-		{.name = "eventSubscriptions", .description = "Updated bitmask of EventSubscription values"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::EventData> {
-	static constexpr std::string_view description = "OpCode 5 Event message payload";
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "eventType", .description = "Name of the emitted event"},
-		{.name = "eventIntent", .description = "EventSubscription intent bit for this event"},
-		{.name = "eventData", .description = "Event-specific data object, omitted when empty"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestEnvelopeData> {
-	static constexpr std::string_view description = "OpCode 6 Request message payload";
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "requestType", .description = "Name of the request to execute"},
-		{.name = "requestId", .description = "Client-supplied request correlation identifier"},
-		{.name = "requestData", .description = "Optional request parameters object"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestStatusPayload> {
-	static constexpr std::string_view description = "Status object returned in OpCode 7/9 responses";
-	static constexpr std::array<FieldMeta, 3> fields = {{
-		{.name = "result", .description = "True if the request succeeded, false otherwise"},
-		{.name = "code", .description = "RequestStatus numeric code"},
-		{.name = "comment", .description = "Optional human-readable comment for errors or notes"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestResponseData> {
-	static constexpr std::string_view description = "OpCode 7 RequestResponse message payload";
-	static constexpr std::array<FieldMeta, 4> fields = {{
-		{.name = "requestType", .description = "Echoed request type name"},
-		{.name = "requestId", .description = "Echoed request identifier"},
-		{.name = "requestStatus", .description = "Execution status of the request"},
-		{.name = "responseData", .description = "Optional response payload object"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestBatchItem> {
-	static constexpr std::string_view description = "Single request entry inside an OpCode 8 RequestBatch";
-	static constexpr std::array<FieldMeta, 5> fields = {{
-		{.name = "requestType", .description = "Name of the request to execute"},
-		{.name = "requestId", .description = "Optional per-item correlation identifier"},
-		{.name = "requestData", .description = "Optional request parameters object"},
-		{.name = "inputVariables", .description = "Optional batch variable substitutions into requestData"},
-		{.name = "outputVariables", .description = "Optional batch variable captures from responseData"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestBatchData> {
-	static constexpr std::string_view description = "OpCode 8 RequestBatch message payload";
-	static constexpr std::array<FieldMeta, 5> fields = {{
-		{.name = "requestId", .description = "Batch correlation identifier"},
-		{.name = "haltOnFailure", .description = "When true, stop executing remaining requests after a failure"},
-		{.name = "executionType", .description = "RequestBatchExecutionType mode (defaults to SerialRealtime)"},
-		{.name = "variables", .description = "Optional initial batch variables object (unsupported in Parallel mode)"},
-		{.name = "requests", .description = "Ordered list of requests to execute"},
-	}};
-};
-
-template <>
-struct Metadata<ObsWebSocket::Protocol::RequestBatchResponseData> {
-	static constexpr std::string_view description = "OpCode 9 RequestBatchResponse message payload";
-	static constexpr std::array<FieldMeta, 2> fields = {{
-		{.name = "requestId", .description = "Echoed batch correlation identifier"},
-		{.name = "results", .description = "Ordered list of RequestResponse results"},
+		{.name = "requestTypeLegacy", .rename = "request-type"},
 	}};
 };
 

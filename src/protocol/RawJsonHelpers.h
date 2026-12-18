@@ -21,8 +21,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <string_view>
 
-#include <rfl/json/Raw.hpp>
-
 namespace ObsWebSocket::Protocol {
 
 // ============================================================================
@@ -79,16 +77,6 @@ inline bool IsRawJsonBool(std::string_view s) noexcept
 {
 	const auto t = TrimJsonWs(s);
 	return t == "true" || t == "false";
-}
-
-/// Validates that a raw JSON value is a JSON object (and optionally non-empty).
-inline bool ValidateRawJsonObject(const rfl::json::Raw &raw, bool allowEmpty) noexcept
-{
-	if (!IsRawJsonObject(raw.str()))
-		return false;
-	if (!allowEmpty && IsRawJsonEmptyObject(raw.str()))
-		return false;
-	return true;
 }
 
 } // namespace ObsWebSocket::Protocol

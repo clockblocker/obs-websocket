@@ -19,18 +19,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <functional>
 #include <unordered_map>
+#include <vector>
 #include <obs.hpp>
 #include <obs-frontend-api.h>
 
 #include "rpc/Request.h"
 #include "rpc/RequestResult.h"
-#include "rpc/TypedRequest.h"
 #include "types/RequestStatus.h"
 #include "types/RequestBatchExecutionType.h"
 #include "../websocketserver/rpc/WebSocketSession.h"
 #include "../obs-websocket.h"
-#include "../utils/Obs.h"
+#include "../utils/Obs_Common.h"
 #include "plugin-macros.generated.h"
 
 class RequestHandler;

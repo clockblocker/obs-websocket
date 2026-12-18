@@ -20,14 +20,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <string_view>
+#include <obs.hpp>
 
 #include "../types/RequestStatus.h"
 #include "../types/RequestBatchExecutionType.h"
-#include "../../protocol/CommonTypes.h"
-#include "../../utils/Json.h"
 
 enum ObsWebSocketSceneFilter {
 	OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY,
@@ -46,41 +44,32 @@ struct Request {
 		RequestBatchExecutionType::RequestBatchExecutionType executionType = RequestBatchExecutionType::None);
 
 	// All return values have incremented refcounts
-	static obs_canvas_t *AcquireCanvas(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					   RequestStatus::RequestStatus &statusCode, std::string &comment);
-	static obs_source_t *AcquireSource(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					   const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceName,
-					   const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceUuid,
-					   std::string_view canvasUuidKeyName, std::string_view nameKeyName,
-					   std::string_view uuidKeyName, RequestStatus::RequestStatus &statusCode,
+	static obs_canvas_t *AcquireCanvas(const std::string *canvasUuid, RequestStatus::RequestStatus &statusCode,
 					   std::string &comment);
-	static obs_source_t *AcquireScene(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-					  RequestStatus::RequestStatus &statusCode, std::string &comment,
-					  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
-	static obs_scene_t *AcquireScene2(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-					  RequestStatus::RequestStatus &statusCode, std::string &comment,
-					  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
-	static obs_source_t *AcquireInput(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &inputName,
-					  const std::optional<ObsWebSocket::Protocol::NonEmptyString> &inputUuid,
-					  RequestStatus::RequestStatus &statusCode, std::string &comment);
-	static FilterPair AcquireFilter(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-					const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceName,
-					const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sourceUuid,
-					const ObsWebSocket::Protocol::NonEmptyString &filterName,
-					RequestStatus::RequestStatus &statusCode, std::string &comment);
-	static obs_sceneitem_t *AcquireSceneItem(const std::optional<ObsWebSocket::Protocol::NonEmptyString> &canvasUuid,
-						 const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneName,
-						 const std::optional<ObsWebSocket::Protocol::NonEmptyString> &sceneUuid,
-						 int64_t sceneItemId, RequestStatus::RequestStatus &statusCode,
-						 std::string &comment,
-						 ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
-	static obs_output_t *AcquireOutput(const ObsWebSocket::Protocol::NonEmptyString &outputName,
+	static obs_source_t *AcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+					   const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+					   std::string_view nameKeyName, std::string_view uuidKeyName,
 					   RequestStatus::RequestStatus &statusCode, std::string &comment);
+	static obs_source_t *AcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+					  const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode,
+					  std::string &comment,
+					  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
+	static obs_scene_t *AcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+					  const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode,
+					  std::string &comment,
+					  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
+	static obs_source_t *AcquireInput(const std::string *canvasUuid, const std::string *inputName,
+					  const std::string *inputUuid, RequestStatus::RequestStatus &statusCode,
+					  std::string &comment);
+	static FilterPair AcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+					const std::string *sourceUuid, const std::string &filterName,
+					RequestStatus::RequestStatus &statusCode, std::string &comment);
+	static obs_sceneitem_t *AcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+						 const std::string *sceneUuid, int64_t sceneItemId,
+						 RequestStatus::RequestStatus &statusCode, std::string &comment,
+						 ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY);
+	static obs_output_t *AcquireOutput(const std::string &outputName, RequestStatus::RequestStatus &statusCode,
+					   std::string &comment);
 
 	std::string RequestType;
 	bool HasRequestData;

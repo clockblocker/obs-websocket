@@ -20,8 +20,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <algorithm>
 #include <cmath>
 
+#include <rfl/Omittable.hpp>
+#include <rfl/json/Raw.hpp>
+
 #include "RequestHandler.h"
+#include "rpc/TypedRequest.h"
 #include "../protocol/requests/Inputs.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ActionHelper.h"
+#include "../utils/Obs_ArrayHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;

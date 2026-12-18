@@ -26,7 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "Request.h"
 #include "RequestResult.h"
-#include "../../protocol/RequestCodec.h"
+#include "../../protocol/RequestCodecCore.h"
 
 namespace ObsWebSocket::Rpc {
 
@@ -60,18 +60,26 @@ inline RequestResult MakeResponse(const RespT &resp)
 	return RequestResult::Success(rfl::json::write<Ps...>(resp));
 }
 
+/// Extracts a borrowed `const std::string*` from an optional validated string.
+template <class ValidatedStr>
+inline const std::string *OptionalStringPtr(const std::optional<ValidatedStr> &opt) noexcept
+{
+	return opt.has_value() ? &opt->value() : nullptr;
+}
+
 /// Convenience acquire helpers operating directly on typed request DTOs.
 template <class ReqT>
 inline obs_canvas_t *AcquireCanvas(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	return Request::AcquireCanvas(req.canvasUuid, statusCode, comment);
+	return Request::AcquireCanvas(OptionalStringPtr(req.canvasUuid), statusCode, comment);
 }
 
 template <class ReqT>
 inline obs_source_t *AcquireSource(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	return Request::AcquireSource(req.canvasUuid, req.sourceName, req.sourceUuid, "canvasUuid", "sourceName", "sourceUuid",
-				      statusCode, comment);
+	return Request::AcquireSource(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sourceName),
+				      OptionalStringPtr(req.sourceUuid), "canvasUuid", "sourceName", "sourceUuid", statusCode,
+				      comment);
 }
 
 template <class ReqT>
@@ -79,9 +87,11 @@ inline obs_source_t *AcquireScene(const ReqT &req, RequestStatus::RequestStatus 
 				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
 	if constexpr (requires { req.canvasUuid; }) {
-		return Request::AcquireScene(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+		return Request::AcquireScene(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+					     OptionalStringPtr(req.sceneUuid), statusCode, comment, filter);
 	} else {
-		return Request::AcquireScene(std::nullopt, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+		return Request::AcquireScene(nullptr, OptionalStringPtr(req.sceneName), OptionalStringPtr(req.sceneUuid),
+					     statusCode, comment, filter);
 	}
 }
 
@@ -90,9 +100,11 @@ inline obs_scene_t *AcquireScene2(const ReqT &req, RequestStatus::RequestStatus 
 				  ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
 	if constexpr (requires { req.canvasUuid; }) {
-		return Request::AcquireScene2(req.canvasUuid, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+		return Request::AcquireScene2(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+					      OptionalStringPtr(req.sceneUuid), statusCode, comment, filter);
 	} else {
-		return Request::AcquireScene2(std::nullopt, req.sceneName, req.sceneUuid, statusCode, comment, filter);
+		return Request::AcquireScene2(nullptr, OptionalStringPtr(req.sceneName), OptionalStringPtr(req.sceneUuid),
+					      statusCode, comment, filter);
 	}
 }
 
@@ -100,30 +112,33 @@ template <class ReqT>
 inline obs_source_t *AcquireInput(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
 	if constexpr (requires { req.canvasUuid; }) {
-		return Request::AcquireInput(req.canvasUuid, req.inputName, req.inputUuid, statusCode, comment);
+		return Request::AcquireInput(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.inputName),
+					     OptionalStringPtr(req.inputUuid), statusCode, comment);
 	} else {
-		return Request::AcquireInput(std::nullopt, req.inputName, req.inputUuid, statusCode, comment);
+		return Request::AcquireInput(nullptr, OptionalStringPtr(req.inputName), OptionalStringPtr(req.inputUuid),
+					     statusCode, comment);
 	}
 }
 
 template <class ReqT>
 inline FilterPair AcquireFilter(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	return Request::AcquireFilter(req.canvasUuid, req.sourceName, req.sourceUuid, req.filterName, statusCode, comment);
+	return Request::AcquireFilter(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sourceName),
+				      OptionalStringPtr(req.sourceUuid), req.filterName.value(), statusCode, comment);
 }
 
 template <class ReqT>
 inline obs_sceneitem_t *AcquireSceneItem(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment,
 					 ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	return Request::AcquireSceneItem(req.canvasUuid, req.sceneName, req.sceneUuid, req.sceneItemId.value(), statusCode,
-					 comment, filter);
+	return Request::AcquireSceneItem(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+					 OptionalStringPtr(req.sceneUuid), req.sceneItemId.value(), statusCode, comment, filter);
 }
 
 template <class ReqT>
 inline obs_output_t *AcquireOutput(const ReqT &req, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	return Request::AcquireOutput(req.outputName, statusCode, comment);
+	return Request::AcquireOutput(req.outputName.value(), statusCode, comment);
 }
 
 } // namespace ObsWebSocket::Rpc

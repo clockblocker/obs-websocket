@@ -21,10 +21,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <cmath>
 #include <algorithm>
 
-#include "Obs.h"
+#include "Obs_Common.h"
 #include "Obs_VolumeMeter.h"
 #include "Obs_VolumeMeter_Helpers.h"
 #include "../obs-websocket.h"
+#include "../protocol/types/VolumeMeter.h"
 
 Utils::Obs::VolumeMeter::Meter::Meter(obs_source_t *input)
 	: PeakMeterType(SAMPLE_PEAK_METER),

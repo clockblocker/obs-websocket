@@ -28,16 +28,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
-#include <rfl/EnumNamesOnly.hpp>
-#include <rfl/Result.hpp>
-#include <rfl/json/Raw.hpp>
-#include <rfl/json/read.hpp>
-#include <rfl/json/write.hpp>
 #include <rfl/rpc/Validation.hpp>
 
-#include "../requesthandler/types/RequestStatus.h"
-#include "Envelopes.h"
-#include "RawJsonHelpers.h"
+#include "EnvelopeCodec.h"
+#include "RequestCodecCore.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -72,9 +66,6 @@ MappedRequestError MapErrorToRequestStatus(const rfl::Error &err, std::string_vi
 /// per-DTO ParseRequest / ParseRequestData templates stay compact).
 MappedRequestError MakeNonObjectRequestDataError();
 MappedRequestError MakeParseRequestDataError(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData);
-void PopulateNonObjectRequestError(RequestStatus::RequestStatus &statusCode, std::string &comment);
-void PopulateParseRequestError(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData,
-			       RequestStatus::RequestStatus &statusCode, std::string &comment);
 
 // ============================================================================
 // Native zero-DOM request decode & response/event encode
@@ -101,21 +92,6 @@ template <class T, class... Ps>
 inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData, const rfl::json::Raw &rawRequestData)
 {
 	return ParseRequestData<T, Ps...>(hasRequestData, rawRequestData.str());
-}
-
-/// Serializes any typed C++ protocol DTO directly into a compact `rfl::json::Raw`
-/// via reflect-cpp's native zero-DOM JSON writer.
-template <class T, class... Ps>
-inline rfl::json::Raw EncodeRaw(const T &value)
-{
-	return rfl::json::Raw::from_trusted_string(rfl::json::write<Ps...>(value));
-}
-
-/// Serializes an OutgoingEnvelope<PayloadT> directly to a compact JSON string.
-template <class PayloadT, class... Ps>
-inline std::string EncodeEnvelope(WebSocketOpCode::WebSocketOpCode opCode, const PayloadT &payload)
-{
-	return rfl::json::write<Ps...>(OutgoingEnvelope<PayloadT>{static_cast<uint8_t>(opCode), payload});
 }
 
 /// Helper for handlers to construct a typed validation failure using

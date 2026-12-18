@@ -19,6 +19,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "EventHandler.h"
 #include "../protocol/events/Filters.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_NumberHelper.h"
 
 using namespace ObsWebSocket::Protocol;
 

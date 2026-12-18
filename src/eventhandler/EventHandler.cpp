@@ -18,6 +18,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../utils/Obs_VolumeMeter.h"
 
 EventHandler::EventHandler()
 {

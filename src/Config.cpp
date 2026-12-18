@@ -25,8 +25,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "Config.h"
 #include "utils/Crypto.h"
+#include "utils/Json.h"
+#include "utils/Obs_StringHelper.h"
 #include "utils/Platform.h"
-#include "utils/Obs.h"
 
 #define CONFIG_SECTION_NAME "OBSWebSocket"
 #define CONFIG_PARAM_FIRSTLOAD "FirstLoad"

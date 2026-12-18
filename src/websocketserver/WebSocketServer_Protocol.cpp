@@ -27,6 +27,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <vector>
 
 #include <obs-module.h>
+#include <rfl/json/read.hpp>
 #include <util/profiler.hpp>
 
 #include "WebSocketServer.h"
