@@ -155,74 +155,52 @@ struct FieldCatalogExtras<TriggerHotkeyByKeySequenceRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetVersionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets data about the current plugin and RPC version.",
-		.category = "general",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetVersionProc>)
+{
+	return {.description = "Gets data about the current plugin and RPC version.",
+		.category = "general"};
+}
 
-template <>
-struct RequestContract<GetStatsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets statistics about OBS, obs-websocket, and the current session.",
-		.category = "general",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetStatsProc>)
+{
+	return {.description = "Gets statistics about OBS, obs-websocket, and the current session.",
+		.category = "general", .complexity = 2};
+}
 
-template <>
-struct RequestContract<BroadcastCustomEventProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Broadcasts a `CustomEvent` to all WebSocket clients. Receivers are clients which are identified and subscribed.",
-		.category = "general",
-	};
-};
+consteval ContractDoc Describe(DocFor<BroadcastCustomEventProc>)
+{
+	return {.description = "Broadcasts a `CustomEvent` to all WebSocket clients. Receivers are clients which are identified and subscribed.",
+		.category = "general"};
+}
 
-template <>
-struct RequestContract<CallVendorRequestProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Call a request registered to a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
-		.category = "general",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<CallVendorRequestProc>)
+{
+	return {.description = "Call a request registered to a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
+		.category = "general", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetHotkeyListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all hotkey names in OBS.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
-		.category = "general",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetHotkeyListProc>)
+{
+	return {.description = "Gets an array of all hotkey names in OBS.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
+		.category = "general", .complexity = 4};
+}
 
-template <>
-struct RequestContract<TriggerHotkeyByNameProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Triggers a hotkey using its name. See `GetHotkeyList`.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
-		.category = "general",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<TriggerHotkeyByNameProc>)
+{
+	return {.description = "Triggers a hotkey using its name. See `GetHotkeyList`.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
+		.category = "general", .complexity = 4};
+}
 
-template <>
-struct RequestContract<TriggerHotkeyByKeySequenceProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Triggers a hotkey using a sequence of keys.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
-		.category = "general",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<TriggerHotkeyByKeySequenceProc>)
+{
+	return {.description = "Triggers a hotkey using a sequence of keys.\n\nNote: Hotkey functionality in obs-websocket comes as-is, and we do not guarantee support if things are broken. In 9/10 usages of hotkey requests, there exists a better, more reliable method via other requests.",
+		.category = "general", .complexity = 4};
+}
 
-template <>
-struct RequestContract<SleepProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sleeps for a time duration or number of frames. Only available in request batches with types `SERIAL_REALTIME` or `SERIAL_FRAME`.",
-		.category = "general",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SleepProc>)
+{
+	return {.description = "Sleeps for a time duration or number of frames. Only available in request batches with types `SERIAL_REALTIME` or `SERIAL_FRAME`.",
+		.category = "general", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

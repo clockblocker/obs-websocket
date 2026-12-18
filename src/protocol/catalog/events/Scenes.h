@@ -91,74 +91,40 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SceneListChangedEventData>
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<SceneCreatedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneCreatedEvent>::meta.eventType,
-		.description = "A new scene has been created.",
-		.subscription = EventRuntimeInfo<SceneCreatedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneCreatedEvent>)
+{
+	return {.description = "A new scene has been created.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneRemovedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneRemovedEvent>::meta.eventType,
-		.description = "A scene has been removed.",
-		.subscription = EventRuntimeInfo<SceneRemovedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneRemovedEvent>)
+{
+	return {.description = "A scene has been removed.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneNameChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneNameChangedEvent>::meta.eventType,
-		.description = "The name of a scene has changed.",
-		.subscription = EventRuntimeInfo<SceneNameChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneNameChangedEvent>)
+{
+	return {.description = "The name of a scene has changed.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct EventContract<CurrentProgramSceneChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentProgramSceneChangedEvent>::meta.eventType,
-		.description = "The current program scene has changed.",
-		.subscription = EventRuntimeInfo<CurrentProgramSceneChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentProgramSceneChangedEvent>)
+{
+	return {.description = "The current program scene has changed.",
+		.category = "scenes"};
+}
 
-template <>
-struct EventContract<CurrentPreviewSceneChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentPreviewSceneChangedEvent>::meta.eventType,
-		.description = "The current preview scene has changed.",
-		.subscription = EventRuntimeInfo<CurrentPreviewSceneChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentPreviewSceneChangedEvent>)
+{
+	return {.description = "The current preview scene has changed.",
+		.category = "scenes"};
+}
 
-template <>
-struct EventContract<SceneListChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneListChangedEvent>::meta.eventType,
-		.description = "The list of scenes has changed.\n\nTODO: Make OBS fire this event when scenes are reordered.",
-		.subscription = EventRuntimeInfo<SceneListChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Scenes",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneListChangedEvent>)
+{
+	return {.description = "The list of scenes has changed.\n\nTODO: Make OBS fire this event when scenes are reordered.",
+		.category = "scenes", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

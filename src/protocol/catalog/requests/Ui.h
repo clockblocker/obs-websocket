@@ -121,71 +121,52 @@ struct FieldCatalogExtras<OpenSourceProjectorRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetStudioModeEnabledProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets whether studio is enabled.",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetStudioModeEnabledProc>)
+{
+	return {.description = "Gets whether studio is enabled.",
+		.category = "ui"};
+}
 
-template <>
-struct RequestContract<SetStudioModeEnabledProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Enables or disables studio mode",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetStudioModeEnabledProc>)
+{
+	return {.description = "Enables or disables studio mode",
+		.category = "ui"};
+}
 
-template <>
-struct RequestContract<OpenInputPropertiesDialogProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Opens the properties dialog of an input.",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<OpenInputPropertiesDialogProc>)
+{
+	return {.description = "Opens the properties dialog of an input.",
+		.category = "ui"};
+}
 
-template <>
-struct RequestContract<OpenInputFiltersDialogProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Opens the filters dialog of an input.",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<OpenInputFiltersDialogProc>)
+{
+	return {.description = "Opens the filters dialog of an input.",
+		.category = "ui"};
+}
 
-template <>
-struct RequestContract<OpenInputInteractDialogProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Opens the interact dialog of an input.",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<OpenInputInteractDialogProc>)
+{
+	return {.description = "Opens the interact dialog of an input.",
+		.category = "ui"};
+}
 
-template <>
-struct RequestContract<GetMonitorListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets a list of connected monitors and information about them.",
-		.category = "ui",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetMonitorListProc>)
+{
+	return {.description = "Gets a list of connected monitors and information about them.",
+		.category = "ui", .complexity = 2};
+}
 
-template <>
-struct RequestContract<OpenVideoMixProjectorProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Opens a projector for a specific output video mix.\n\nMix types:\n\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW`\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
-		.category = "ui",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<OpenVideoMixProjectorProc>)
+{
+	return {.description = "Opens a projector for a specific output video mix.\n\nMix types:\n\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM`\n- `OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW`\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
+		.category = "ui", .complexity = 3};
+}
 
-template <>
-struct RequestContract<OpenSourceProjectorProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Opens a projector for a source.\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
-		.category = "ui",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<OpenSourceProjectorProc>)
+{
+	return {.description = "Opens a projector for a source.\n\nNote: This request serves to provide feature parity with 4.x. It is very likely to be changed/deprecated in a future release.",
+		.category = "ui", .complexity = 3};
+}
 
 } // namespace ObsWebSocket::Protocol

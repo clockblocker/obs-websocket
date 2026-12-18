@@ -83,70 +83,40 @@ template <> struct SchemaName<ObsWebSocket::Protocol::ProfileListChangedEventDat
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<CurrentSceneCollectionChangingEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentSceneCollectionChangingEvent>::meta.eventType,
-		.description = "The current scene collection has begun changing.\n\nNote: We recommend using this event to trigger a pause of all polling requests, as performing any requests during a\nscene collection change is considered undefined behavior and can cause crashes!",
-		.subscription = EventRuntimeInfo<CurrentSceneCollectionChangingEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentSceneCollectionChangingEvent>)
+{
+	return {.description = "The current scene collection has begun changing.\n\nNote: We recommend using this event to trigger a pause of all polling requests, as performing any requests during a\nscene collection change is considered undefined behavior and can cause crashes!",
+		.category = "config"};
+}
 
-template <>
-struct EventContract<CurrentSceneCollectionChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentSceneCollectionChangedEvent>::meta.eventType,
-		.description = "The current scene collection has changed.\n\nNote: If polling has been paused during `CurrentSceneCollectionChanging`, this is the que to restart polling.",
-		.subscription = EventRuntimeInfo<CurrentSceneCollectionChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentSceneCollectionChangedEvent>)
+{
+	return {.description = "The current scene collection has changed.\n\nNote: If polling has been paused during `CurrentSceneCollectionChanging`, this is the que to restart polling.",
+		.category = "config"};
+}
 
-template <>
-struct EventContract<SceneCollectionListChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneCollectionListChangedEvent>::meta.eventType,
-		.description = "The scene collection list has changed.",
-		.subscription = EventRuntimeInfo<SceneCollectionListChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneCollectionListChangedEvent>)
+{
+	return {.description = "The scene collection list has changed.",
+		.category = "config"};
+}
 
-template <>
-struct EventContract<CurrentProfileChangingEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentProfileChangingEvent>::meta.eventType,
-		.description = "The current profile has begun changing.",
-		.subscription = EventRuntimeInfo<CurrentProfileChangingEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentProfileChangingEvent>)
+{
+	return {.description = "The current profile has begun changing.",
+		.category = "config"};
+}
 
-template <>
-struct EventContract<CurrentProfileChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentProfileChangedEvent>::meta.eventType,
-		.description = "The current profile has changed.",
-		.subscription = EventRuntimeInfo<CurrentProfileChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentProfileChangedEvent>)
+{
+	return {.description = "The current profile has changed.",
+		.category = "config"};
+}
 
-template <>
-struct EventContract<ProfileListChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<ProfileListChangedEvent>::meta.eventType,
-		.description = "The profile list has changed.",
-		.subscription = EventRuntimeInfo<ProfileListChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Config",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<ProfileListChangedEvent>)
+{
+	return {.description = "The profile list has changed.",
+		.category = "config"};
+}
 
 } // namespace ObsWebSocket::Protocol

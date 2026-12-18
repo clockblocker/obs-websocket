@@ -422,260 +422,172 @@ struct FieldCatalogExtras<SetInputVolumeRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetInputListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all inputs in OBS.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputListProc>)
+{
+	return {.description = "Gets an array of all inputs in OBS.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputKindListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all available input kinds in OBS.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputKindListProc>)
+{
+	return {.description = "Gets an array of all available input kinds in OBS.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSpecialInputsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the names of all special inputs.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSpecialInputsProc>)
+{
+	return {.description = "Gets the names of all special inputs.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<CreateInputProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new input, adding it as a scene item to the specified scene.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateInputProc>)
+{
+	return {.description = "Creates a new input, adding it as a scene item to the specified scene.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<RemoveInputProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Removes an existing input.\n\nNote: Will immediately remove all associated scene items.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<RemoveInputProc>)
+{
+	return {.description = "Removes an existing input.\n\nNote: Will immediately remove all associated scene items.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetInputNameProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the name of an input (rename).",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputNameProc>)
+{
+	return {.description = "Sets the name of an input (rename).",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputDefaultSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the default settings for an input kind.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputDefaultSettingsProc>)
+{
+	return {.description = "Gets the default settings for an input kind.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetInputSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the settings of an input.\n\nNote: Does not include defaults. To create the entire settings object, overlay `inputSettings` over the `defaultInputSettings` provided by `GetInputDefaultSettings`.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputSettingsProc>)
+{
+	return {.description = "Gets the settings of an input.\n\nNote: Does not include defaults. To create the entire settings object, overlay `inputSettings` over the `defaultInputSettings` provided by `GetInputDefaultSettings`.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetInputSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the settings of an input.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputSettingsProc>)
+{
+	return {.description = "Sets the settings of an input.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetInputMuteProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the audio mute state of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputMuteProc>)
+{
+	return {.description = "Gets the audio mute state of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetInputMuteProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the audio mute state of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputMuteProc>)
+{
+	return {.description = "Sets the audio mute state of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<ToggleInputMuteProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the audio mute state of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleInputMuteProc>)
+{
+	return {.description = "Toggles the audio mute state of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputVolumeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current volume setting of an input.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputVolumeProc>)
+{
+	return {.description = "Gets the current volume setting of an input.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetInputVolumeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the volume setting of an input.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputVolumeProc>)
+{
+	return {.description = "Sets the volume setting of an input.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetInputAudioBalanceProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the audio balance of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputAudioBalanceProc>)
+{
+	return {.description = "Gets the audio balance of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetInputAudioBalanceProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the audio balance of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputAudioBalanceProc>)
+{
+	return {.description = "Sets the audio balance of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputAudioSyncOffsetProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the audio sync offset of an input.\n\nNote: The audio sync offset can be negative too!",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputAudioSyncOffsetProc>)
+{
+	return {.description = "Gets the audio sync offset of an input.\n\nNote: The audio sync offset can be negative too!",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetInputAudioSyncOffsetProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the audio sync offset of an input.",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputAudioSyncOffsetProc>)
+{
+	return {.description = "Sets the audio sync offset of an input.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetInputAudioMonitorTypeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the audio monitor type of an input.\n\nThe available audio monitor types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputAudioMonitorTypeProc>)
+{
+	return {.description = "Gets the audio monitor type of an input.\n\nThe available audio monitor types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetInputAudioMonitorTypeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the audio monitor type of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputAudioMonitorTypeProc>)
+{
+	return {.description = "Sets the audio monitor type of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputAudioTracksProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the enable state of all audio tracks of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputAudioTracksProc>)
+{
+	return {.description = "Gets the enable state of all audio tracks of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetInputAudioTracksProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the enable state of audio tracks of an input.",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputAudioTracksProc>)
+{
+	return {.description = "Sets the enable state of audio tracks of an input.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetInputDeinterlaceModeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the deinterlace mode of an input.\n\nDeinterlace Modes:\n\n- `OBS_DEINTERLACE_MODE_DISABLE`\n- `OBS_DEINTERLACE_MODE_DISCARD`\n- `OBS_DEINTERLACE_MODE_RETRO`\n- `OBS_DEINTERLACE_MODE_BLEND`\n- `OBS_DEINTERLACE_MODE_BLEND_2X`\n- `OBS_DEINTERLACE_MODE_LINEAR`\n- `OBS_DEINTERLACE_MODE_LINEAR_2X`\n- `OBS_DEINTERLACE_MODE_YADIF`\n- `OBS_DEINTERLACE_MODE_YADIF_2X`\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
-		.category = "inputs",
-		.complexity = 2,
-		.initialVersion = "5.6.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputDeinterlaceModeProc>)
+{
+	return {.description = "Gets the deinterlace mode of an input.\n\nDeinterlace Modes:\n\n- `OBS_DEINTERLACE_MODE_DISABLE`\n- `OBS_DEINTERLACE_MODE_DISCARD`\n- `OBS_DEINTERLACE_MODE_RETRO`\n- `OBS_DEINTERLACE_MODE_BLEND`\n- `OBS_DEINTERLACE_MODE_BLEND_2X`\n- `OBS_DEINTERLACE_MODE_LINEAR`\n- `OBS_DEINTERLACE_MODE_LINEAR_2X`\n- `OBS_DEINTERLACE_MODE_YADIF`\n- `OBS_DEINTERLACE_MODE_YADIF_2X`\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
+		.category = "inputs", .complexity = 2, .initialVersion = "5.6.0"};
+}
 
-template <>
-struct RequestContract<SetInputDeinterlaceModeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the deinterlace mode of an input.\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
-		.category = "inputs",
-		.complexity = 2,
-		.initialVersion = "5.6.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputDeinterlaceModeProc>)
+{
+	return {.description = "Sets the deinterlace mode of an input.\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
+		.category = "inputs", .complexity = 2, .initialVersion = "5.6.0"};
+}
 
-template <>
-struct RequestContract<GetInputDeinterlaceFieldOrderProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the deinterlace field order of an input.\n\nDeinterlace Field Orders:\n\n- `OBS_DEINTERLACE_FIELD_ORDER_TOP`\n- `OBS_DEINTERLACE_FIELD_ORDER_BOTTOM`\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
-		.category = "inputs",
-		.complexity = 2,
-		.initialVersion = "5.6.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputDeinterlaceFieldOrderProc>)
+{
+	return {.description = "Gets the deinterlace field order of an input.\n\nDeinterlace Field Orders:\n\n- `OBS_DEINTERLACE_FIELD_ORDER_TOP`\n- `OBS_DEINTERLACE_FIELD_ORDER_BOTTOM`\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
+		.category = "inputs", .complexity = 2, .initialVersion = "5.6.0"};
+}
 
-template <>
-struct RequestContract<SetInputDeinterlaceFieldOrderProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the deinterlace field order of an input.\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
-		.category = "inputs",
-		.complexity = 2,
-		.initialVersion = "5.6.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetInputDeinterlaceFieldOrderProc>)
+{
+	return {.description = "Sets the deinterlace field order of an input.\n\nNote: Deinterlacing functionality is restricted to async inputs only.",
+		.category = "inputs", .complexity = 2, .initialVersion = "5.6.0"};
+}
 
-template <>
-struct RequestContract<GetInputPropertiesListPropertyItemsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the items of a list property from an input's properties.\n\nNote: Use this in cases where an input provides a dynamic, selectable list of items. For example, display capture, where it provides a list of available displays.",
-		.category = "inputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetInputPropertiesListPropertyItemsProc>)
+{
+	return {.description = "Gets the items of a list property from an input's properties.\n\nNote: Use this in cases where an input provides a dynamic, selectable list of items. For example, display capture, where it provides a list of available displays.",
+		.category = "inputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<PressInputPropertiesButtonProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Presses a button in the properties of an input.\n\nSome known `propertyName` values are:\n\n- `refreshnocache` - Browser source reload button\n\nNote: Use this in cases where there is a button in the properties of an input that cannot be accessed in any other way. For example, browser sources, where there is a refresh button.",
-		.category = "inputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<PressInputPropertiesButtonProc>)
+{
+	return {.description = "Presses a button in the properties of an input.\n\nSome known `propertyName` values are:\n\n- `refreshnocache` - Browser source reload button\n\nNote: Use this in cases where there is a button in the properties of an input that cannot be accessed in any other way. For example, browser sources, where there is a refresh button.",
+		.category = "inputs", .complexity = 4};
+}
 
 } // namespace ObsWebSocket::Protocol

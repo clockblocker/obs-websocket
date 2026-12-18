@@ -122,148 +122,106 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SetOutputSettingsRequest> 
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct RequestContract<GetVirtualCamStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of the virtualcam output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetVirtualCamStatusProc>)
+{
+	return {.description = "Gets the status of the virtualcam output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<ToggleVirtualCamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the state of the virtualcam output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleVirtualCamProc>)
+{
+	return {.description = "Toggles the state of the virtualcam output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<StartVirtualCamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Starts the virtualcam output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<StartVirtualCamProc>)
+{
+	return {.description = "Starts the virtualcam output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<StopVirtualCamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Stops the virtualcam output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<StopVirtualCamProc>)
+{
+	return {.description = "Stops the virtualcam output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<GetReplayBufferStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of the replay buffer output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetReplayBufferStatusProc>)
+{
+	return {.description = "Gets the status of the replay buffer output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<ToggleReplayBufferProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the state of the replay buffer output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleReplayBufferProc>)
+{
+	return {.description = "Toggles the state of the replay buffer output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<StartReplayBufferProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Starts the replay buffer output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<StartReplayBufferProc>)
+{
+	return {.description = "Starts the replay buffer output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<StopReplayBufferProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Stops the replay buffer output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<StopReplayBufferProc>)
+{
+	return {.description = "Stops the replay buffer output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<SaveReplayBufferProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Saves the contents of the replay buffer output.",
-		.category = "outputs",
-	};
-};
+consteval ContractDoc Describe(DocFor<SaveReplayBufferProc>)
+{
+	return {.description = "Saves the contents of the replay buffer output.",
+		.category = "outputs"};
+}
 
-template <>
-struct RequestContract<GetLastReplayBufferReplayProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the filename of the last replay buffer save file.",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetLastReplayBufferReplayProc>)
+{
+	return {.description = "Gets the filename of the last replay buffer save file.",
+		.category = "outputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetOutputListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the list of available outputs.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetOutputListProc>)
+{
+	return {.description = "Gets the list of available outputs.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<GetOutputStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetOutputStatusProc>)
+{
+	return {.description = "Gets the status of an output.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<ToggleOutputProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the status of an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleOutputProc>)
+{
+	return {.description = "Toggles the status of an output.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<StartOutputProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Starts an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<StartOutputProc>)
+{
+	return {.description = "Starts an output.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<StopOutputProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Stops an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<StopOutputProc>)
+{
+	return {.description = "Stops an output.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<GetOutputSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the settings of an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetOutputSettingsProc>)
+{
+	return {.description = "Gets the settings of an output.",
+		.category = "outputs", .complexity = 4};
+}
 
-template <>
-struct RequestContract<SetOutputSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the settings of an output.",
-		.category = "outputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetOutputSettingsProc>)
+{
+	return {.description = "Sets the settings of an output.",
+		.category = "outputs", .complexity = 4};
+}
 
 } // namespace ObsWebSocket::Protocol

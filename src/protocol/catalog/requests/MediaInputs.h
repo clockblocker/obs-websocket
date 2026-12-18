@@ -84,40 +84,28 @@ struct RequestFieldDocOverrides<GetMediaInputStatusProc> {
 };
 
 
-template <>
-struct RequestContract<GetMediaInputStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of a media input.\n\nMedia States:\n\n- `OBS_MEDIA_STATE_NONE`\n- `OBS_MEDIA_STATE_PLAYING`\n- `OBS_MEDIA_STATE_OPENING`\n- `OBS_MEDIA_STATE_BUFFERING`\n- `OBS_MEDIA_STATE_PAUSED`\n- `OBS_MEDIA_STATE_STOPPED`\n- `OBS_MEDIA_STATE_ENDED`\n- `OBS_MEDIA_STATE_ERROR`",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetMediaInputStatusProc>)
+{
+	return {.description = "Gets the status of a media input.\n\nMedia States:\n\n- `OBS_MEDIA_STATE_NONE`\n- `OBS_MEDIA_STATE_PLAYING`\n- `OBS_MEDIA_STATE_OPENING`\n- `OBS_MEDIA_STATE_BUFFERING`\n- `OBS_MEDIA_STATE_PAUSED`\n- `OBS_MEDIA_STATE_STOPPED`\n- `OBS_MEDIA_STATE_ENDED`\n- `OBS_MEDIA_STATE_ERROR`",
+		.category = "media inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetMediaInputCursorProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the cursor position of a media input.\n\nThis request does not perform bounds checking of the cursor position.",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetMediaInputCursorProc>)
+{
+	return {.description = "Sets the cursor position of a media input.\n\nThis request does not perform bounds checking of the cursor position.",
+		.category = "media inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<OffsetMediaInputCursorProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Offsets the current cursor position of a media input by the specified value.\n\nThis request does not perform bounds checking of the cursor position.",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<OffsetMediaInputCursorProc>)
+{
+	return {.description = "Offsets the current cursor position of a media input by the specified value.\n\nThis request does not perform bounds checking of the cursor position.",
+		.category = "media inputs", .complexity = 2};
+}
 
-template <>
-struct RequestContract<TriggerMediaInputActionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Triggers an action on a media input.",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<TriggerMediaInputActionProc>)
+{
+	return {.description = "Triggers an action on a media input.",
+		.category = "media inputs", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

@@ -167,161 +167,82 @@ template <> struct SchemaName<ObsWebSocket::Protocol::InputVolumeMetersEventData
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<InputCreatedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputCreatedEvent>::meta.eventType,
-		.description = "An input has been created.",
-		.subscription = EventRuntimeInfo<InputCreatedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputCreatedEvent>)
+{
+	return {.description = "An input has been created.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputRemovedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputRemovedEvent>::meta.eventType,
-		.description = "An input has been removed.",
-		.subscription = EventRuntimeInfo<InputRemovedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputRemovedEvent>)
+{
+	return {.description = "An input has been removed.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputNameChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputNameChangedEvent>::meta.eventType,
-		.description = "The name of an input has changed.",
-		.subscription = EventRuntimeInfo<InputNameChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputNameChangedEvent>)
+{
+	return {.description = "The name of an input has changed.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputSettingsChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputSettingsChangedEvent>::meta.eventType,
-		.description = "An input's settings have changed (been updated).\n\nNote: On some inputs, changing values in the properties dialog will cause an immediate update. Pressing the \"Cancel\" button will revert the settings, resulting in another event being fired.",
-		.subscription = EventRuntimeInfo<InputSettingsChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 3,
-		.initialVersion = "5.4.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<InputSettingsChangedEvent>)
+{
+	return {.description = "An input's settings have changed (been updated).\n\nNote: On some inputs, changing values in the properties dialog will cause an immediate update. Pressing the \"Cancel\" button will revert the settings, resulting in another event being fired.",
+		.category = "inputs", .complexity = 3, .initialVersion = "5.4.0"};
+}
 
-template <>
-struct EventContract<InputActiveStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputActiveStateChangedEvent>::meta.eventType,
-		.description = "An input's active state has changed.\n\nWhen an input is active, it means it's being shown by the program feed.",
-		.subscription = EventRuntimeInfo<InputActiveStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "InputActiveStateChanged",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputActiveStateChangedEvent>)
+{
+	return {.description = "An input's active state has changed.\n\nWhen an input is active, it means it's being shown by the program feed.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct EventContract<InputShowStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputShowStateChangedEvent>::meta.eventType,
-		.description = "An input's show state has changed.\n\nWhen an input is showing, it means it's being shown by the preview or a dialog.",
-		.subscription = EventRuntimeInfo<InputShowStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "InputShowStateChanged",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputShowStateChangedEvent>)
+{
+	return {.description = "An input's show state has changed.\n\nWhen an input is showing, it means it's being shown by the preview or a dialog.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct EventContract<InputMuteStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputMuteStateChangedEvent>::meta.eventType,
-		.description = "An input's mute state has changed.",
-		.subscription = EventRuntimeInfo<InputMuteStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputMuteStateChangedEvent>)
+{
+	return {.description = "An input's mute state has changed.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputVolumeChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputVolumeChangedEvent>::meta.eventType,
-		.description = "An input's volume level has changed.",
-		.subscription = EventRuntimeInfo<InputVolumeChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputVolumeChangedEvent>)
+{
+	return {.description = "An input's volume level has changed.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct EventContract<InputAudioBalanceChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputAudioBalanceChangedEvent>::meta.eventType,
-		.description = "The audio balance value of an input has changed.",
-		.subscription = EventRuntimeInfo<InputAudioBalanceChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputAudioBalanceChangedEvent>)
+{
+	return {.description = "The audio balance value of an input has changed.",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputAudioSyncOffsetChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputAudioSyncOffsetChangedEvent>::meta.eventType,
-		.description = "The sync offset of an input has changed.",
-		.subscription = EventRuntimeInfo<InputAudioSyncOffsetChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputAudioSyncOffsetChangedEvent>)
+{
+	return {.description = "The sync offset of an input has changed.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct EventContract<InputAudioTracksChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputAudioTracksChangedEvent>::meta.eventType,
-		.description = "The audio tracks of an input have changed.",
-		.subscription = EventRuntimeInfo<InputAudioTracksChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputAudioTracksChangedEvent>)
+{
+	return {.description = "The audio tracks of an input have changed.",
+		.category = "inputs", .complexity = 3};
+}
 
-template <>
-struct EventContract<InputAudioMonitorTypeChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputAudioMonitorTypeChangedEvent>::meta.eventType,
-		.description = "The monitor type of an input has changed.\n\nAvailable types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
-		.subscription = EventRuntimeInfo<InputAudioMonitorTypeChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Inputs",
-		.category = "inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputAudioMonitorTypeChangedEvent>)
+{
+	return {.description = "The monitor type of an input has changed.\n\nAvailable types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
+		.category = "inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<InputVolumeMetersEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<InputVolumeMetersEvent>::meta.eventType,
-		.description = "A high-volume event providing volume levels of all active inputs every 50 milliseconds.",
-		.subscription = EventRuntimeInfo<InputVolumeMetersEvent>::meta.subscription,
-		.eventSubscriptionName = "InputVolumeMeters",
-		.category = "inputs",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<InputVolumeMetersEvent>)
+{
+	return {.description = "A high-volume event providing volume levels of all active inputs every 50 milliseconds.",
+		.category = "inputs", .complexity = 4};
+}
 
 } // namespace ObsWebSocket::Protocol

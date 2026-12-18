@@ -79,64 +79,34 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SceneTransitionVideoEndedE
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<CurrentSceneTransitionChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentSceneTransitionChangedEvent>::meta.eventType,
-		.description = "The current scene transition has changed.",
-		.subscription = EventRuntimeInfo<CurrentSceneTransitionChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Transitions",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentSceneTransitionChangedEvent>)
+{
+	return {.description = "The current scene transition has changed.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct EventContract<CurrentSceneTransitionDurationChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CurrentSceneTransitionDurationChangedEvent>::meta.eventType,
-		.description = "The current scene transition duration has changed.",
-		.subscription = EventRuntimeInfo<CurrentSceneTransitionDurationChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Transitions",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<CurrentSceneTransitionDurationChangedEvent>)
+{
+	return {.description = "The current scene transition duration has changed.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneTransitionStartedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneTransitionStartedEvent>::meta.eventType,
-		.description = "A scene transition has started.",
-		.subscription = EventRuntimeInfo<SceneTransitionStartedEvent>::meta.subscription,
-		.eventSubscriptionName = "Transitions",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneTransitionStartedEvent>)
+{
+	return {.description = "A scene transition has started.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneTransitionEndedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneTransitionEndedEvent>::meta.eventType,
-		.description = "A scene transition has completed fully.\n\nNote: Does not appear to trigger when the transition is interrupted by the user.",
-		.subscription = EventRuntimeInfo<SceneTransitionEndedEvent>::meta.subscription,
-		.eventSubscriptionName = "Transitions",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneTransitionEndedEvent>)
+{
+	return {.description = "A scene transition has completed fully.\n\nNote: Does not appear to trigger when the transition is interrupted by the user.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneTransitionVideoEndedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneTransitionVideoEndedEvent>::meta.eventType,
-		.description = "A scene transition's video has completed fully.\n\nUseful for stinger transitions to tell when the video *actually* ends.\n`SceneTransitionEnded` only signifies the cut point, not the completion of transition playback.\n\nNote: Appears to be called by every transition, regardless of relevance.",
-		.subscription = EventRuntimeInfo<SceneTransitionVideoEndedEvent>::meta.subscription,
-		.eventSubscriptionName = "Transitions",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneTransitionVideoEndedEvent>)
+{
+	return {.description = "A scene transition's video has completed fully.\n\nUseful for stinger transitions to tell when the video *actually* ends.\n`SceneTransitionEnded` only signifies the cut point, not the completion of transition playback.\n\nNote: Appears to be called by every transition, regardless of relevance.",
+		.category = "transitions", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

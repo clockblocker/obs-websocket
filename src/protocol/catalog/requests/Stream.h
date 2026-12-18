@@ -66,46 +66,34 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SendStreamCaptionRequest> 
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct RequestContract<GetStreamStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of the stream output.",
-		.category = "stream",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetStreamStatusProc>)
+{
+	return {.description = "Gets the status of the stream output.",
+		.category = "stream", .complexity = 2};
+}
 
-template <>
-struct RequestContract<ToggleStreamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the status of the stream output.",
-		.category = "stream",
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleStreamProc>)
+{
+	return {.description = "Toggles the status of the stream output.",
+		.category = "stream"};
+}
 
-template <>
-struct RequestContract<StartStreamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Starts the stream output.",
-		.category = "stream",
-	};
-};
+consteval ContractDoc Describe(DocFor<StartStreamProc>)
+{
+	return {.description = "Starts the stream output.",
+		.category = "stream"};
+}
 
-template <>
-struct RequestContract<StopStreamProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Stops the stream output.",
-		.category = "stream",
-	};
-};
+consteval ContractDoc Describe(DocFor<StopStreamProc>)
+{
+	return {.description = "Stops the stream output.",
+		.category = "stream"};
+}
 
-template <>
-struct RequestContract<SendStreamCaptionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sends CEA-608 caption text over the stream output.",
-		.category = "stream",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SendStreamCaptionProc>)
+{
+	return {.description = "Sends CEA-608 caption text over the stream output.",
+		.category = "stream", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

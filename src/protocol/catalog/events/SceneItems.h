@@ -113,88 +113,46 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SceneItemTransformChangedE
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<SceneItemCreatedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemCreatedEvent>::meta.eventType,
-		.description = "A scene item has been created.",
-		.subscription = EventRuntimeInfo<SceneItemCreatedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemCreatedEvent>)
+{
+	return {.description = "A scene item has been created.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct EventContract<SceneItemRemovedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemRemovedEvent>::meta.eventType,
-		.description = "A scene item has been removed.\n\nThis event is not emitted when the scene the item is in is removed.",
-		.subscription = EventRuntimeInfo<SceneItemRemovedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemRemovedEvent>)
+{
+	return {.description = "A scene item has been removed.\n\nThis event is not emitted when the scene the item is in is removed.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct EventContract<SceneItemListReindexedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemListReindexedEvent>::meta.eventType,
-		.description = "A scene's item list has been reindexed.",
-		.subscription = EventRuntimeInfo<SceneItemListReindexedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemListReindexedEvent>)
+{
+	return {.description = "A scene's item list has been reindexed.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct EventContract<SceneItemEnableStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemEnableStateChangedEvent>::meta.eventType,
-		.description = "A scene item's enable state has changed.",
-		.subscription = EventRuntimeInfo<SceneItemEnableStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemEnableStateChangedEvent>)
+{
+	return {.description = "A scene item's enable state has changed.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct EventContract<SceneItemLockStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemLockStateChangedEvent>::meta.eventType,
-		.description = "A scene item's lock state has changed.",
-		.subscription = EventRuntimeInfo<SceneItemLockStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemLockStateChangedEvent>)
+{
+	return {.description = "A scene item's lock state has changed.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct EventContract<SceneItemSelectedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemSelectedEvent>::meta.eventType,
-		.description = "A scene item has been selected in the Ui.",
-		.subscription = EventRuntimeInfo<SceneItemSelectedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItems",
-		.category = "scene items",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemSelectedEvent>)
+{
+	return {.description = "A scene item has been selected in the Ui.",
+		.category = "scene items", .complexity = 2};
+}
 
-template <>
-struct EventContract<SceneItemTransformChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SceneItemTransformChangedEvent>::meta.eventType,
-		.description = "The transform/crop of a scene item has changed.",
-		.subscription = EventRuntimeInfo<SceneItemTransformChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "SceneItemTransformChanged",
-		.category = "scene items",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<SceneItemTransformChangedEvent>)
+{
+	return {.description = "The transform/crop of a scene item has changed.",
+		.category = "scene items", .complexity = 4};
+}
 
 } // namespace ObsWebSocket::Protocol

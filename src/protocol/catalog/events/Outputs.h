@@ -88,77 +88,40 @@ template <> struct SchemaName<ObsWebSocket::Protocol::ReplayBufferSavedEventData
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<StreamStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<StreamStateChangedEvent>::meta.eventType,
-		.description = "The state of the stream output has changed.",
-		.subscription = EventRuntimeInfo<StreamStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<StreamStateChangedEvent>)
+{
+	return {.description = "The state of the stream output has changed.",
+		.category = "outputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<RecordStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<RecordStateChangedEvent>::meta.eventType,
-		.description = "The state of the record output has changed.",
-		.subscription = EventRuntimeInfo<RecordStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<RecordStateChangedEvent>)
+{
+	return {.description = "The state of the record output has changed.",
+		.category = "outputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<RecordFileChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<RecordFileChangedEvent>::meta.eventType,
-		.description = "The record output has started writing to a new file. For example, when a file split happens.",
-		.subscription = EventRuntimeInfo<RecordFileChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-		.initialVersion = "5.5.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<RecordFileChangedEvent>)
+{
+	return {.description = "The record output has started writing to a new file. For example, when a file split happens.",
+		.category = "outputs", .complexity = 2, .initialVersion = "5.5.0"};
+}
 
-template <>
-struct EventContract<ReplayBufferStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<ReplayBufferStateChangedEvent>::meta.eventType,
-		.description = "The state of the replay buffer output has changed.",
-		.subscription = EventRuntimeInfo<ReplayBufferStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<ReplayBufferStateChangedEvent>)
+{
+	return {.description = "The state of the replay buffer output has changed.",
+		.category = "outputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<VirtualcamStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<VirtualcamStateChangedEvent>::meta.eventType,
-		.description = "The state of the virtualcam output has changed.",
-		.subscription = EventRuntimeInfo<VirtualcamStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<VirtualcamStateChangedEvent>)
+{
+	return {.description = "The state of the virtualcam output has changed.",
+		.category = "outputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<ReplayBufferSavedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<ReplayBufferSavedEvent>::meta.eventType,
-		.description = "The replay buffer has been saved.",
-		.subscription = EventRuntimeInfo<ReplayBufferSavedEvent>::meta.subscription,
-		.eventSubscriptionName = "Outputs",
-		.category = "outputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<ReplayBufferSavedEvent>)
+{
+	return {.description = "The replay buffer has been saved.",
+		.category = "outputs", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

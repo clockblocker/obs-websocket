@@ -86,81 +86,58 @@ struct FieldCatalogExtras<ToggleRecordPauseResponse> {
 	}};
 };
 
-template <>
-struct RequestContract<GetRecordStatusProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the status of the record output.",
-		.category = "record",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetRecordStatusProc>)
+{
+	return {.description = "Gets the status of the record output.",
+		.category = "record", .complexity = 2};
+}
 
-template <>
-struct RequestContract<ToggleRecordProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles the status of the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleRecordProc>)
+{
+	return {.description = "Toggles the status of the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<StartRecordProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Starts the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<StartRecordProc>)
+{
+	return {.description = "Starts the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<StopRecordProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Stops the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<StopRecordProc>)
+{
+	return {.description = "Stops the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<ToggleRecordPauseProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Toggles pause on the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<ToggleRecordPauseProc>)
+{
+	return {.description = "Toggles pause on the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<PauseRecordProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Pauses the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<PauseRecordProc>)
+{
+	return {.description = "Pauses the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<ResumeRecordProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Resumes the record output.",
-		.category = "record",
-	};
-};
+consteval ContractDoc Describe(DocFor<ResumeRecordProc>)
+{
+	return {.description = "Resumes the record output.",
+		.category = "record"};
+}
 
-template <>
-struct RequestContract<SplitRecordFileProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Splits the current file being recorded into a new file.",
-		.category = "record",
-		.complexity = 2,
-		.initialVersion = "5.5.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
+{
+	return {.description = "Splits the current file being recorded into a new file.",
+		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
+}
 
-template <>
-struct RequestContract<CreateRecordChapterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Adds a new chapter marker to the file currently being recorded.\n\nNote: As of OBS 30.2.0, the only file format supporting this feature is Hybrid MP4.",
-		.category = "record",
-		.complexity = 2,
-		.initialVersion = "5.5.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateRecordChapterProc>)
+{
+	return {.description = "Adds a new chapter marker to the file currently being recorded.\n\nNote: As of OBS 30.2.0, the only file format supporting this feature is Hybrid MP4.",
+		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
+}
 
 } // namespace ObsWebSocket::Protocol

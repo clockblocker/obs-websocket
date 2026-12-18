@@ -53,38 +53,22 @@ template <> struct SchemaName<ObsWebSocket::Protocol::CustomEventEventData> { st
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<ExitStartedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<ExitStartedEvent>::meta.eventType,
-		.description = "OBS has begun the shutdown process.",
-		.subscription = EventRuntimeInfo<ExitStartedEvent>::meta.subscription,
-		.eventSubscriptionName = "General",
-		.category = "general",
-	};
-};
+consteval ContractDoc Describe(DocFor<ExitStartedEvent>)
+{
+	return {.description = "OBS has begun the shutdown process.",
+		.category = "general"};
+}
 
-template <>
-struct EventContract<VendorEventEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<VendorEventEvent>::meta.eventType,
-		.description = "An event has been emitted from a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
-		.subscription = EventRuntimeInfo<VendorEventEvent>::meta.subscription,
-		.eventSubscriptionName = "Vendors",
-		.category = "general",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<VendorEventEvent>)
+{
+	return {.description = "An event has been emitted from a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
+		.category = "general", .complexity = 3};
+}
 
-template <>
-struct EventContract<CustomEventEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CustomEventEvent>::meta.eventType,
-		.description = "Custom event emitted by `BroadcastCustomEvent`.",
-		.subscription = EventRuntimeInfo<CustomEventEvent>::meta.subscription,
-		.eventSubscriptionName = "General",
-		.category = "general",
-	};
-};
+consteval ContractDoc Describe(DocFor<CustomEventEvent>)
+{
+	return {.description = "Custom event emitted by `BroadcastCustomEvent`.",
+		.category = "general"};
+}
 
 } // namespace ObsWebSocket::Protocol

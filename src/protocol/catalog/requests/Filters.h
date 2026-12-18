@@ -161,95 +161,64 @@ struct FieldCatalogExtras<SetSourceFilterSettingsRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetSourceFilterKindListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all available source filter kinds.\n\nSimilar to `GetInputKindList`",
-		.category = "filters",
-		.complexity = 2,
-		.initialVersion = "5.4.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceFilterKindListProc>)
+{
+	return {.description = "Gets an array of all available source filter kinds.\n\nSimilar to `GetInputKindList`",
+		.category = "filters", .complexity = 2, .initialVersion = "5.4.0"};
+}
 
-template <>
-struct RequestContract<GetSourceFilterListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all of a source's filters.",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceFilterListProc>)
+{
+	return {.description = "Gets an array of all of a source's filters.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSourceFilterDefaultSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the default settings for a filter kind.",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceFilterDefaultSettingsProc>)
+{
+	return {.description = "Gets the default settings for a filter kind.",
+		.category = "filters", .complexity = 3};
+}
 
-template <>
-struct RequestContract<CreateSourceFilterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new filter, adding it to the specified source.",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateSourceFilterProc>)
+{
+	return {.description = "Creates a new filter, adding it to the specified source.",
+		.category = "filters", .complexity = 3};
+}
 
-template <>
-struct RequestContract<RemoveSourceFilterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Removes a filter from a source.",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<RemoveSourceFilterProc>)
+{
+	return {.description = "Removes a filter from a source.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetSourceFilterNameProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the name of a source filter (rename).",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSourceFilterNameProc>)
+{
+	return {.description = "Sets the name of a source filter (rename).",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSourceFilterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the info for a specific source filter.",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceFilterProc>)
+{
+	return {.description = "Gets the info for a specific source filter.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetSourceFilterIndexProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the index position of a filter on a source.",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSourceFilterIndexProc>)
+{
+	return {.description = "Sets the index position of a filter on a source.",
+		.category = "filters", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSourceFilterSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the settings of a source filter.",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSourceFilterSettingsProc>)
+{
+	return {.description = "Sets the settings of a source filter.",
+		.category = "filters", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSourceFilterEnabledProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the enable state of a source filter.",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSourceFilterEnabledProc>)
+{
+	return {.description = "Sets the enable state of a source filter.",
+		.category = "filters", .complexity = 3};
+}
 
 } // namespace ObsWebSocket::Protocol

@@ -43,14 +43,10 @@ template <> struct SchemaName<ObsWebSocket::Protocol::GetCanvasListResponse> { s
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct RequestContract<GetCanvasListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of canvases in OBS.",
-		.category = "canvases",
-		.complexity = 3,
-		.initialVersion = "5.7.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetCanvasListProc>)
+{
+	return {.description = "Gets an array of canvases in OBS.",
+		.category = "canvases", .complexity = 3, .initialVersion = "5.7.0"};
+}
 
 } // namespace ObsWebSocket::Protocol

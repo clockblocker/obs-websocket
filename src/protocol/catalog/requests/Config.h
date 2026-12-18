@@ -223,151 +223,106 @@ struct FieldCatalogExtras<SetVideoSettingsRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetPersistentDataProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the value of a \"slot\" from the selected persistent data realm.",
-		.category = "config",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetPersistentDataProc>)
+{
+	return {.description = "Gets the value of a \"slot\" from the selected persistent data realm.",
+		.category = "config", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetPersistentDataProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the value of a \"slot\" from the selected persistent data realm.",
-		.category = "config",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetPersistentDataProc>)
+{
+	return {.description = "Sets the value of a \"slot\" from the selected persistent data realm.",
+		.category = "config", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSceneCollectionListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all scene collections",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneCollectionListProc>)
+{
+	return {.description = "Gets an array of all scene collections",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<SetCurrentSceneCollectionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Switches to a scene collection.\n\nNote: This will block until the collection has finished changing.",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentSceneCollectionProc>)
+{
+	return {.description = "Switches to a scene collection.\n\nNote: This will block until the collection has finished changing.",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<CreateSceneCollectionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new scene collection, switching to it in the process.\n\nNote: This will block until the collection has finished changing.",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateSceneCollectionProc>)
+{
+	return {.description = "Creates a new scene collection, switching to it in the process.\n\nNote: This will block until the collection has finished changing.",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<GetProfileListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all profiles",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetProfileListProc>)
+{
+	return {.description = "Gets an array of all profiles",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<SetCurrentProfileProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Switches to a profile.",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentProfileProc>)
+{
+	return {.description = "Switches to a profile.",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<CreateProfileProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new profile, switching to it in the process",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateProfileProc>)
+{
+	return {.description = "Creates a new profile, switching to it in the process",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<RemoveProfileProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Removes a profile. If the current profile is chosen, it will change to a different profile first.",
-		.category = "config",
-	};
-};
+consteval ContractDoc Describe(DocFor<RemoveProfileProc>)
+{
+	return {.description = "Removes a profile. If the current profile is chosen, it will change to a different profile first.",
+		.category = "config"};
+}
 
-template <>
-struct RequestContract<GetProfileParameterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets a parameter from the current profile's configuration.",
-		.category = "config",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetProfileParameterProc>)
+{
+	return {.description = "Gets a parameter from the current profile's configuration.",
+		.category = "config", .complexity = 4};
+}
 
-template <>
-struct RequestContract<SetProfileParameterProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the value of a parameter in the current profile's configuration.",
-		.category = "config",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetProfileParameterProc>)
+{
+	return {.description = "Sets the value of a parameter in the current profile's configuration.",
+		.category = "config", .complexity = 4};
+}
 
-template <>
-struct RequestContract<GetVideoSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current video settings.\n\nNote: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`",
-		.category = "config",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetVideoSettingsProc>)
+{
+	return {.description = "Gets the current video settings.\n\nNote: To get the true FPS value, divide the FPS numerator by the FPS denominator. Example: `60000/1001`",
+		.category = "config", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetVideoSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current video settings.\n\nNote: Fields must be specified in pairs. For example, you cannot set only `baseWidth` without needing to specify `baseHeight`.",
-		.category = "config",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetVideoSettingsProc>)
+{
+	return {.description = "Sets the current video settings.\n\nNote: Fields must be specified in pairs. For example, you cannot set only `baseWidth` without needing to specify `baseHeight`.",
+		.category = "config", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetStreamServiceSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current stream service settings (stream destination).",
-		.category = "config",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetStreamServiceSettingsProc>)
+{
+	return {.description = "Gets the current stream service settings (stream destination).",
+		.category = "config", .complexity = 4};
+}
 
-template <>
-struct RequestContract<SetStreamServiceSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current stream service settings (stream destination).\n\nNote: Simple RTMP settings can be set with type `rtmp_custom` and the settings fields `server` and `key`.",
-		.category = "config",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetStreamServiceSettingsProc>)
+{
+	return {.description = "Sets the current stream service settings (stream destination).\n\nNote: Simple RTMP settings can be set with type `rtmp_custom` and the settings fields `server` and `key`.",
+		.category = "config", .complexity = 4};
+}
 
-template <>
-struct RequestContract<GetRecordDirectoryProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current directory that the record output is set to.",
-		.category = "config",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetRecordDirectoryProc>)
+{
+	return {.description = "Gets the current directory that the record output is set to.",
+		.category = "config", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetRecordDirectoryProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current directory that the record output writes files to.",
-		.category = "config",
-		.complexity = 2,
-		.initialVersion = "5.3.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetRecordDirectoryProc>)
+{
+	return {.description = "Sets the current directory that the record output writes files to.",
+		.category = "config", .complexity = 2, .initialVersion = "5.3.0"};
+}
 
 } // namespace ObsWebSocket::Protocol
