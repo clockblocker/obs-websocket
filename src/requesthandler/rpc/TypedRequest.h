@@ -21,7 +21,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <optional>
 #include <string>
-#include <variant>
+#include <string_view>
+#include <utility>
 
 #include "Request.h"
 #include "RequestResult.h"
@@ -30,17 +31,25 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 namespace ObsWebSocket::Rpc {
 
 /// Parses and validates `request.RequestDataRaw` directly into typed C++ DTO `ReqT`
-/// using reflect-cpp's native zero-DOM JSON reader (no runtime yyjson, no DOM copy).
+/// using reflect-cpp's native zero-DOM JSON reader (no runtime yyjson, no DOM copy,
+/// no intermediate std::variant<ReqT, MappedRequestError>).
 template <class ReqT, class... Ps>
 inline std::optional<ReqT> ParseRequest(const Request &request, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	auto res = Protocol::ParseRequestData<ReqT, Ps...>(request.HasRequestData, request.RequestDataRaw);
-	if (auto *err = std::get_if<Protocol::MappedRequestError>(&res)) {
-		statusCode = err->statusCode;
-		comment = std::move(err->comment);
+	if (request.HasRequestData && !Protocol::IsRawJsonObject(request.RequestDataRaw)) [[unlikely]] {
+		Protocol::PopulateNonObjectRequestError(statusCode, comment);
 		return std::nullopt;
 	}
-	return std::move(std::get<ReqT>(res));
+
+	const std::string_view payload =
+		request.HasRequestData ? std::string_view(request.RequestDataRaw) : std::string_view("{}");
+	auto parsed = rfl::json::read<ReqT, rfl::EnumNamesOnly, Ps...>(payload);
+	if (!parsed) [[unlikely]] {
+		Protocol::PopulateParseRequestError(request.HasRequestData, parsed.error(), request.RequestDataRaw, statusCode,
+						    comment);
+		return std::nullopt;
+	}
+	return std::move(*parsed);
 }
 
 /// Serializes typed C++ response DTO `RespT` directly into a compact JSON string
