@@ -28,6 +28,30 @@ struct FlattenedSelectorProbe {
 	bool extraFlag = false;
 };
 
+struct BadUnknownDocProbe {
+	int alpha = 0;
+};
+
+struct BadDuplicateDocProbe {
+	int alpha = 0;
+};
+
+struct BadDocCatalog {
+	template <class T>
+	static constexpr auto doc = rfl::no_doc;
+};
+
+template <>
+inline constexpr auto BadDocCatalog::doc<BadUnknownDocProbe> = rfl::doc({
+	{.name = "doesNotExist", .description = "Typo"},
+});
+
+template <>
+inline constexpr auto BadDocCatalog::doc<BadDuplicateDocProbe> = rfl::doc({
+	{.name = "alpha", .description = "First"},
+	{.name = "alpha", .description = "Duplicate"},
+});
+
 } // namespace ObsWebSocket::ProtocolTestHelpers
 
 namespace rfl {
@@ -326,20 +350,42 @@ void TestWireRenamesAndOpCodeProseSeparation()
 	static_assert(rfl::constexpr_struct_description<CanvasVideoSettings, ObsDocs>() ==
 		      "Video settings of an OBS canvas");
 
-	// 1b. Verify reflect-cpp to_schema interop with rfl::CatalogDocs<ObsCatalog> vs runtime default
+	// 1b. Verify reflect-cpp to_schema interop with rfl::CatalogDocs<ObsCatalog> + rfl::UnqualifiedSchemaNames
 	const std::string helloSchemaDefault = rfl::json::to_schema<HelloData>();
-	const std::string helloSchemaCatalog = rfl::json::to_schema<HelloData, ObsDocs>();
+	const std::string helloSchemaCatalog = rfl::json::to_schema<HelloData, ObsDocs, rfl::UnqualifiedSchemaNames>();
 	OBS_CHECK(helloSchemaDefault.find("Current OBS Studio version") == std::string::npos);
 	OBS_CHECK(helloSchemaCatalog.find("Current OBS Studio version") != std::string::npos);
-	const std::string tracksSchemaCatalog = rfl::json::to_schema<InputAudioTracks, ObsDocs>();
+	OBS_CHECK(helloSchemaCatalog.find("\"$ref\":\"#/$defs/HelloData\"") != std::string::npos);
+	OBS_CHECK(helloSchemaCatalog.find("\"$ref\":\"#/$defs/HelloAuthentication\"") != std::string::npos);
+	OBS_CHECK(helloSchemaCatalog.find("ObsWebSocket__") == std::string::npos);
+	const std::string tracksSchemaCatalog = rfl::json::to_schema<InputAudioTracks, ObsDocs, rfl::UnqualifiedSchemaNames>();
 	OBS_CHECK(tracksSchemaCatalog.find("\"1\"") != std::string::npos);
 	OBS_CHECK(tracksSchemaCatalog.find("Audio track 1 enabled") != std::string::npos);
+	OBS_CHECK(tracksSchemaCatalog.find("ObsWebSocket__") == std::string::npos);
+
+	// 1b-ii. Verify compile-time unknown and duplicate FieldDoc detection
+	using BadDocs = rfl::CatalogDocs<ObsWebSocket::ProtocolTestHelpers::BadDocCatalog>;
+	static_assert(!rfl::validate_field_docs<ObsWebSocket::ProtocolTestHelpers::BadUnknownDocProbe, BadDocs>());
+	static_assert(rfl::find_invalid_field_doc<ObsWebSocket::ProtocolTestHelpers::BadUnknownDocProbe, BadDocs>() ==
+		      "doesNotExist");
+	static_assert(!rfl::validate_field_docs<ObsWebSocket::ProtocolTestHelpers::BadDuplicateDocProbe, BadDocs>());
+	static_assert(rfl::find_invalid_field_doc<ObsWebSocket::ProtocolTestHelpers::BadDuplicateDocProbe, BadDocs>() ==
+		      "alpha");
 
 	// 1c. Flattened selector + outer WireMetadata rename composition:
 	//     inherits inputUuid prose from InputSelector, overrides inputName locally,
 	//     and resolves extraFlag prose through outer WireMetadata rename ("extra-flag")
 	{
 		using Probe = ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe;
+		static_assert(rfl::validate_field_docs<Probe, ObsDocs>());
+		constexpr auto d0 = rfl::constexpr_field_doc<Probe, ObsDocs>(0, "canvasUuid");
+		constexpr auto d1 = rfl::constexpr_field_doc<Probe, ObsDocs>(1, "inputName");
+		constexpr auto d2 = rfl::constexpr_field_doc<Probe, ObsDocs>(2, "inputUuid");
+		constexpr auto d3 = rfl::constexpr_field_doc<Probe, ObsDocs>(3, "extra-flag", "extraFlag");
+		static_assert(d0.has_value() && d0->description == "UUID of the canvas the input is in, if using the inputName field");
+		static_assert(d1.has_value() && d1->description == "Custom inputName override");
+		static_assert(d2.has_value() && d2->description == "UUID of the input");
+		static_assert(d3.has_value() && d3->description == "Additional test flag");
 		size_t probeFields = 0;
 		bool seenCanvasUuid = false;
 		bool seenInputName = false;

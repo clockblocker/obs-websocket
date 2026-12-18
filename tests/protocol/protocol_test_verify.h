@@ -73,7 +73,8 @@ void VerifyStructProseMatchesWireFields()
 		OBS_CHECK(fd.description.empty());
 	});
 
-	// Verify rfl::Documentation<U, ObsCatalog> entries match real fields (by wire or C++ member name)
+	// Verify catalog field docs match real fields with zero unknown or duplicate entries
+	static_assert(rfl::validate_field_docs<U, ObsDocs>());
 	constexpr auto docs = rfl::constexpr_field_docs<U, ObsDocs>();
 	constexpr auto wireMeta = rfl::wire_metadata<U>();
 	for (const auto &entry : docs) {
@@ -117,6 +118,11 @@ void VerifyPublishedRequestGroup(CategoryCoverage &cov)
 		OBS_CHECK(meta.complexity >= 1 && meta.complexity <= 5);
 
 		// Response DTO serializes and roundtrips JSON <-> MsgPack (projected NamedTuple responses tested explicitly)
+		if constexpr (!std::is_same_v<Resp, EmptyPayload>) {
+			const std::string respSchemaName = rfl::resolved_schema_name<Resp, rfl::UnqualifiedSchemaNames>();
+			OBS_CHECK(!respSchemaName.empty());
+			OBS_CHECK(respSchemaName.find("ObsWebSocket") == std::string::npos);
+		}
 		if constexpr (std::is_default_constructible_v<Resp>) {
 			const Resp defaultResp{};
 			const std::string respJson = rfl::json::write(defaultResp);
@@ -125,7 +131,9 @@ void VerifyPublishedRequestGroup(CategoryCoverage &cov)
 
 		// If request has required fields, omitted requestData must yield MissingRequestData (301)
 		if constexpr (!std::is_same_v<Req, EmptyPayload>) {
-			OBS_CHECK(!rfl::schema_name<Req>().empty());
+			const std::string reqSchemaName = rfl::resolved_schema_name<Req, rfl::UnqualifiedSchemaNames>();
+			OBS_CHECK(!reqSchemaName.empty());
+			OBS_CHECK(reqSchemaName.find("ObsWebSocket") == std::string::npos);
 			bool hasRequiredField = false;
 			rfl::for_each_field<Req>([&](const auto &fd) {
 				if (fd.presence == rfl::FieldPresence::Required)
@@ -206,6 +214,11 @@ void VerifyEventTuple(CategoryCoverage &cov)
 		const std::string evJson = rfl::json::write(defaultData);
 		CheckJsonMsgPackRoundtrip(evJson);
 
+		if constexpr (!std::is_same_v<Data, EmptyPayload>) {
+			const std::string evSchemaName = rfl::resolved_schema_name<Data, rfl::UnqualifiedSchemaNames>();
+			OBS_CHECK(!evSchemaName.empty());
+			OBS_CHECK(evSchemaName.find("ObsWebSocket") == std::string::npos);
+		}
 		VerifyStructProseMatchesWireFields<Data>();
 		cov.events.emplace_back(cat.eventType);
 	});

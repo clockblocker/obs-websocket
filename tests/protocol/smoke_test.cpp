@@ -176,7 +176,12 @@ int main()
 	});
 	OBS_CHECK(catalogFieldCount == 4);
 	static_assert(rfl::constexpr_struct_description<HelloData, ObsDocs>() == "OpCode 0 Hello message payload");
-	OBS_CHECK(rfl::schema_name<HelloData>() == "HelloData");
+	static_assert(rfl::validate_field_docs<HelloData, ObsDocs>());
+	static_assert(rfl::inferred_schema_name<HelloData>() == "HelloData");
+	OBS_CHECK(rfl::schema_name<HelloData>().empty());
+	OBS_CHECK((rfl::resolved_schema_name<HelloData, rfl::UnqualifiedSchemaNames>() == "HelloData"));
+	OBS_CHECK(rfl::schema_name<ObsOutputState>() == "ObsOutputState");
+	OBS_CHECK(rfl::schema_name<ObsMediaInputAction>() == "ObsMediaInputAction");
 
 	// 2b. Lifetime safety & null C-string & borrowed-span checks via public reflect-cpp accessors
 	const std::string ownedSchema = rfl::schema_name<OwnedStringMetaRecord>();

@@ -245,6 +245,7 @@ void TestProjectionsAndPresentNullability()
 		OBS_CHECK(obj->get("cpuUsage").has_value());
 		OBS_CHECK(obj->get("webSocketSessionIncomingMessages").has_value());
 		OBS_CHECK(obj->get("webSocketSessionOutgoingMessages").has_value());
+		OBS_CHECK(rfl::schema_name<GetStatsResponse>() == "GetStatsResponse");
 		CheckJsonMsgPackRoundtrip(json);
 	}
 
@@ -259,6 +260,7 @@ void TestProjectionsAndPresentNullability()
 		OBS_CHECK(obj.has_value() && obj->size() == 2);
 		OBS_CHECK(obj->get("sceneItemId")->to_int().value() == 7);
 		OBS_CHECK(obj->get("sceneItemIndex")->to_int().value() == 2);
+		OBS_CHECK(rfl::schema_name<SceneItemBasic>() == "SceneItemBasic");
 	}
 
 	// rfl::Omit (SourceFilterDetail / GetSourceFilterResponse)
@@ -276,6 +278,7 @@ void TestProjectionsAndPresentNullability()
 		OBS_CHECK(json.find("\"filterEnabled\":true") != std::string::npos);
 		OBS_CHECK(json.find("\"filterKind\":\"gain_filter\"") != std::string::npos);
 		OBS_CHECK(json.find("\"db\":3.5") != std::string::npos);
+		OBS_CHECK(rfl::schema_name<SourceFilterDetail>() == "SourceFilterDetail");
 		CheckJsonMsgPackRoundtrip(json);
 	}
 
