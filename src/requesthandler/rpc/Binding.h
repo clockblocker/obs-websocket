@@ -80,9 +80,8 @@ template <class SuccessT>
 inline RequestResult EncodeTypedOutcome(RpcResult<SuccessT> &&outcome)
 {
 	if (!outcome) [[unlikely]] {
-		const auto &err = outcome.error();
-		return err.comment.empty() ? RequestResult::Error(err.statusCode)
-					   : RequestResult::Error(err.statusCode, err.comment);
+		auto &&err = std::move(outcome).error();
+		return RequestResult::Error(err.statusCode, std::move(err.comment));
 	}
 	if constexpr (std::is_same_v<SuccessT, Protocol::EmptyPayload>) {
 		return RequestResult::Success();

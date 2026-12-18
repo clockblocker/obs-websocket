@@ -255,25 +255,18 @@ static RequestResult Handle(Of<SetInputSettingsProc>, const Request &request)
 	return RequestResult::Success();
 }
 
-static RequestResult Handle(Of<GetInputMuteProc>, const Request &request)
+static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInputMuteRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetInputMuteRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_AUDIO))
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "The specified input does not support audio.");
+	if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
+		return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
 
-	GetInputMuteResponse resp{
-		.inputMuted = obs_source_muted(input),
+	return GetInputMuteResponse{
+		.inputMuted = obs_source_muted(*input),
 	};
-	return MakeResponse(resp);
 }
 
 static RequestResult Handle(Of<SetInputMuteProc>, const Request &request)

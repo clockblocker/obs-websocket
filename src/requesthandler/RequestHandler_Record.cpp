@@ -120,16 +120,16 @@ static RequestResult Handle(Of<ResumeRecordProc>, const Request &)
 	return RequestResult::Success();
 }
 
-static RequestResult Handle(Of<SplitRecordFileProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
 {
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	if (!obs_frontend_recording_split_file())
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Verify that file splitting is enabled in the output settings.");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Verify that file splitting is enabled in the output settings."};
 
-	return RequestResult::Success();
+	return {};
 }
 
 static RequestResult Handle(Of<CreateRecordChapterProc>, const Request &request)

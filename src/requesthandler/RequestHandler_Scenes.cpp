@@ -164,32 +164,25 @@ static RequestResult Handle(Of<SetCurrentPreviewSceneProc>, const Request &reque
 	return RequestResult::Success();
 }
 
-static RequestResult Handle(Of<CreateSceneProc>, const Request &request)
+static RpcResult<CreateSceneResponse> Handle(Of<CreateSceneProc>, const CreateSceneRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CreateSceneRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	const std::string &sceneName = req.sceneName.value();
 
-	const std::string &sceneName = req->sceneName.value();
-
-	OBSCanvasAutoRelease canvas = AcquireCanvas(*req, statusCode, comment);
+	auto canvas = TryAcquireCanvas(req);
 	if (!canvas)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(canvas).error();
 
-	OBSSourceAutoRelease scene = obs_canvas_get_source_by_name(canvas, sceneName.c_str());
+	OBSSourceAutoRelease scene = obs_canvas_get_source_by_name(*canvas, sceneName.c_str());
 	if (scene)
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists, "A source already exists by that scene name.");
+		return RpcError{RequestStatus::ResourceAlreadyExists, "A source already exists by that scene name."};
 
-	OBSSceneAutoRelease createdScene = obs_canvas_scene_create(canvas, sceneName.c_str());
+	OBSSceneAutoRelease createdScene = obs_canvas_scene_create(*canvas, sceneName.c_str());
 	if (!createdScene)
-		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Failed to create the scene.");
+		return RpcError{RequestStatus::ResourceCreationFailed, "Failed to create the scene."};
 
-	CreateSceneResponse resp{
+	return CreateSceneResponse{
 		.sceneUuid = obs_source_get_uuid(obs_scene_get_source(createdScene)),
 	};
-	return MakeResponse(resp);
 }
 
 static RequestResult Handle(Of<RemoveSceneProc>, const Request &request)

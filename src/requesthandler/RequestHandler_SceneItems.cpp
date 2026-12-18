@@ -519,41 +519,26 @@ static RequestResult Handle(Of<SetSceneItemBlendModeProc>, const Request &reques
 	return RequestResult::Success();
 }
 
-static RequestResult Handle(Of<GetSceneItemBlendMethodProc>, const Request &request)
+static RpcResult<GetSceneItemBlendMethodResponse> Handle(Of<GetSceneItemBlendMethodProc>,
+							 const GetSceneItemBlendMethodRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetSceneItemBlendMethodRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSceneItemAutoRelease sceneItem =
-		AcquireSceneItem(*req, statusCode, comment, OBS_WEBSOCKET_SCENE_FILTER_SCENE_OR_GROUP);
+	auto sceneItem = TryAcquireSceneItem(req, OBS_WEBSOCKET_SCENE_FILTER_SCENE_OR_GROUP);
 	if (!sceneItem)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(sceneItem).error();
 
-	GetSceneItemBlendMethodResponse resp{
-		.sceneItemBlendMethod = Utils::Json::ToProtocolBlendingMethod(obs_sceneitem_get_blending_method(sceneItem)),
+	return GetSceneItemBlendMethodResponse{
+		.sceneItemBlendMethod = Utils::Json::ToProtocolBlendingMethod(obs_sceneitem_get_blending_method(*sceneItem)),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetSceneItemBlendMethodProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSceneItemBlendMethodProc>, const SetSceneItemBlendMethodRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetSceneItemBlendMethodRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSceneItemAutoRelease sceneItem =
-		AcquireSceneItem(*req, statusCode, comment, OBS_WEBSOCKET_SCENE_FILTER_SCENE_OR_GROUP);
+	auto sceneItem = TryAcquireSceneItem(req, OBS_WEBSOCKET_SCENE_FILTER_SCENE_OR_GROUP);
 	if (!sceneItem)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(sceneItem).error();
 
-	obs_sceneitem_set_blending_method(sceneItem, Utils::Json::FromProtocolBlendingMethod(req->sceneItemBlendMethod));
-
-	return RequestResult::Success();
+	obs_sceneitem_set_blending_method(*sceneItem, Utils::Json::FromProtocolBlendingMethod(req.sceneItemBlendMethod));
+	return {};
 }
 
 // Intentionally undocumented
