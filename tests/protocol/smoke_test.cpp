@@ -90,14 +90,11 @@ struct Metadata<NullCStrFnMetaRecord> {
 
 template <>
 struct Metadata<BorrowedSpanFieldsRecord> {
-	static std::span<const FieldMeta> fields()
-	{
-		static constexpr std::array<FieldMeta, 2> kFields = {{
-			{.name = "alpha", .description = "Alpha field"},
-			{.name = "beta", .description = "Beta field", .default_if_missing = true},
-		}};
-		return kFields;
-	}
+	static constexpr std::array<FieldMeta, 2> kFields = {{
+		{.name = "alpha", .description = "Alpha field"},
+		{.name = "beta", .description = "Beta field", .default_if_missing = true},
+	}};
+	static constexpr std::span<const FieldMeta> fields() { return kFields; }
 };
 
 template <>
@@ -158,12 +155,11 @@ int main()
 	OBS_CHECK(parsedHello->authentication.has_value());
 	OBS_CHECK(parsedHello->authentication->challenge == "abc=");
 
-	// 2. Public-only reflect-cpp introspection check (zero rfl::internal) + exporter-only prose separation
-	size_t fieldCount = 0;
+	// 2. Public-only reflect-cpp introspection check (zero rfl::internal) + rfl::CatalogDocs<ObsCatalog> separation
+	size_t runtimeFieldCount = 0;
 	rfl::for_each_field<HelloData>([&](const auto &fd) {
-		++fieldCount;
+		++runtimeFieldCount;
 		OBS_CHECK(fd.description.empty());
-		OBS_CHECK(!CatalogMeta::find_field_prose<HelloData>(fd.name).empty());
 		if (fd.name == "authentication") {
 			OBS_CHECK(fd.presence == rfl::FieldPresence::Omittable);
 			OBS_CHECK(!fd.nullable);
@@ -171,7 +167,15 @@ int main()
 			OBS_CHECK(fd.presence == rfl::FieldPresence::Required);
 		}
 	});
-	OBS_CHECK(fieldCount == 4);
+	OBS_CHECK(runtimeFieldCount == 4);
+
+	size_t catalogFieldCount = 0;
+	rfl::for_each_field<HelloData, ObsDocs>([&](const auto &fd) {
+		++catalogFieldCount;
+		OBS_CHECK(!fd.description.empty());
+	});
+	OBS_CHECK(catalogFieldCount == 4);
+	static_assert(rfl::constexpr_struct_description<HelloData, ObsDocs>() == "OpCode 0 Hello message payload");
 	OBS_CHECK(rfl::schema_name<HelloData>() == "HelloData");
 
 	// 2b. Lifetime safety & null C-string & borrowed-span checks via public reflect-cpp accessors

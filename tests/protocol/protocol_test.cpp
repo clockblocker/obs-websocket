@@ -17,6 +17,7 @@
 #endif
 
 #include <rfl/introspect.hpp>
+#include <rfl/json/to_schema.hpp>
 
 #include "protocol/Catalog.h"
 #include "protocol/CatalogExporter.h"
@@ -742,32 +743,79 @@ void VerifyStructProseMatchesWireFields()
 		return;
 
 	std::set<std::string_view> wireNames;
+	std::set<std::string_view> rawNames;
 	rfl::for_each_field<U>([&](const auto &fd) {
 		wireNames.insert(fd.name);
-		// Ensure wire-level rfl::Metadata carries zero human prose on OBS DTOs
+		rawNames.insert(fd.raw_name);
+		// Ensure default runtime introspection carries zero human prose on OBS DTOs
 		OBS_CHECK(fd.description.empty());
 	});
 
-	for (const auto &entry : CatalogMeta::struct_field_prose<U>()) {
-		OBS_CHECK(wireNames.count(entry.name) == 1);
+	// Verify rfl::Documentation<U, ObsCatalog> entries match real fields (by wire or C++ member name)
+	constexpr auto docs = rfl::constexpr_field_docs<U, ObsDocs>();
+	constexpr auto wireMeta = rfl::wire_metadata<U>();
+	for (const auto &entry : docs) {
 		OBS_CHECK(!entry.description.empty());
+		const bool matchesWire = wireNames.count(entry.name) == 1;
+		const bool matchesRaw = rawNames.count(entry.name) == 1;
+		OBS_CHECK(matchesWire || matchesRaw);
+		bool resolved = false;
+		for (const auto wn : wireNames) {
+			if (const auto d = rfl::find_field_doc(docs, wn, {}, wireMeta);
+			    d.has_value() && d->description == entry.description) {
+				resolved = true;
+				break;
+			}
+		}
+		OBS_CHECK(resolved);
 	}
+
+	// Verify rfl::for_each_field<U, ObsDocs> exposes every documented description
+	rfl::for_each_field<U, ObsDocs>([&](const auto &fd) {
+		if (const auto d = rfl::find_field_doc(docs, fd.name, fd.raw_name, wireMeta); d.has_value()) {
+			OBS_CHECK(fd.description == d->description);
+		}
+	});
 }
 
 void TestWireVsCatalogProseSeparation()
 {
-	// 1. Verify the 4 wire-rename DTOs retain their exact renames while carrying zero prose in rfl::Metadata
+	// 1. Verify the 4 wire-rename DTOs use rfl::WireMetadata (zero prose on runtime path)
+	//    and resolve C++ member names in rfl::Documentation<T, ObsCatalog> through WireMetadata.
+	static_assert(rfl::has_wire_metadata_v<InputAudioTracks>);
+	static_assert(rfl::has_wire_metadata_v<InputAudioTracksPatch>);
+	static_assert(rfl::has_wire_metadata_v<OutputFlags>);
+	static_assert(rfl::has_wire_metadata_v<IncomingWireEnvelope>);
 	VerifyStructProseMatchesWireFields<InputAudioTracks>();
 	VerifyStructProseMatchesWireFields<InputAudioTracksPatch>();
 	VerifyStructProseMatchesWireFields<OutputFlags>();
 	VerifyStructProseMatchesWireFields<IncomingWireEnvelope>();
-	OBS_CHECK(CatalogMeta::find_field_prose<InputAudioTracks>("1") == "Audio track 1 enabled");
-	OBS_CHECK(CatalogMeta::find_field_prose<InputAudioTracksPatch>("6") == "Audio track 6 enabled");
-	OBS_CHECK(CatalogMeta::find_field_prose<IncomingWireEnvelope>("request-type") == "Legacy 4.x sentinel");
-	OBS_CHECK(CatalogMeta::find_field_prose<KeyModifiers>("shift") == "Press Shift");
-	OBS_CHECK(CatalogMeta::find_field_prose<CanvasVideoSettings>("fpsNumerator") == "Numerator of the fractional FPS value");
 
-	// 2. Verify all 9 OpCode envelopes match wire fields and carry zero prose in rfl::Metadata
+	constexpr auto trackDocs = rfl::constexpr_field_docs<InputAudioTracks, ObsDocs>();
+	constexpr auto trackWire = rfl::wire_metadata<InputAudioTracks>();
+	const auto t1 = rfl::find_field_doc(trackDocs, "1", "track1", trackWire);
+	OBS_CHECK(t1.has_value() && t1->description == "Audio track 1 enabled");
+	const auto t6 = rfl::find_field_doc(rfl::constexpr_field_docs<InputAudioTracksPatch, ObsDocs>(), "6", "track6",
+					    rfl::wire_metadata<InputAudioTracksPatch>());
+	OBS_CHECK(t6.has_value() && t6->description == "Audio track 6 enabled");
+	const auto legacy = rfl::find_field_doc(rfl::constexpr_field_docs<IncomingWireEnvelope, ObsDocs>(), "request-type",
+						"requestTypeLegacy", rfl::wire_metadata<IncomingWireEnvelope>());
+	OBS_CHECK(legacy.has_value() && legacy->description == "Legacy 4.x sentinel");
+	static_assert(rfl::constexpr_struct_description<KeyModifiers, ObsDocs>() ==
+		      "Object containing key modifiers to apply");
+	static_assert(rfl::constexpr_struct_description<CanvasVideoSettings, ObsDocs>() ==
+		      "Video settings of an OBS canvas");
+
+	// 1b. Verify reflect-cpp to_schema interop with rfl::CatalogDocs<ObsCatalog> vs runtime default
+	const std::string helloSchemaDefault = rfl::json::to_schema<HelloData>();
+	const std::string helloSchemaCatalog = rfl::json::to_schema<HelloData, ObsDocs>();
+	OBS_CHECK(helloSchemaDefault.find("Current OBS Studio version") == std::string::npos);
+	OBS_CHECK(helloSchemaCatalog.find("Current OBS Studio version") != std::string::npos);
+	const std::string tracksSchemaCatalog = rfl::json::to_schema<InputAudioTracks, ObsDocs>();
+	OBS_CHECK(tracksSchemaCatalog.find("\"1\"") != std::string::npos);
+	OBS_CHECK(tracksSchemaCatalog.find("Audio track 1 enabled") != std::string::npos);
+
+	// 2. Verify all 9 OpCode envelopes match wire fields and carry zero prose on runtime path
 	rfl::rpc::for_each_procedure<ObsApi::OpCodeEnvelopes>([](auto tag) {
 		using Env = typename decltype(tag)::type;
 		VerifyStructProseMatchesWireFields<Env>();
@@ -792,6 +840,93 @@ void TestWireVsCatalogProseSeparation()
 	});
 }
 
+void TestInputVolumeMetersGoldenWireShape()
+{
+	// Golden nested JSON + MsgPack wire-shape assertion for InputVolumeMeters
+	// (independent of CatalogExporter and DTO deserialization roundtrip so any
+	// added, removed, or renamed field inside InputVolumeMeter is caught).
+	const InputVolumeMetersEventData payload{
+		.inputs = {
+			InputVolumeMeter{
+				.inputName = "Mic/Aux",
+				.inputUuid = "11111111-2222-3333-4444-555555555555",
+				.inputLevelsMul = {{0.125f, 0.25f, 0.5f}, {0.0f, 0.5f, 1.0f}},
+			},
+			InputVolumeMeter{
+				.inputName = "Desktop Audio",
+				.inputUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+				.inputLevelsMul = {},
+			},
+		},
+	};
+
+	const std::string expectedDataJson =
+		R"({"inputs":[{"inputName":"Mic/Aux","inputUuid":"11111111-2222-3333-4444-555555555555","inputLevelsMul":[[0.125,0.25,0.5],[0.0,0.5,1.0]]},{"inputName":"Desktop Audio","inputUuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","inputLevelsMul":[]}]})";
+
+	const std::string actualDataJson = rfl::json::write(payload);
+	OBS_CHECK(actualDataJson == expectedDataJson);
+
+	// Full OpCode 5 Event envelope JSON golden check
+	constexpr auto &rtMeta = EventRuntimeInfo<InputVolumeMetersEvent>::meta;
+	const EventData evEnvelope{
+		.eventType = NonEmptyWireString(std::string(rtMeta.eventType)),
+		.eventIntent = static_cast<uint64_t>(rtMeta.subscription),
+		.eventData = rfl::json::Raw::from_trusted_string(actualDataJson),
+	};
+	const std::string expectedEnvelopeJson =
+		std::string(R"({"op":5,"d":{"eventType":"InputVolumeMeters","eventIntent":65536,"eventData":)") +
+		expectedDataJson + "}}";
+	const std::string actualEnvelopeJson = EncodeEnvelope(WebSocketOpCode::Event, evEnvelope);
+	OBS_CHECK(actualEnvelopeJson == expectedEnvelopeJson);
+
+	// Independent MsgPack roundtrip + structural shape check (exact keys, exact triples)
+	const auto mpBytes = MsgPack::EncodeFromJson(actualEnvelopeJson);
+	OBS_CHECK(mpBytes.has_value());
+	const auto decodedJson = MsgPack::DecodeToJson(*mpBytes);
+	OBS_CHECK(decodedJson.has_value());
+
+	const auto parsed = rfl::json::read<rfl::Generic>(*decodedJson);
+	OBS_CHECK(parsed.has_value());
+	const auto rootObj = std::get<rfl::Generic::Object>(parsed->get());
+	OBS_CHECK(rootObj.size() == 2);
+	OBS_CHECK(std::get<int64_t>(rootObj.get("op").value().get()) == 5);
+
+	const auto dObj = std::get<rfl::Generic::Object>(rootObj.get("d").value().get());
+	OBS_CHECK(dObj.size() == 3);
+	OBS_CHECK(std::get<std::string>(dObj.get("eventType").value().get()) == "InputVolumeMeters");
+	OBS_CHECK(std::get<int64_t>(dObj.get("eventIntent").value().get()) == 65536);
+
+	const auto evDataObj = std::get<rfl::Generic::Object>(dObj.get("eventData").value().get());
+	OBS_CHECK(evDataObj.size() == 1);
+	const auto inputsArr = std::get<rfl::Generic::Array>(evDataObj.get("inputs").value().get());
+	OBS_CHECK(inputsArr.size() == 2);
+
+	const auto getNum = [](const rfl::Generic &g) -> double {
+		if (const auto *d = std::get_if<double>(&g.get()))
+			return *d;
+		return static_cast<double>(std::get<int64_t>(g.get()));
+	};
+
+	const auto m0 = std::get<rfl::Generic::Object>(inputsArr[0].get());
+	OBS_CHECK(m0.size() == 3);
+	OBS_CHECK(std::get<std::string>(m0.get("inputName").value().get()) == "Mic/Aux");
+	OBS_CHECK(std::get<std::string>(m0.get("inputUuid").value().get()) == "11111111-2222-3333-4444-555555555555");
+	const auto levels0 = std::get<rfl::Generic::Array>(m0.get("inputLevelsMul").value().get());
+	OBS_CHECK(levels0.size() == 2);
+	const auto &ch0 = std::get<rfl::Generic::Array>(levels0[0].get());
+	const auto &ch1 = std::get<rfl::Generic::Array>(levels0[1].get());
+	OBS_CHECK(ch0.size() == 3 && ch1.size() == 3);
+	OBS_CHECK(getNum(ch0[0]) == 0.125 && getNum(ch0[1]) == 0.25 && getNum(ch0[2]) == 0.5);
+	OBS_CHECK(getNum(ch1[0]) == 0.0 && getNum(ch1[1]) == 0.5 && getNum(ch1[2]) == 1.0);
+
+	const auto m1 = std::get<rfl::Generic::Object>(inputsArr[1].get());
+	OBS_CHECK(m1.size() == 3);
+	OBS_CHECK(std::get<std::string>(m1.get("inputName").value().get()) == "Desktop Audio");
+	OBS_CHECK(std::get<std::string>(m1.get("inputUuid").value().get()) == "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+	const auto levels1 = std::get<rfl::Generic::Array>(m1.get("inputLevelsMul").value().get());
+	OBS_CHECK(levels1.empty());
+}
+
 } // namespace
 
 int main()
@@ -804,6 +939,7 @@ int main()
 	TestProjectionsAndPresentNullability();
 	TestMsgPackEdgeCasesAndErrors();
 	TestWireVsCatalogProseSeparation();
-	std::printf("ALL protocol_test checks passed (149 published + 4 private requests, 60 events, 7 enums, 9 opcodes, MsgPack, layout split)!\n");
+	TestInputVolumeMetersGoldenWireShape();
+	std::printf("ALL protocol_test checks passed (149 published + 4 private requests, 60 events, 7 enums, 9 opcodes, MsgPack, WireMetadata/Documentation, golden VolumeMeter)!\n");
 	return 0;
 }
