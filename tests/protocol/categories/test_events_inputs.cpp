@@ -1,6 +1,7 @@
 #include "../protocol_test_verify.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <tuple>
 #include <variant>
@@ -44,6 +45,14 @@ void TestInputVolumeMetersGoldenWireShape()
 		R"({"inputs":[{"inputName":"Mic/Aux","inputUuid":"11111111-2222-3333-4444-555555555555","inputLevelsMul":[[0.125,0.25,0.5],[0.0,0.5,1.0]]},{"inputName":"Desktop Audio","inputUuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","inputLevelsMul":[]}]})";
 
 	const std::string actualDataJson = rfl::json::write(payload);
+	if (actualDataJson != expectedDataJson) {
+		std::fprintf(stderr,
+			     "WIRE REGRESSION: InputVolumeMeters.event.inputs[].inputLevelsMul must contain "
+			     "3-element channel triples and preserve the published keys and wire shape.\n"
+			     "  expected: %s\n"
+			     "  actual:   %s\n",
+			     expectedDataJson.c_str(), actualDataJson.c_str());
+	}
 	OBS_CHECK(actualDataJson == expectedDataJson);
 
 	// Full OpCode 5 Event envelope JSON golden check

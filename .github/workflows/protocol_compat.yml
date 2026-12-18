@@ -41,3 +41,10 @@ jobs:
           python3 -B tests/protocol/protocol_compat.py \
             "${RUNNER_TEMP}/base_protocol.json" \
             "${RUNNER_TEMP}/candidate_protocol.json"
+
+      - name: 'Build and run C++ protocol smoke and wire regression tests'
+        run: |
+          cmake --build "${RUNNER_TEMP}/build-protocol" \
+            --target obs-ws-protocol-smoke obs-ws-protocol-test -j2
+          ctest --test-dir "${RUNNER_TEMP}/build-protocol" \
+            --output-on-failure --no-tests=error
