@@ -84,6 +84,15 @@ endif()
 
 add_test(NAME obs-ws-protocol-test COMMAND obs-ws-protocol-test)
 
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(
+    NAME obs-ws-protocol-compat-test
+    COMMAND "${Python3_EXECUTABLE}" -B -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}" -p "test_protocol_compat.py" -v
+  )
+  set_tests_properties(obs-ws-protocol-compat-test PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+endif()
+
 add_executable(obs-ws-protocol-bench bench_protocol.cpp)
 target_link_libraries(obs-ws-protocol-bench PRIVATE obs-websocket-protocol)
 target_compile_options(obs-ws-protocol-bench PRIVATE -Wall -Wextra -Werror)
