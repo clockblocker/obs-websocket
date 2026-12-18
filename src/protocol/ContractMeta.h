@@ -137,6 +137,7 @@ template <rfl::StringLiteral EventName, class DataT>
 struct EventProcedure {
 	static constexpr auto name = EventName;
 	using Data = DataT;
+	using Payload = DataT;
 };
 
 } // namespace ObsWebSocket::Protocol

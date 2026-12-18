@@ -19,11 +19,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-// Interim Qt keyword collision guard (see Envelopes.h; fixed in reflect-cpp #375).
-#pragma push_macro("emit")
-#undef emit
 #include <rfl/rpc/Types.hpp>
-#pragma pop_macro("emit")
 
 #include "requests/Canvases.h"
 #include "requests/Config.h"
@@ -42,11 +38,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-template <class... Groups>
-using MergeProcedureGroups = decltype(std::tuple_cat(std::declval<Groups>()...));
-
 /// All 149 published OBS WebSocket v5 request procedures in canonical catalog order.
-using PublishedRequestProcedures = MergeProcedureGroups<
+using PublishedRequestProcedures = rfl::rpc::Group<
 	CanvasesRequestProcedures,
 	ConfigRequestProcedures,
 	FiltersRequestProcedures,
@@ -64,13 +57,13 @@ using PublishedRequestProcedures = MergeProcedureGroups<
 >;
 
 /// The 4 intentionally undocumented private-settings request procedures.
-using PrivateRequestProcedures = MergeProcedureGroups<
+using PrivateRequestProcedures = rfl::rpc::Group<
 	SceneItemsPrivateRequestProcedures,
 	SourcesPrivateRequestProcedures
 >;
 
 /// All 153 request procedures implemented by RequestHandler.
-using AllRequestProcedures = MergeProcedureGroups<
+using AllRequestProcedures = rfl::rpc::Group<
 	PublishedRequestProcedures,
 	PrivateRequestProcedures
 >;

@@ -58,30 +58,9 @@ namespace ObsWebSocket::Protocol {
 // Distinct from bare `rfl::json::Raw` (which represents `Any`, e.g. persistent
 // data slot values): these validate at parse time that the JSON value is an
 // object (and optionally non-empty) without allocating any intermediate DOM.
-//
-// Note: `ComparableRawJson` provides `operator<=>` around `rfl::json::Raw`
-// because upstream `rfl::Validator::operator<=>` (`rfl/Validator.hpp:234`) is
-// unconstrained (`_v1.value() <=> _v2.value()`), causing a hard error when
-// `rfl::Present<std::optional<rfl::Validator<rfl::json::Raw, ...>>>` checks
-// `std::three_way_comparable_with` via `Present::operator<=> = default`.
-
-struct ComparableRawJson {
-	using ReflectionType = rfl::json::Raw;
-
-	rfl::json::Raw raw;
-
-	ComparableRawJson() : raw(rfl::json::Raw::from_trusted_string("{}")) {}
-	ComparableRawJson(rfl::json::Raw r) noexcept : raw(std::move(r)) {}
-
-	const rfl::json::Raw &reflection() const noexcept { return raw; }
-	const std::string &str() const noexcept { return raw.str(); }
-
-	bool operator==(const ComparableRawJson &other) const noexcept { return raw == other.raw; }
-	auto operator<=>(const ComparableRawJson &other) const noexcept { return raw.str() <=> other.raw.str(); }
-};
 
 struct NonNullJsonConstraint {
-	static rfl::Result<ComparableRawJson> validate(ComparableRawJson raw) noexcept
+	static rfl::Result<rfl::json::Raw> validate(rfl::json::Raw raw) noexcept
 	{
 		if (IsRawJsonNull(raw.str()))
 			return rfl::error("Field is required.");
@@ -96,7 +75,7 @@ struct NonNullJsonConstraint {
 };
 
 struct JsonObjectConstraint {
-	static rfl::Result<ComparableRawJson> validate(ComparableRawJson raw) noexcept
+	static rfl::Result<rfl::json::Raw> validate(rfl::json::Raw raw) noexcept
 	{
 		if (!IsRawJsonObject(raw.str()))
 			return rfl::error("Could not cast to Object.");
@@ -111,7 +90,7 @@ struct JsonObjectConstraint {
 };
 
 struct NonEmptyJsonObjectConstraint {
-	static rfl::Result<ComparableRawJson> validate(ComparableRawJson raw) noexcept
+	static rfl::Result<rfl::json::Raw> validate(rfl::json::Raw raw) noexcept
 	{
 		if (!IsRawJsonObject(raw.str()))
 			return rfl::error("Could not cast to Object.");
@@ -126,25 +105,25 @@ struct NonEmptyJsonObjectConstraint {
 		return rfl::parsing::schema::ValidationType{rfl::parsing::schema::ValidationType::Size{
 			.size_limit_ = rfl::Ref<rfl::parsing::schema::ValidationType>::make(
 				rfl::parsing::schema::ValidationType{rfl::parsing::schema::ValidationType::Minimum{
-					.value_ = rfl::Variant<double, int>(1),
+					.value_ = rfl::parsing::schema::ValidationType::BoundValue(1),
 				}})}};
 	}
 };
 
-using NonNullRawJson = rfl::Validator<ComparableRawJson, NonNullJsonConstraint>;
-using RawJsonObject = rfl::Validator<ComparableRawJson, JsonObjectConstraint>;
-using NonEmptyRawJsonObject = rfl::Validator<ComparableRawJson, NonEmptyJsonObjectConstraint>;
+using NonNullRawJson = rfl::Validator<rfl::json::Raw, NonNullJsonConstraint>;
+using RawJsonObject = rfl::Validator<rfl::json::Raw, JsonObjectConstraint>;
+using NonEmptyRawJsonObject = rfl::Validator<rfl::json::Raw, NonEmptyJsonObjectConstraint>;
 
 inline RawJsonObject MakeEmptyRawJsonObject()
 {
-	return RawJsonObject(ComparableRawJson(rfl::json::Raw::from_trusted_string("{}")));
+	return RawJsonObject(rfl::json::Raw::from_trusted_string("{}"));
 }
 
 inline RawJsonObject MakeRawJsonObjectFromTrusted(std::string jsonObj)
 {
 	if (!IsRawJsonObject(jsonObj))
 		return MakeEmptyRawJsonObject();
-	return RawJsonObject(ComparableRawJson(rfl::json::Raw::from_trusted_string(std::move(jsonObj))));
+	return RawJsonObject(rfl::json::Raw::from_trusted_string(std::move(jsonObj)));
 }
 
 // ============================================================================
