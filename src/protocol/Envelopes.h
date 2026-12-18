@@ -34,12 +34,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma push_macro("emit")
 #undef slots
 #undef emit
-#include <rfl.hpp>
 #include <rfl/Metadata.hpp>
 #include <rfl/Omittable.hpp>
 #include <rfl/SchemaName.hpp>
+#include <rfl/Size.hpp>
 #include <rfl/Validator.hpp>
-#include <rfl/json.hpp>
+#include <rfl/comparisons.hpp>
 #include <rfl/json/Raw.hpp>
 #pragma pop_macro("emit")
 #pragma pop_macro("slots")

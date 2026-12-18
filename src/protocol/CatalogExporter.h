@@ -48,10 +48,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
-#include <rfl.hpp>
 #include <rfl/Present.hpp>
 #include <rfl/enums.hpp>
-#include <rfl/json.hpp>
+#include <rfl/json/write.hpp>
 
 #include "Catalog.h"
 #include "RflIntrospectShim.h"

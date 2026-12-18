@@ -20,7 +20,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <queue>
 #include <variant>
 
-#include <rfl/json.hpp>
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
 #include <util/profiler.hpp>
 
 #include "RequestBatchHandler.h"

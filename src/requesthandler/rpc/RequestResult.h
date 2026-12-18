@@ -23,7 +23,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 
 #include "../types/RequestStatus.h"
-#include "../../protocol/RequestCodec.h"
+#include "../../protocol/RawJsonHelpers.h"
 
 struct RequestResult {
 	RequestResult(RequestStatus::RequestStatus statusCode = RequestStatus::Success, std::string responseDataRaw = {},
