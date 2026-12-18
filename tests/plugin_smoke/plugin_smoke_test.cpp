@@ -1,7 +1,10 @@
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <unistd.h>
 
 #include <obs-websocket-api.h>
 #include <rfl/Generic.hpp>
@@ -583,6 +586,163 @@ void TestCanvasRoutingAndIntentionalDeltas()
 	OBS_CHECK(vsData.get("currentPreviewSceneUuid").has_value() && vsData.get("currentPreviewSceneUuid")->is_null());
 }
 
+void TestPersistentDataPrecisionAndRealms()
+{
+	const std::string cfgDir =
+		std::string("/tmp/obs-ws-mock-persist-test-") + std::to_string(static_cast<long>(getpid()));
+	MockObs::Reset(cfgDir);
+	GetConfig()->AuthRequired = false;
+	auto session = std::make_shared<WebSocketSession>();
+	session->SetAuthenticationRequired(false);
+	auto idRes = SendWire(session, R"({"op":1,"d":{"rpcVersion":1}})");
+	OBS_CHECK(idRes.closeCode == WebSocketCloseCode::DontClose);
+
+	auto readFile = [](const std::string &path) -> std::string {
+		std::ifstream f(path);
+		OBS_CHECK(f.is_open());
+		std::ostringstream ss;
+		ss << f.rdbuf();
+		return ss.str();
+	};
+
+	auto sendRaw = [&](const std::string &wireJson, bool viaMsgPack) -> std::string {
+		std::string wire = wireJson;
+		if (viaMsgPack) {
+			auto mpIn = MsgPack::EncodeFromJson(wireJson);
+			OBS_CHECK(mpIn.has_value());
+			auto decoded = MsgPack::DecodeToJson(*mpIn);
+			OBS_CHECK(decoded.has_value());
+			wire = std::move(*decoded);
+		}
+		auto res = SendWire(session, wire);
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::DontClose);
+		if (viaMsgPack) {
+			auto mpOut = MsgPack::EncodeFromJson(res.resultJson);
+			OBS_CHECK(mpOut.has_value());
+			auto decoded = MsgPack::DecodeToJson(*mpOut);
+			OBS_CHECK(decoded.has_value());
+			return *decoded;
+		}
+		return res.resultJson;
+	};
+
+	struct RealmCase {
+		const char *realm;
+		const char *fileName;
+	};
+	const RealmCase realms[] = {
+		{"OBS_WEBSOCKET_DATA_REALM_GLOBAL", "persistent_data.json"},
+		{"OBS_WEBSOCKET_DATA_REALM_PROFILE", "obsWebSocketPersistentData.json"},
+	};
+
+	const std::string kMaxU64 = "18446744073709551615";
+	const std::string kMaxU64Minus1 = "18446744073709551614";
+	const std::string kMinI64 = "-9223372036854775808";
+	const std::string kWidened = "18446744073709552000";
+
+	for (const auto &rc : realms) {
+		const std::string filePath = cfgDir + "/" + rc.fileName;
+
+		// Unset slot returns 100 with slotValue:null
+		{
+			const std::string getWire = std::string(R"({"op":6,"d":{"requestType":"GetPersistentData","requestId":"p0","requestData":{"realm":")") +
+						    rc.realm + R"(","slotName":"missing"}}})";
+			const std::string resp = sendRaw(getWire, false);
+			OBS_CHECK(resp.find(R"("code":100)") != std::string::npos);
+			OBS_CHECK(resp.find(R"("slotValue":null)") != std::string::npos);
+		}
+
+		// 1. Write slot "opaque" via JSON with nested UINT64_MAX, UINT64_MAX-1, INT64_MIN
+		{
+			const std::string setWire =
+				std::string(R"({"op":6,"d":{"requestType":"SetPersistentData","requestId":"p1","requestData":{"realm":")") +
+				rc.realm +
+				R"(","slotName":"opaque","slotValue":{"uintMax":18446744073709551615,"uintMaxMinus1":18446744073709551614,"intMin":-9223372036854775808,"nested":[18446744073709551615,{"k":18446744073709551614}]}}}})";
+			const std::string resp = sendRaw(setWire, false);
+			OBS_CHECK(resp.find(R"("code":100)") != std::string::npos);
+
+			const std::string onDisk = readFile(filePath);
+			OBS_CHECK(onDisk.find(kMaxU64) != std::string::npos);
+			OBS_CHECK(onDisk.find(kMaxU64Minus1) != std::string::npos);
+			OBS_CHECK(onDisk.find(kMinI64) != std::string::npos);
+			OBS_CHECK(onDisk.find(kWidened) == std::string::npos);
+		}
+
+		// Read back "opaque" via both JSON and MsgPack directions
+		for (bool viaMp : {false, true}) {
+			const std::string getWire =
+				std::string(R"({"op":6,"d":{"requestType":"GetPersistentData","requestId":"p2","requestData":{"realm":")") +
+				rc.realm + R"(","slotName":"opaque"}}})";
+			const std::string resp = sendRaw(getWire, viaMp);
+			OBS_CHECK(resp.find(R"("code":100)") != std::string::npos);
+			OBS_CHECK(resp.find(kMaxU64) != std::string::npos);
+			OBS_CHECK(resp.find(kMaxU64Minus1) != std::string::npos);
+			OBS_CHECK(resp.find(kMinI64) != std::string::npos);
+			OBS_CHECK(resp.find(kWidened) == std::string::npos);
+		}
+
+		// 2. Write & overwrite sibling slot via MsgPack; verify prior slot "opaque" stays lossless on disk and wire
+		for (const char *sibVal : {R"({"sibId":18446744073709551614,"tag":"v1"})",
+					   R"({"sibId":18446744073709551615,"tag":"v2"})"}) {
+			const std::string setSib =
+				std::string(R"({"op":6,"d":{"requestType":"SetPersistentData","requestId":"p3","requestData":{"realm":")") +
+				rc.realm + R"(","slotName":"sibling","slotValue":)" + sibVal + "}}}";
+			const std::string resp = sendRaw(setSib, true);
+			OBS_CHECK(resp.find(R"("code":100)") != std::string::npos);
+		}
+
+		const std::string onDiskAfter = readFile(filePath);
+		OBS_CHECK(onDiskAfter.find(R"("opaque")") != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(R"("sibling")") != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(R"("v2")") != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(kMaxU64) != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(kMaxU64Minus1) != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(kMinI64) != std::string::npos);
+		OBS_CHECK(onDiskAfter.find(kWidened) == std::string::npos);
+
+		for (bool viaMp : {false, true}) {
+			const std::string getOpaque =
+				std::string(R"({"op":6,"d":{"requestType":"GetPersistentData","requestId":"p4","requestData":{"realm":")") +
+				rc.realm + R"(","slotName":"opaque"}}})";
+			const std::string respOpaque = sendRaw(getOpaque, viaMp);
+			OBS_CHECK(respOpaque.find(kMaxU64) != std::string::npos);
+			OBS_CHECK(respOpaque.find(kMaxU64Minus1) != std::string::npos);
+			OBS_CHECK(respOpaque.find(kMinI64) != std::string::npos);
+			OBS_CHECK(respOpaque.find(kWidened) == std::string::npos);
+
+			const std::string getSib =
+				std::string(R"({"op":6,"d":{"requestType":"GetPersistentData","requestId":"p5","requestData":{"realm":")") +
+				rc.realm + R"(","slotName":"sibling"}}})";
+			const std::string respSib = sendRaw(getSib, viaMp);
+			OBS_CHECK(respSib.find(R"("v2")") != std::string::npos);
+			OBS_CHECK(respSib.find(kMaxU64) != std::string::npos);
+			OBS_CHECK(respSib.find(kWidened) == std::string::npos);
+		}
+
+		// 3. Corrupt/truncated or non-object existing file MUST fail SetPersistentData without truncating the file
+		for (const std::string &badContent : {std::string(R"({"opaque":18446744073709551615)"), std::string("[1,2,3]")}) {
+			{
+				std::ofstream badOut(filePath, std::ios::trunc);
+				OBS_CHECK(badOut.is_open());
+				badOut << badContent;
+				badOut.close();
+				OBS_CHECK(static_cast<bool>(badOut));
+			}
+			const std::string setBool =
+				std::string(R"({"op":6,"d":{"requestType":"SetPersistentData","requestId":"p6","requestData":{"realm":")") +
+				rc.realm + R"(","slotName":"unrelated","slotValue":true}}})";
+			const std::string resp = sendRaw(setBool, false);
+			OBS_CHECK(resp.find(R"("code":702)") != std::string::npos);
+			OBS_CHECK(readFile(filePath) == badContent);
+		}
+	}
+
+	// Invalid realm still returns 600 ResourceNotFound
+	OBS_CHECK(RespCode(CallRequest(session, "SetPersistentData",
+				       R"({"realm":"INVALID_REALM","slotName":"x","slotValue":18446744073709551615})")) ==
+		  RequestStatus::ResourceNotFound);
+}
+
 } // namespace
 
 int main()
@@ -591,6 +751,7 @@ int main()
 	TestRealHandlersAcrossAllCategories();
 	TestRequestBatchAndVendorApi();
 	TestCanvasRoutingAndIntentionalDeltas();
+	TestPersistentDataPrecisionAndRealms();
 	MockObs::Shutdown();
 	std::printf("ALL plugin_smoke_test checks passed (42 real ported src/ TUs compiled, linked, and executed)!\n");
 	return 0;
