@@ -10,6 +10,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/reflect-cpp.cmake")
 
 add_library(obs-websocket-protocol STATIC
   "${CMAKE_CURRENT_SOURCE_DIR}/../../src/protocol/MsgPack.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../src/protocol/RequestCodec.cpp"
 )
 target_include_directories(obs-websocket-protocol PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 target_link_libraries(obs-websocket-protocol PUBLIC reflectcpp::reflectcpp)
