@@ -51,28 +51,16 @@ template <> struct SchemaName<ObsWebSocket::Protocol::ScreenshotSavedEventData> 
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<StudioModeStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<StudioModeStateChangedEvent>::meta.eventType,
-		.description = "Studio mode has been enabled or disabled.",
-		.subscription = EventRuntimeInfo<StudioModeStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Ui",
-		.category = "ui",
-	};
-};
+consteval ContractDoc Describe(DocFor<StudioModeStateChangedEvent>)
+{
+	return {.description = "Studio mode has been enabled or disabled.",
+		.category = "ui"};
+}
 
-template <>
-struct EventContract<ScreenshotSavedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<ScreenshotSavedEvent>::meta.eventType,
-		.description = "A screenshot has been saved.\n\nNote: Triggered for the screenshot feature available in `Settings -> Hotkeys -> Screenshot Output` ONLY.\nApplications using `Get/SaveSourceScreenshot` should implement a `CustomEvent` if this kind of inter-client\ncommunication is desired.",
-		.subscription = EventRuntimeInfo<ScreenshotSavedEvent>::meta.subscription,
-		.eventSubscriptionName = "Ui",
-		.category = "ui",
-		.complexity = 2,
-		.initialVersion = "5.1.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<ScreenshotSavedEvent>)
+{
+	return {.description = "A screenshot has been saved.\n\nNote: Triggered for the screenshot feature available in `Settings -> Hotkeys -> Screenshot Output` ONLY.\nApplications using `Get/SaveSourceScreenshot` should implement a `CustomEvent` if this kind of inter-client\ncommunication is desired.",
+		.category = "ui", .complexity = 2, .initialVersion = "5.1.0"};
+}
 
 } // namespace ObsWebSocket::Protocol

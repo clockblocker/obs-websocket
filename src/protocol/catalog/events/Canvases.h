@@ -63,43 +63,22 @@ template <> struct SchemaName<ObsWebSocket::Protocol::CanvasNameChangedEventData
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<CanvasCreatedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CanvasCreatedEvent>::meta.eventType,
-		.description = "A new canvas has been created.",
-		.subscription = EventRuntimeInfo<CanvasCreatedEvent>::meta.subscription,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<CanvasCreatedEvent>)
+{
+	return {.description = "A new canvas has been created.",
+		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
+}
 
-template <>
-struct EventContract<CanvasRemovedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CanvasRemovedEvent>::meta.eventType,
-		.description = "A canvas has been removed.",
-		.subscription = EventRuntimeInfo<CanvasRemovedEvent>::meta.subscription,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<CanvasRemovedEvent>)
+{
+	return {.description = "A canvas has been removed.",
+		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
+}
 
-template <>
-struct EventContract<CanvasNameChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<CanvasNameChangedEvent>::meta.eventType,
-		.description = "The name of a canvas has changed.",
-		.subscription = EventRuntimeInfo<CanvasNameChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Canvases",
-		.category = "canvases",
-		.complexity = 2,
-		.initialVersion = "5.7.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<CanvasNameChangedEvent>)
+{
+	return {.description = "The name of a canvas has changed.",
+		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
+}
 
 } // namespace ObsWebSocket::Protocol

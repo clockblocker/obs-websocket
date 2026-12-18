@@ -96,77 +96,40 @@ template <> struct SchemaName<ObsWebSocket::Protocol::SourceFilterEnableStateCha
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<SourceFilterListReindexedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterListReindexedEvent>::meta.eventType,
-		.description = "A source's filter list has been reindexed.",
-		.subscription = EventRuntimeInfo<SourceFilterListReindexedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterListReindexedEvent>)
+{
+	return {.description = "A source's filter list has been reindexed.",
+		.category = "filters", .complexity = 3};
+}
 
-template <>
-struct EventContract<SourceFilterCreatedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterCreatedEvent>::meta.eventType,
-		.description = "A filter has been added to a source.",
-		.subscription = EventRuntimeInfo<SourceFilterCreatedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterCreatedEvent>)
+{
+	return {.description = "A filter has been added to a source.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct EventContract<SourceFilterRemovedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterRemovedEvent>::meta.eventType,
-		.description = "A filter has been removed from a source.",
-		.subscription = EventRuntimeInfo<SourceFilterRemovedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterRemovedEvent>)
+{
+	return {.description = "A filter has been removed from a source.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct EventContract<SourceFilterNameChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterNameChangedEvent>::meta.eventType,
-		.description = "The name of a source filter has changed.",
-		.subscription = EventRuntimeInfo<SourceFilterNameChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterNameChangedEvent>)
+{
+	return {.description = "The name of a source filter has changed.",
+		.category = "filters", .complexity = 2};
+}
 
-template <>
-struct EventContract<SourceFilterSettingsChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterSettingsChangedEvent>::meta.eventType,
-		.description = "An source filter's settings have changed (been updated).",
-		.subscription = EventRuntimeInfo<SourceFilterSettingsChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 3,
-		.initialVersion = "5.4.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterSettingsChangedEvent>)
+{
+	return {.description = "An source filter's settings have changed (been updated).",
+		.category = "filters", .complexity = 3, .initialVersion = "5.4.0"};
+}
 
-template <>
-struct EventContract<SourceFilterEnableStateChangedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<SourceFilterEnableStateChangedEvent>::meta.eventType,
-		.description = "A source filter's enable state has changed.",
-		.subscription = EventRuntimeInfo<SourceFilterEnableStateChangedEvent>::meta.subscription,
-		.eventSubscriptionName = "Filters",
-		.category = "filters",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SourceFilterEnableStateChangedEvent>)
+{
+	return {.description = "A source filter's enable state has changed.",
+		.category = "filters", .complexity = 3};
+}
 
 } // namespace ObsWebSocket::Protocol

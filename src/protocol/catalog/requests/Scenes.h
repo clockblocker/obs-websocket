@@ -188,99 +188,70 @@ struct FieldCatalogExtras<SetSceneSceneTransitionOverrideRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetSceneListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of scenes in OBS.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneListProc>)
+{
+	return {.description = "Gets an array of scenes in OBS.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetGroupListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all groups in OBS.\n\nGroups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetGroupListProc>)
+{
+	return {.description = "Gets an array of all groups in OBS.\n\nGroups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetCurrentProgramSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current program scene.\n\nNote 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.\n\nNote 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases.",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetCurrentProgramSceneProc>)
+{
+	return {.description = "Gets the current program scene.\n\nNote 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.\n\nNote 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases.",
+		.category = "scenes"};
+}
 
-template <>
-struct RequestContract<SetCurrentProgramSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current program scene.",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentProgramSceneProc>)
+{
+	return {.description = "Sets the current program scene.",
+		.category = "scenes"};
+}
 
-template <>
-struct RequestContract<GetCurrentPreviewSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the current preview scene.\n\nOnly available when studio mode is enabled.\n\nNote: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version.",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetCurrentPreviewSceneProc>)
+{
+	return {.description = "Gets the current preview scene.\n\nOnly available when studio mode is enabled.\n\nNote: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version.",
+		.category = "scenes"};
+}
 
-template <>
-struct RequestContract<SetCurrentPreviewSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current preview scene.\n\nOnly available when studio mode is enabled.",
-		.category = "scenes",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentPreviewSceneProc>)
+{
+	return {.description = "Sets the current preview scene.\n\nOnly available when studio mode is enabled.",
+		.category = "scenes"};
+}
 
-template <>
-struct RequestContract<CreateSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new scene in OBS.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateSceneProc>)
+{
+	return {.description = "Creates a new scene in OBS.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<RemoveSceneProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Removes a scene from OBS.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<RemoveSceneProc>)
+{
+	return {.description = "Removes a scene from OBS.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetSceneNameProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the name of a scene (rename).",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneNameProc>)
+{
+	return {.description = "Sets the name of a scene (rename).",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSceneSceneTransitionOverrideProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the scene transition overridden for a scene.\n\nNote: A transition UUID response field is not currently able to be implemented as of 2024-1-18.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneSceneTransitionOverrideProc>)
+{
+	return {.description = "Gets the scene transition overridden for a scene.\n\nNote: A transition UUID response field is not currently able to be implemented as of 2024-1-18.",
+		.category = "scenes", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetSceneSceneTransitionOverrideProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the scene transition overridden for a scene.",
-		.category = "scenes",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneSceneTransitionOverrideProc>)
+{
+	return {.description = "Sets the scene transition overridden for a scene.",
+		.category = "scenes", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

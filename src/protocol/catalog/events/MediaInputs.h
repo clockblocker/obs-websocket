@@ -63,40 +63,22 @@ template <> struct SchemaName<ObsWebSocket::Protocol::MediaInputActionTriggeredE
 
 namespace ObsWebSocket::Protocol {
 
-template <>
-struct EventContract<MediaInputPlaybackStartedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<MediaInputPlaybackStartedEvent>::meta.eventType,
-		.description = "A media input has started playing.",
-		.subscription = EventRuntimeInfo<MediaInputPlaybackStartedEvent>::meta.subscription,
-		.eventSubscriptionName = "MediaInputs",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<MediaInputPlaybackStartedEvent>)
+{
+	return {.description = "A media input has started playing.",
+		.category = "media inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<MediaInputPlaybackEndedEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<MediaInputPlaybackEndedEvent>::meta.eventType,
-		.description = "A media input has finished playing.",
-		.subscription = EventRuntimeInfo<MediaInputPlaybackEndedEvent>::meta.subscription,
-		.eventSubscriptionName = "MediaInputs",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<MediaInputPlaybackEndedEvent>)
+{
+	return {.description = "A media input has finished playing.",
+		.category = "media inputs", .complexity = 2};
+}
 
-template <>
-struct EventContract<MediaInputActionTriggeredEvent> {
-	static constexpr EventContractMeta meta{
-		.eventType = EventRuntimeInfo<MediaInputActionTriggeredEvent>::meta.eventType,
-		.description = "An action has been performed on an input.",
-		.subscription = EventRuntimeInfo<MediaInputActionTriggeredEvent>::meta.subscription,
-		.eventSubscriptionName = "MediaInputs",
-		.category = "media inputs",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<MediaInputActionTriggeredEvent>)
+{
+	return {.description = "An action has been performed on an input.",
+		.category = "media inputs", .complexity = 2};
+}
 
 } // namespace ObsWebSocket::Protocol

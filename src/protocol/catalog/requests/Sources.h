@@ -111,31 +111,22 @@ struct FieldCatalogExtras<SaveSourceScreenshotRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetSourceActiveProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the active and show state of a source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceActiveProc>)
+{
+	return {.description = "Gets the active and show state of a source.\n\n**Compatible with inputs and scenes.**",
+		.category = "sources", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSourceScreenshotProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets a Base64-encoded screenshot of a source.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources",
-		.complexity = 4,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSourceScreenshotProc>)
+{
+	return {.description = "Gets a Base64-encoded screenshot of a source.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
+		.category = "sources", .complexity = 4};
+}
 
-template <>
-struct RequestContract<SaveSourceScreenshotProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Saves a screenshot of a source to the filesystem.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SaveSourceScreenshotProc>)
+{
+	return {.description = "Saves a screenshot of a source to the filesystem.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
+		.category = "sources", .complexity = 3};
+}
 
 } // namespace ObsWebSocket::Protocol

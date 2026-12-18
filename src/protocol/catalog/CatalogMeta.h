@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <cstdint>
 #include <optional>
+#include <cstdlib>
 #include <span>
 #include <string_view>
 #include <type_traits>
@@ -30,6 +31,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../eventhandler/types/EventSubscription.h"
 #include "../EventRuntime.h"
+#include "../EnumWireNames.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -189,7 +191,7 @@ inline constexpr std::optional<rfl::FieldDoc> find_flattened_selector_doc(std::s
 /// OBS-specific procedure contract metadata (categories, complexity, versions).
 /// Wire shape, fields, types, and constraints come from the C++ Payload/Success
 /// DTOs; field descriptions come from `rfl::Documentation<T, ObsCatalog>`.
-struct RequestContractMeta {
+struct ContractDoc {
 	std::string_view description;
 	std::string_view category;
 	int complexity = 1;
@@ -198,7 +200,14 @@ struct RequestContractMeta {
 };
 
 template <class Proc>
-struct RequestContract;
+struct DocFor {};
+
+using RequestContractMeta = ContractDoc;
+
+template <class Proc>
+struct RequestContract {
+	static constexpr ContractDoc meta = Describe(DocFor<Proc>{});
+};
 
 /// Optional exporter-only per-procedure field description overrides for
 /// procedures whose `Payload` aliases a shared selector DTO (`InputSelector`,
@@ -233,8 +242,18 @@ struct EventContractMeta {
 	int rpcVersion = -1; // -1 == latest protocol RPC version, not deprecated
 };
 
-template <class EventDataT>
-struct EventContract;
+template <class Event>
+struct EventContract {
+	static constexpr EventContractMeta meta = []() consteval {
+		constexpr auto doc = Describe(DocFor<Event>{});
+		constexpr auto runtime = EventRuntimeInfo<Event>::meta;
+		for (const auto &[id, name] : rfl::EnumNames<EventSubscription::EventSubscription>::overrides)
+			if (id == runtime.subscription)
+				return EventContractMeta{runtime.eventType, doc.description, id, name, doc.category,
+							 doc.complexity, doc.initialVersion, doc.rpcVersion};
+		std::abort(); // Unregistered subscription cannot form a constant expression.
+	}();
+};
 
 /// OBS protocol catalog metadata for an enumerator in one of the 7 published
 /// protocol enums.

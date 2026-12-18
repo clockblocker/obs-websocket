@@ -124,84 +124,58 @@ struct FieldCatalogExtras<SetTBarPositionRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetTransitionKindListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all available transition kinds.\n\nSimilar to `GetInputKindList`",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetTransitionKindListProc>)
+{
+	return {.description = "Gets an array of all available transition kinds.\n\nSimilar to `GetInputKindList`",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSceneTransitionListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets an array of all scene transitions in OBS.",
-		.category = "transitions",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneTransitionListProc>)
+{
+	return {.description = "Gets an array of all scene transitions in OBS.",
+		.category = "transitions", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetCurrentSceneTransitionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets information about the current scene transition.",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetCurrentSceneTransitionProc>)
+{
+	return {.description = "Gets information about the current scene transition.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetCurrentSceneTransitionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the current scene transition.\n\nSmall note: While the namespace of scene transitions is generally unique, that uniqueness is not a guarantee as it is with other resources like inputs.",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentSceneTransitionProc>)
+{
+	return {.description = "Sets the current scene transition.\n\nSmall note: While the namespace of scene transitions is generally unique, that uniqueness is not a guarantee as it is with other resources like inputs.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetCurrentSceneTransitionDurationProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the duration of the current scene transition, if it is not fixed.",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentSceneTransitionDurationProc>)
+{
+	return {.description = "Sets the duration of the current scene transition, if it is not fixed.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetCurrentSceneTransitionSettingsProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the settings of the current scene transition.",
-		.category = "transitions",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetCurrentSceneTransitionSettingsProc>)
+{
+	return {.description = "Sets the settings of the current scene transition.",
+		.category = "transitions", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetCurrentSceneTransitionCursorProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the cursor position of the current scene transition.\n\nNote: `transitionCursor` will return 1.0 when the transition is inactive.",
-		.category = "transitions",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetCurrentSceneTransitionCursorProc>)
+{
+	return {.description = "Gets the cursor position of the current scene transition.\n\nNote: `transitionCursor` will return 1.0 when the transition is inactive.",
+		.category = "transitions", .complexity = 2};
+}
 
-template <>
-struct RequestContract<TriggerStudioModeTransitionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Triggers the current scene transition. Same functionality as the `Transition` button in studio mode.",
-		.category = "transitions",
-	};
-};
+consteval ContractDoc Describe(DocFor<TriggerStudioModeTransitionProc>)
+{
+	return {.description = "Triggers the current scene transition. Same functionality as the `Transition` button in studio mode.",
+		.category = "transitions"};
+}
 
-template <>
-struct RequestContract<SetTBarPositionProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the position of the TBar.\n\n**Very important note**: This will be deprecated and replaced in a future version of obs-websocket.",
-		.category = "transitions",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetTBarPositionProc>)
+{
+	return {.description = "Sets the position of the TBar.\n\n**Very important note**: This will be deprecated and replaced in a future version of obs-websocket.",
+		.category = "transitions", .complexity = 3};
+}
 
 } // namespace ObsWebSocket::Protocol

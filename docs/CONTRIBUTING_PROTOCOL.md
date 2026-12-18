@@ -7,7 +7,7 @@ The C++ protocol DTOs and procedure declarations under `src/protocol/` are the s
 - `src/protocol/types/*.h` — Shared domain DTOs, validators, and `rfl::WireMetadata` wire traits (zero catalog prose).
 - `src/protocol/requests/<Category>.h` — Request and response DTOs for one category (zero catalog prose).
 - `src/protocol/procedures/<Category>.h` — Procedure bindings (`rfl::rpc::Procedure<"WireName", Req, Resp>`) and `<Category>RequestProcedures` group.
-- `src/protocol/catalog/requests/<Category>.h` — Exporter-only `rfl::Documentation<T, ObsCatalog>`, `FieldCatalogExtras`, and `RequestContract<Proc>` metadata. Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
+- `src/protocol/catalog/requests/<Category>.h` — Exporter-only `rfl::Documentation<T, ObsCatalog>`, `FieldCatalogExtras`, and `consteval ContractDoc Describe(DocFor<Proc>)` metadata. Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
 - `src/requesthandler/RequestHandler_<Category>.cpp` — Business logic handlers bound automatically via `OBS_BIND_CATEGORY(<Category>, <Category>RequestProcedures)`. No edits to `RequestHandler.h`, `RequestHandler.cpp`, `Catalog.h`, or `Requests.h` are needed when adding a request to an existing category.
 
 ## Adding a Request
@@ -49,18 +49,14 @@ using GetInputMuteProc = rfl::rpc::Procedure<"GetInputMute", GetInputMuteRequest
 
 ### 3. Exporter-Only Documentation (`src/protocol/catalog/requests/<Category>.h`)
 
-Add `rfl::Documentation<..., ObsCatalog>` for any new DTOs with fields and `RequestContract<Proc>` for the procedure (omitting default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged):
+Add `rfl::Documentation<..., ObsCatalog>` for any new DTOs with fields and a `consteval ContractDoc Describe(DocFor<Proc>)` overload for the procedure (omitting default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged; for events, `EventContract` automatically derives `eventType`, `subscription`, and `eventSubscriptionName` from `EventProcedure` + `EnumNames`):
 
 ```cpp
-template <>
-struct RequestContract<SplitRecordFileProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Splits the current file being recorded into a new file.",
-		.category = "record",
-		.complexity = 2,
-		.initialVersion = "5.5.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
+{
+	return {.description = "Splits the current file being recorded into a new file.",
+		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
+}
 ```
 
 ### 4. Typed Business Handler (`src/requesthandler/RequestHandler_<Category>.cpp`)

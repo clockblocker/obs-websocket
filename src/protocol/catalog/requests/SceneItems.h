@@ -264,178 +264,118 @@ struct FieldCatalogExtras<SetSceneItemIndexRequest> {
 	}};
 };
 
-template <>
-struct RequestContract<GetSceneItemListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets a list of all scene items in a scene.\n\nScenes only",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemListProc>)
+{
+	return {.description = "Gets a list of all scene items in a scene.\n\nScenes only",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetGroupSceneItemListProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Basically GetSceneItemList, but for groups.\n\nUsing groups at all in OBS is discouraged, as they are very broken under the hood. Please use nested scenes instead.\n\nGroups only",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetGroupSceneItemListProc>)
+{
+	return {.description = "Basically GetSceneItemList, but for groups.\n\nUsing groups at all in OBS is discouraged, as they are very broken under the hood. Please use nested scenes instead.\n\nGroups only",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemIdProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Searches a scene for a source, and returns its id.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemIdProc>)
+{
+	return {.description = "Searches a scene for a source, and returns its id.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemSourceProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the source associated with a scene item.",
-		.category = "scene items",
-		.complexity = 3,
-		.initialVersion = "5.4.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemSourceProc>)
+{
+	return {.description = "Gets the source associated with a scene item.",
+		.category = "scene items", .complexity = 3, .initialVersion = "5.4.0"};
+}
 
-template <>
-struct RequestContract<CreateSceneItemProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Creates a new scene item using a source.\n\nScenes only",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<CreateSceneItemProc>)
+{
+	return {.description = "Creates a new scene item using a source.\n\nScenes only",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<RemoveSceneItemProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Removes a scene item from a scene.\n\nScenes only",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<RemoveSceneItemProc>)
+{
+	return {.description = "Removes a scene item from a scene.\n\nScenes only",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<DuplicateSceneItemProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Duplicates a scene item, copying all transform and crop info.\n\nScenes only",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<DuplicateSceneItemProc>)
+{
+	return {.description = "Duplicates a scene item, copying all transform and crop info.\n\nScenes only",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemTransformProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the transform and crop info of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemTransformProc>)
+{
+	return {.description = "Gets the transform and crop info of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSceneItemTransformProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the transform and crop info of a scene item.",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemTransformProc>)
+{
+	return {.description = "Sets the transform and crop info of a scene item.",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemEnabledProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the enable state of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemEnabledProc>)
+{
+	return {.description = "Gets the enable state of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSceneItemEnabledProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the enable state of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemEnabledProc>)
+{
+	return {.description = "Sets the enable state of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemLockedProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the lock state of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemLockedProc>)
+{
+	return {.description = "Gets the lock state of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSceneItemLockedProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the lock state of a scene item.\n\nScenes and Group",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemLockedProc>)
+{
+	return {.description = "Sets the lock state of a scene item.\n\nScenes and Group",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemIndexProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the index position of a scene item in a scene.\n\nAn index of 0 is at the bottom of the source list in the UI.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemIndexProc>)
+{
+	return {.description = "Gets the index position of a scene item in a scene.\n\nAn index of 0 is at the bottom of the source list in the UI.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<SetSceneItemIndexProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the index position of a scene item in a scene.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 3,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemIndexProc>)
+{
+	return {.description = "Sets the index position of a scene item in a scene.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 3};
+}
 
-template <>
-struct RequestContract<GetSceneItemBlendModeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the blend mode of a scene item.\n\nBlend modes:\n\n- `OBS_BLEND_NORMAL`\n- `OBS_BLEND_ADDITIVE`\n- `OBS_BLEND_SUBTRACT`\n- `OBS_BLEND_SCREEN`\n- `OBS_BLEND_MULTIPLY`\n- `OBS_BLEND_LIGHTEN`\n- `OBS_BLEND_DARKEN`\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemBlendModeProc>)
+{
+	return {.description = "Gets the blend mode of a scene item.\n\nBlend modes:\n\n- `OBS_BLEND_NORMAL`\n- `OBS_BLEND_ADDITIVE`\n- `OBS_BLEND_SUBTRACT`\n- `OBS_BLEND_SCREEN`\n- `OBS_BLEND_MULTIPLY`\n- `OBS_BLEND_LIGHTEN`\n- `OBS_BLEND_DARKEN`\n\nScenes and Groups",
+		.category = "scene items", .complexity = 2};
+}
 
-template <>
-struct RequestContract<SetSceneItemBlendModeProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the blend mode of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 2,
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemBlendModeProc>)
+{
+	return {.description = "Sets the blend mode of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 2};
+}
 
-template <>
-struct RequestContract<GetSceneItemBlendMethodProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Gets the blend method of a scene item.\n\nBlend methods:\n\n- `OBS_BLEND_METHOD_DEFAULT`\n- `OBS_BLEND_METHOD_SRGB_OFF`\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 2,
-		.initialVersion = "5.8.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<GetSceneItemBlendMethodProc>)
+{
+	return {.description = "Gets the blend method of a scene item.\n\nBlend methods:\n\n- `OBS_BLEND_METHOD_DEFAULT`\n- `OBS_BLEND_METHOD_SRGB_OFF`\n\nScenes and Groups",
+		.category = "scene items", .complexity = 2, .initialVersion = "5.8.0"};
+}
 
-template <>
-struct RequestContract<SetSceneItemBlendMethodProc> {
-	static constexpr RequestContractMeta meta{
-		.description = "Sets the blend method of a scene item.\n\nScenes and Groups",
-		.category = "scene items",
-		.complexity = 2,
-		.initialVersion = "5.8.0",
-	};
-};
+consteval ContractDoc Describe(DocFor<SetSceneItemBlendMethodProc>)
+{
+	return {.description = "Sets the blend method of a scene item.\n\nScenes and Groups",
+		.category = "scene items", .complexity = 2, .initialVersion = "5.8.0"};
+}
 
 } // namespace ObsWebSocket::Protocol
