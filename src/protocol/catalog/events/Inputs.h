@@ -176,8 +176,6 @@ struct EventContract<InputCreatedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -190,8 +188,6 @@ struct EventContract<InputRemovedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -204,8 +200,6 @@ struct EventContract<InputNameChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -219,7 +213,6 @@ struct EventContract<InputSettingsChangedEvent> {
 		.category = "inputs",
 		.complexity = 3,
 		.initialVersion = "5.4.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -232,8 +225,6 @@ struct EventContract<InputActiveStateChangedEvent> {
 		.eventSubscriptionName = "InputActiveStateChanged",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -246,8 +237,6 @@ struct EventContract<InputShowStateChangedEvent> {
 		.eventSubscriptionName = "InputShowStateChanged",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -260,8 +249,6 @@ struct EventContract<InputMuteStateChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -274,8 +261,6 @@ struct EventContract<InputVolumeChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -288,8 +273,6 @@ struct EventContract<InputAudioBalanceChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -302,8 +285,6 @@ struct EventContract<InputAudioSyncOffsetChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -316,8 +297,6 @@ struct EventContract<InputAudioTracksChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -330,8 +309,6 @@ struct EventContract<InputAudioMonitorTypeChangedEvent> {
 		.eventSubscriptionName = "Inputs",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -344,8 +321,6 @@ struct EventContract<InputVolumeMetersEvent> {
 		.eventSubscriptionName = "InputVolumeMeters",
 		.category = "inputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

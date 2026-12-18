@@ -73,7 +73,6 @@ struct EventContract<CanvasCreatedEvent> {
 		.category = "canvases",
 		.complexity = 2,
 		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -87,7 +86,6 @@ struct EventContract<CanvasRemovedEvent> {
 		.category = "canvases",
 		.complexity = 2,
 		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -101,7 +99,6 @@ struct EventContract<CanvasNameChangedEvent> {
 		.category = "canvases",
 		.complexity = 2,
 		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 

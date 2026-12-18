@@ -72,8 +72,6 @@ struct EventContract<MediaInputPlaybackStartedEvent> {
 		.eventSubscriptionName = "MediaInputs",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -86,8 +84,6 @@ struct EventContract<MediaInputPlaybackEndedEvent> {
 		.eventSubscriptionName = "MediaInputs",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -100,8 +96,6 @@ struct EventContract<MediaInputActionTriggeredEvent> {
 		.eventSubscriptionName = "MediaInputs",
 		.category = "media inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

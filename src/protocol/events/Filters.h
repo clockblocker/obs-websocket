@@ -66,58 +66,16 @@ struct SourceFilterEnableStateChangedEventData {
 	bool filterEnabled = false;
 };
 
-using SourceFilterListReindexedEvent = EventProcedure<"SourceFilterListReindexed", SourceFilterListReindexedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterListReindexedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterListReindexed",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterListReindexedEvent = EventProcedure<"SourceFilterListReindexed", SourceFilterListReindexedEventData, EventSubscription::Filters>;
 
-using SourceFilterCreatedEvent = EventProcedure<"SourceFilterCreated", SourceFilterCreatedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterCreatedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterCreated",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterCreatedEvent = EventProcedure<"SourceFilterCreated", SourceFilterCreatedEventData, EventSubscription::Filters>;
 
-using SourceFilterRemovedEvent = EventProcedure<"SourceFilterRemoved", SourceFilterRemovedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterRemovedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterRemoved",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterRemovedEvent = EventProcedure<"SourceFilterRemoved", SourceFilterRemovedEventData, EventSubscription::Filters>;
 
-using SourceFilterNameChangedEvent = EventProcedure<"SourceFilterNameChanged", SourceFilterNameChangedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterNameChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterNameChanged",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterNameChangedEvent = EventProcedure<"SourceFilterNameChanged", SourceFilterNameChangedEventData, EventSubscription::Filters>;
 
-using SourceFilterSettingsChangedEvent = EventProcedure<"SourceFilterSettingsChanged", SourceFilterSettingsChangedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterSettingsChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterSettingsChanged",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterSettingsChangedEvent = EventProcedure<"SourceFilterSettingsChanged", SourceFilterSettingsChangedEventData, EventSubscription::Filters>;
 
-using SourceFilterEnableStateChangedEvent = EventProcedure<"SourceFilterEnableStateChanged", SourceFilterEnableStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<SourceFilterEnableStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SourceFilterEnableStateChanged",
-		.subscription = EventSubscription::Filters,
-	};
-};
+using SourceFilterEnableStateChangedEvent = EventProcedure<"SourceFilterEnableStateChanged", SourceFilterEnableStateChangedEventData, EventSubscription::Filters>;
 
 } // namespace ObsWebSocket::Protocol

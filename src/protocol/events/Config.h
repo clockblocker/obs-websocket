@@ -50,58 +50,16 @@ struct ProfileListChangedEventData {
 	std::vector<std::string> profiles;
 };
 
-using CurrentSceneCollectionChangingEvent = EventProcedure<"CurrentSceneCollectionChanging", CurrentSceneCollectionChangingEventData>;
-template <>
-struct EventRuntimeInfo<CurrentSceneCollectionChangingEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentSceneCollectionChanging",
-		.subscription = EventSubscription::Config,
-	};
-};
+using CurrentSceneCollectionChangingEvent = EventProcedure<"CurrentSceneCollectionChanging", CurrentSceneCollectionChangingEventData, EventSubscription::Config>;
 
-using CurrentSceneCollectionChangedEvent = EventProcedure<"CurrentSceneCollectionChanged", CurrentSceneCollectionChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentSceneCollectionChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentSceneCollectionChanged",
-		.subscription = EventSubscription::Config,
-	};
-};
+using CurrentSceneCollectionChangedEvent = EventProcedure<"CurrentSceneCollectionChanged", CurrentSceneCollectionChangedEventData, EventSubscription::Config>;
 
-using SceneCollectionListChangedEvent = EventProcedure<"SceneCollectionListChanged", SceneCollectionListChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneCollectionListChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneCollectionListChanged",
-		.subscription = EventSubscription::Config,
-	};
-};
+using SceneCollectionListChangedEvent = EventProcedure<"SceneCollectionListChanged", SceneCollectionListChangedEventData, EventSubscription::Config>;
 
-using CurrentProfileChangingEvent = EventProcedure<"CurrentProfileChanging", CurrentProfileChangingEventData>;
-template <>
-struct EventRuntimeInfo<CurrentProfileChangingEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentProfileChanging",
-		.subscription = EventSubscription::Config,
-	};
-};
+using CurrentProfileChangingEvent = EventProcedure<"CurrentProfileChanging", CurrentProfileChangingEventData, EventSubscription::Config>;
 
-using CurrentProfileChangedEvent = EventProcedure<"CurrentProfileChanged", CurrentProfileChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentProfileChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentProfileChanged",
-		.subscription = EventSubscription::Config,
-	};
-};
+using CurrentProfileChangedEvent = EventProcedure<"CurrentProfileChanged", CurrentProfileChangedEventData, EventSubscription::Config>;
 
-using ProfileListChangedEvent = EventProcedure<"ProfileListChanged", ProfileListChangedEventData>;
-template <>
-struct EventRuntimeInfo<ProfileListChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "ProfileListChanged",
-		.subscription = EventSubscription::Config,
-	};
-};
+using ProfileListChangedEvent = EventProcedure<"ProfileListChanged", ProfileListChangedEventData, EventSubscription::Config>;
 
 } // namespace ObsWebSocket::Protocol

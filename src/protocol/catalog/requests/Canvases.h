@@ -50,7 +50,6 @@ struct RequestContract<GetCanvasListProc> {
 		.category = "canvases",
 		.complexity = 3,
 		.initialVersion = "5.7.0",
-		.rpcVersion = -1,
 	};
 };
 

@@ -41,31 +41,10 @@ struct CanvasNameChangedEventData {
 	std::string canvasName;
 };
 
-using CanvasCreatedEvent = EventProcedure<"CanvasCreated", CanvasCreatedEventData>;
-template <>
-struct EventRuntimeInfo<CanvasCreatedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CanvasCreated",
-		.subscription = EventSubscription::Canvases,
-	};
-};
+using CanvasCreatedEvent = EventProcedure<"CanvasCreated", CanvasCreatedEventData, EventSubscription::Canvases>;
 
-using CanvasRemovedEvent = EventProcedure<"CanvasRemoved", CanvasRemovedEventData>;
-template <>
-struct EventRuntimeInfo<CanvasRemovedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CanvasRemoved",
-		.subscription = EventSubscription::Canvases,
-	};
-};
+using CanvasRemovedEvent = EventProcedure<"CanvasRemoved", CanvasRemovedEventData, EventSubscription::Canvases>;
 
-using CanvasNameChangedEvent = EventProcedure<"CanvasNameChanged", CanvasNameChangedEventData>;
-template <>
-struct EventRuntimeInfo<CanvasNameChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CanvasNameChanged",
-		.subscription = EventSubscription::Canvases,
-	};
-};
+using CanvasNameChangedEvent = EventProcedure<"CanvasNameChanged", CanvasNameChangedEventData, EventSubscription::Canvases>;
 
 } // namespace ObsWebSocket::Protocol

@@ -201,8 +201,6 @@ struct RequestContract<GetSceneListProc> {
 		.description = "Gets an array of scenes in OBS.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -212,8 +210,6 @@ struct RequestContract<GetGroupListProc> {
 		.description = "Gets an array of all groups in OBS.\n\nGroups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -222,9 +218,6 @@ struct RequestContract<GetCurrentProgramSceneProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets the current program scene.\n\nNote 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.\n\nNote 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases.",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -233,9 +226,6 @@ struct RequestContract<SetCurrentProgramSceneProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Sets the current program scene.",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -244,9 +234,6 @@ struct RequestContract<GetCurrentPreviewSceneProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets the current preview scene.\n\nOnly available when studio mode is enabled.\n\nNote: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version.",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -255,9 +242,6 @@ struct RequestContract<SetCurrentPreviewSceneProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Sets the current preview scene.\n\nOnly available when studio mode is enabled.",
 		.category = "scenes",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -267,8 +251,6 @@ struct RequestContract<CreateSceneProc> {
 		.description = "Creates a new scene in OBS.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -278,8 +260,6 @@ struct RequestContract<RemoveSceneProc> {
 		.description = "Removes a scene from OBS.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -289,8 +269,6 @@ struct RequestContract<SetSceneNameProc> {
 		.description = "Sets the name of a scene (rename).",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -300,8 +278,6 @@ struct RequestContract<GetSceneSceneTransitionOverrideProc> {
 		.description = "Gets the scene transition overridden for a scene.\n\nNote: A transition UUID response field is not currently able to be implemented as of 2024-1-18.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -311,8 +287,6 @@ struct RequestContract<SetSceneSceneTransitionOverrideProc> {
 		.description = "Sets the scene transition overridden for a scene.",
 		.category = "scenes",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

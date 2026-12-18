@@ -88,8 +88,6 @@ struct EventContract<CurrentSceneTransitionChangedEvent> {
 		.eventSubscriptionName = "Transitions",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -102,8 +100,6 @@ struct EventContract<CurrentSceneTransitionDurationChangedEvent> {
 		.eventSubscriptionName = "Transitions",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -116,8 +112,6 @@ struct EventContract<SceneTransitionStartedEvent> {
 		.eventSubscriptionName = "Transitions",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -130,8 +124,6 @@ struct EventContract<SceneTransitionEndedEvent> {
 		.eventSubscriptionName = "Transitions",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -144,8 +136,6 @@ struct EventContract<SceneTransitionVideoEndedEvent> {
 		.eventSubscriptionName = "Transitions",
 		.category = "transitions",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

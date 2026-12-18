@@ -61,9 +61,6 @@ struct EventContract<ExitStartedEvent> {
 		.subscription = EventRuntimeInfo<ExitStartedEvent>::meta.subscription,
 		.eventSubscriptionName = "General",
 		.category = "general",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -76,8 +73,6 @@ struct EventContract<VendorEventEvent> {
 		.eventSubscriptionName = "Vendors",
 		.category = "general",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -89,9 +84,6 @@ struct EventContract<CustomEventEvent> {
 		.subscription = EventRuntimeInfo<CustomEventEvent>::meta.subscription,
 		.eventSubscriptionName = "General",
 		.category = "general",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

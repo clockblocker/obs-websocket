@@ -97,8 +97,6 @@ struct EventContract<StreamStateChangedEvent> {
 		.eventSubscriptionName = "Outputs",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -111,8 +109,6 @@ struct EventContract<RecordStateChangedEvent> {
 		.eventSubscriptionName = "Outputs",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -126,7 +122,6 @@ struct EventContract<RecordFileChangedEvent> {
 		.category = "outputs",
 		.complexity = 2,
 		.initialVersion = "5.5.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -139,8 +134,6 @@ struct EventContract<ReplayBufferStateChangedEvent> {
 		.eventSubscriptionName = "Outputs",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -153,8 +146,6 @@ struct EventContract<VirtualcamStateChangedEvent> {
 		.eventSubscriptionName = "Outputs",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -167,8 +158,6 @@ struct EventContract<ReplayBufferSavedEvent> {
 		.eventSubscriptionName = "Outputs",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

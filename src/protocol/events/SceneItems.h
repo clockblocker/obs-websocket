@@ -80,67 +80,18 @@ struct SceneItemTransformChangedEventData {
 	SceneItemTransform sceneItemTransform;
 };
 
-using SceneItemCreatedEvent = EventProcedure<"SceneItemCreated", SceneItemCreatedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemCreatedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemCreated",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemCreatedEvent = EventProcedure<"SceneItemCreated", SceneItemCreatedEventData, EventSubscription::SceneItems>;
 
-using SceneItemRemovedEvent = EventProcedure<"SceneItemRemoved", SceneItemRemovedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemRemovedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemRemoved",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemRemovedEvent = EventProcedure<"SceneItemRemoved", SceneItemRemovedEventData, EventSubscription::SceneItems>;
 
-using SceneItemListReindexedEvent = EventProcedure<"SceneItemListReindexed", SceneItemListReindexedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemListReindexedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemListReindexed",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemListReindexedEvent = EventProcedure<"SceneItemListReindexed", SceneItemListReindexedEventData, EventSubscription::SceneItems>;
 
-using SceneItemEnableStateChangedEvent = EventProcedure<"SceneItemEnableStateChanged", SceneItemEnableStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemEnableStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemEnableStateChanged",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemEnableStateChangedEvent = EventProcedure<"SceneItemEnableStateChanged", SceneItemEnableStateChangedEventData, EventSubscription::SceneItems>;
 
-using SceneItemLockStateChangedEvent = EventProcedure<"SceneItemLockStateChanged", SceneItemLockStateChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemLockStateChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemLockStateChanged",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemLockStateChangedEvent = EventProcedure<"SceneItemLockStateChanged", SceneItemLockStateChangedEventData, EventSubscription::SceneItems>;
 
-using SceneItemSelectedEvent = EventProcedure<"SceneItemSelected", SceneItemSelectedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemSelectedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemSelected",
-		.subscription = EventSubscription::SceneItems,
-	};
-};
+using SceneItemSelectedEvent = EventProcedure<"SceneItemSelected", SceneItemSelectedEventData, EventSubscription::SceneItems>;
 
-using SceneItemTransformChangedEvent = EventProcedure<"SceneItemTransformChanged", SceneItemTransformChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneItemTransformChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneItemTransformChanged",
-		.subscription = EventSubscription::SceneItemTransformChanged,
-	};
-};
+using SceneItemTransformChangedEvent = EventProcedure<"SceneItemTransformChanged", SceneItemTransformChangedEventData, EventSubscription::SceneItemTransformChanged>;
 
 } // namespace ObsWebSocket::Protocol

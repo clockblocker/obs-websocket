@@ -168,9 +168,6 @@ struct RequestContract<GetVirtualCamStatusProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets the status of the virtualcam output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -179,9 +176,6 @@ struct RequestContract<ToggleVirtualCamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Toggles the state of the virtualcam output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -190,9 +184,6 @@ struct RequestContract<StartVirtualCamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Starts the virtualcam output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -201,9 +192,6 @@ struct RequestContract<StopVirtualCamProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Stops the virtualcam output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -212,9 +200,6 @@ struct RequestContract<GetReplayBufferStatusProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Gets the status of the replay buffer output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -223,9 +208,6 @@ struct RequestContract<ToggleReplayBufferProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Toggles the state of the replay buffer output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -234,9 +216,6 @@ struct RequestContract<StartReplayBufferProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Starts the replay buffer output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -245,9 +224,6 @@ struct RequestContract<StopReplayBufferProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Stops the replay buffer output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -256,9 +232,6 @@ struct RequestContract<SaveReplayBufferProc> {
 	static constexpr RequestContractMeta meta{
 		.description = "Saves the contents of the replay buffer output.",
 		.category = "outputs",
-		.complexity = 1,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -268,8 +241,6 @@ struct RequestContract<GetLastReplayBufferReplayProc> {
 		.description = "Gets the filename of the last replay buffer save file.",
 		.category = "outputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -279,8 +250,6 @@ struct RequestContract<GetOutputListProc> {
 		.description = "Gets the list of available outputs.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -290,8 +259,6 @@ struct RequestContract<GetOutputStatusProc> {
 		.description = "Gets the status of an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -301,8 +268,6 @@ struct RequestContract<ToggleOutputProc> {
 		.description = "Toggles the status of an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -312,8 +277,6 @@ struct RequestContract<StartOutputProc> {
 		.description = "Starts an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -323,8 +286,6 @@ struct RequestContract<StopOutputProc> {
 		.description = "Stops an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -334,8 +295,6 @@ struct RequestContract<GetOutputSettingsProc> {
 		.description = "Gets the settings of an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -345,8 +304,6 @@ struct RequestContract<SetOutputSettingsProc> {
 		.description = "Sets the settings of an output.",
 		.category = "outputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

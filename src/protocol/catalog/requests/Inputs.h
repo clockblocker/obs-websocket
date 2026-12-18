@@ -473,8 +473,6 @@ struct RequestContract<GetInputListProc> {
 		.description = "Gets an array of all inputs in OBS.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -484,8 +482,6 @@ struct RequestContract<GetInputKindListProc> {
 		.description = "Gets an array of all available input kinds in OBS.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -495,8 +491,6 @@ struct RequestContract<GetSpecialInputsProc> {
 		.description = "Gets the names of all special inputs.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -506,8 +500,6 @@ struct RequestContract<CreateInputProc> {
 		.description = "Creates a new input, adding it as a scene item to the specified scene.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -517,8 +509,6 @@ struct RequestContract<RemoveInputProc> {
 		.description = "Removes an existing input.\n\nNote: Will immediately remove all associated scene items.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -528,8 +518,6 @@ struct RequestContract<SetInputNameProc> {
 		.description = "Sets the name of an input (rename).",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -539,8 +527,6 @@ struct RequestContract<GetInputDefaultSettingsProc> {
 		.description = "Gets the default settings for an input kind.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -550,8 +536,6 @@ struct RequestContract<GetInputSettingsProc> {
 		.description = "Gets the settings of an input.\n\nNote: Does not include defaults. To create the entire settings object, overlay `inputSettings` over the `defaultInputSettings` provided by `GetInputDefaultSettings`.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -561,8 +545,6 @@ struct RequestContract<SetInputSettingsProc> {
 		.description = "Sets the settings of an input.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -572,8 +554,6 @@ struct RequestContract<GetInputMuteProc> {
 		.description = "Gets the audio mute state of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -583,8 +563,6 @@ struct RequestContract<SetInputMuteProc> {
 		.description = "Sets the audio mute state of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -594,8 +572,6 @@ struct RequestContract<ToggleInputMuteProc> {
 		.description = "Toggles the audio mute state of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -605,8 +581,6 @@ struct RequestContract<GetInputVolumeProc> {
 		.description = "Gets the current volume setting of an input.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -616,8 +590,6 @@ struct RequestContract<SetInputVolumeProc> {
 		.description = "Sets the volume setting of an input.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -627,8 +599,6 @@ struct RequestContract<GetInputAudioBalanceProc> {
 		.description = "Gets the audio balance of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -638,8 +608,6 @@ struct RequestContract<SetInputAudioBalanceProc> {
 		.description = "Sets the audio balance of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -649,8 +617,6 @@ struct RequestContract<GetInputAudioSyncOffsetProc> {
 		.description = "Gets the audio sync offset of an input.\n\nNote: The audio sync offset can be negative too!",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -660,8 +626,6 @@ struct RequestContract<SetInputAudioSyncOffsetProc> {
 		.description = "Sets the audio sync offset of an input.",
 		.category = "inputs",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -671,8 +635,6 @@ struct RequestContract<GetInputAudioMonitorTypeProc> {
 		.description = "Gets the audio monitor type of an input.\n\nThe available audio monitor types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -682,8 +644,6 @@ struct RequestContract<SetInputAudioMonitorTypeProc> {
 		.description = "Sets the audio monitor type of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -693,8 +653,6 @@ struct RequestContract<GetInputAudioTracksProc> {
 		.description = "Gets the enable state of all audio tracks of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -704,8 +662,6 @@ struct RequestContract<SetInputAudioTracksProc> {
 		.description = "Sets the enable state of audio tracks of an input.",
 		.category = "inputs",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -716,7 +672,6 @@ struct RequestContract<GetInputDeinterlaceModeProc> {
 		.category = "inputs",
 		.complexity = 2,
 		.initialVersion = "5.6.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -727,7 +682,6 @@ struct RequestContract<SetInputDeinterlaceModeProc> {
 		.category = "inputs",
 		.complexity = 2,
 		.initialVersion = "5.6.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -738,7 +692,6 @@ struct RequestContract<GetInputDeinterlaceFieldOrderProc> {
 		.category = "inputs",
 		.complexity = 2,
 		.initialVersion = "5.6.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -749,7 +702,6 @@ struct RequestContract<SetInputDeinterlaceFieldOrderProc> {
 		.category = "inputs",
 		.complexity = 2,
 		.initialVersion = "5.6.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -759,8 +711,6 @@ struct RequestContract<GetInputPropertiesListPropertyItemsProc> {
 		.description = "Gets the items of a list property from an input's properties.\n\nNote: Use this in cases where an input provides a dynamic, selectable list of items. For example, display capture, where it provides a list of available displays.",
 		.category = "inputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -770,8 +720,6 @@ struct RequestContract<PressInputPropertiesButtonProc> {
 		.description = "Presses a button in the properties of an input.\n\nSome known `propertyName` values are:\n\n- `refreshnocache` - Browser source reload button\n\nNote: Use this in cases where there is a button in the properties of an input that cannot be accessed in any other way. For example, browser sources, where there is a refresh button.",
 		.category = "inputs",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

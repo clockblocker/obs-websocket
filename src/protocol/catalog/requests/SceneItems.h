@@ -390,8 +390,6 @@ struct RequestContract<GetSceneItemListProc> {
 		.description = "Gets a list of all scene items in a scene.\n\nScenes only",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -401,8 +399,6 @@ struct RequestContract<GetGroupSceneItemListProc> {
 		.description = "Basically GetSceneItemList, but for groups.\n\nUsing groups at all in OBS is discouraged, as they are very broken under the hood. Please use nested scenes instead.\n\nGroups only",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -412,8 +408,6 @@ struct RequestContract<GetSceneItemIdProc> {
 		.description = "Searches a scene for a source, and returns its id.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -424,7 +418,6 @@ struct RequestContract<GetSceneItemSourceProc> {
 		.category = "scene items",
 		.complexity = 3,
 		.initialVersion = "5.4.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -434,8 +427,6 @@ struct RequestContract<CreateSceneItemProc> {
 		.description = "Creates a new scene item using a source.\n\nScenes only",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -445,8 +436,6 @@ struct RequestContract<RemoveSceneItemProc> {
 		.description = "Removes a scene item from a scene.\n\nScenes only",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -456,8 +445,6 @@ struct RequestContract<DuplicateSceneItemProc> {
 		.description = "Duplicates a scene item, copying all transform and crop info.\n\nScenes only",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -467,8 +454,6 @@ struct RequestContract<GetSceneItemTransformProc> {
 		.description = "Gets the transform and crop info of a scene item.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -478,8 +463,6 @@ struct RequestContract<SetSceneItemTransformProc> {
 		.description = "Sets the transform and crop info of a scene item.",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -489,8 +472,6 @@ struct RequestContract<GetSceneItemEnabledProc> {
 		.description = "Gets the enable state of a scene item.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -500,8 +481,6 @@ struct RequestContract<SetSceneItemEnabledProc> {
 		.description = "Sets the enable state of a scene item.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -511,8 +490,6 @@ struct RequestContract<GetSceneItemLockedProc> {
 		.description = "Gets the lock state of a scene item.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -522,8 +499,6 @@ struct RequestContract<SetSceneItemLockedProc> {
 		.description = "Sets the lock state of a scene item.\n\nScenes and Group",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -533,8 +508,6 @@ struct RequestContract<GetSceneItemIndexProc> {
 		.description = "Gets the index position of a scene item in a scene.\n\nAn index of 0 is at the bottom of the source list in the UI.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -544,8 +517,6 @@ struct RequestContract<SetSceneItemIndexProc> {
 		.description = "Sets the index position of a scene item in a scene.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -555,8 +526,6 @@ struct RequestContract<GetSceneItemBlendModeProc> {
 		.description = "Gets the blend mode of a scene item.\n\nBlend modes:\n\n- `OBS_BLEND_NORMAL`\n- `OBS_BLEND_ADDITIVE`\n- `OBS_BLEND_SUBTRACT`\n- `OBS_BLEND_SCREEN`\n- `OBS_BLEND_MULTIPLY`\n- `OBS_BLEND_LIGHTEN`\n- `OBS_BLEND_DARKEN`\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -566,8 +535,6 @@ struct RequestContract<SetSceneItemBlendModeProc> {
 		.description = "Sets the blend mode of a scene item.\n\nScenes and Groups",
 		.category = "scene items",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -578,7 +545,6 @@ struct RequestContract<GetSceneItemBlendMethodProc> {
 		.category = "scene items",
 		.complexity = 2,
 		.initialVersion = "5.8.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -589,7 +555,6 @@ struct RequestContract<SetSceneItemBlendMethodProc> {
 		.category = "scene items",
 		.complexity = 2,
 		.initialVersion = "5.8.0",
-		.rpcVersion = -1,
 	};
 };
 

@@ -122,8 +122,6 @@ struct EventContract<SceneItemCreatedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -136,8 +134,6 @@ struct EventContract<SceneItemRemovedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -150,8 +146,6 @@ struct EventContract<SceneItemListReindexedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -164,8 +158,6 @@ struct EventContract<SceneItemEnableStateChangedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -178,8 +170,6 @@ struct EventContract<SceneItemLockStateChangedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 3,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -192,8 +182,6 @@ struct EventContract<SceneItemSelectedEvent> {
 		.eventSubscriptionName = "SceneItems",
 		.category = "scene items",
 		.complexity = 2,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 
@@ -206,8 +194,6 @@ struct EventContract<SceneItemTransformChangedEvent> {
 		.eventSubscriptionName = "SceneItemTransformChanged",
 		.category = "scene items",
 		.complexity = 4,
-		.initialVersion = "5.0.0",
-		.rpcVersion = -1,
 	};
 };
 

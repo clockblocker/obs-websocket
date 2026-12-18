@@ -59,58 +59,16 @@ struct SceneListChangedEventData {
 	std::vector<SceneEntry> scenes;
 };
 
-using SceneCreatedEvent = EventProcedure<"SceneCreated", SceneCreatedEventData>;
-template <>
-struct EventRuntimeInfo<SceneCreatedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneCreated",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using SceneCreatedEvent = EventProcedure<"SceneCreated", SceneCreatedEventData, EventSubscription::Scenes>;
 
-using SceneRemovedEvent = EventProcedure<"SceneRemoved", SceneRemovedEventData>;
-template <>
-struct EventRuntimeInfo<SceneRemovedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneRemoved",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using SceneRemovedEvent = EventProcedure<"SceneRemoved", SceneRemovedEventData, EventSubscription::Scenes>;
 
-using SceneNameChangedEvent = EventProcedure<"SceneNameChanged", SceneNameChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneNameChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneNameChanged",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using SceneNameChangedEvent = EventProcedure<"SceneNameChanged", SceneNameChangedEventData, EventSubscription::Scenes>;
 
-using CurrentProgramSceneChangedEvent = EventProcedure<"CurrentProgramSceneChanged", CurrentProgramSceneChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentProgramSceneChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentProgramSceneChanged",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using CurrentProgramSceneChangedEvent = EventProcedure<"CurrentProgramSceneChanged", CurrentProgramSceneChangedEventData, EventSubscription::Scenes>;
 
-using CurrentPreviewSceneChangedEvent = EventProcedure<"CurrentPreviewSceneChanged", CurrentPreviewSceneChangedEventData>;
-template <>
-struct EventRuntimeInfo<CurrentPreviewSceneChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "CurrentPreviewSceneChanged",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using CurrentPreviewSceneChangedEvent = EventProcedure<"CurrentPreviewSceneChanged", CurrentPreviewSceneChangedEventData, EventSubscription::Scenes>;
 
-using SceneListChangedEvent = EventProcedure<"SceneListChanged", SceneListChangedEventData>;
-template <>
-struct EventRuntimeInfo<SceneListChangedEvent> {
-	static constexpr EventRuntimeMeta meta{
-		.eventType = "SceneListChanged",
-		.subscription = EventSubscription::Scenes,
-	};
-};
+using SceneListChangedEvent = EventProcedure<"SceneListChanged", SceneListChangedEventData, EventSubscription::Scenes>;
 
 } // namespace ObsWebSocket::Protocol
