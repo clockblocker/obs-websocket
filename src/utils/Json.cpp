@@ -230,7 +230,7 @@ bool Utils::Json::GetJsonFileContent(const std::string &fileName, rfl::Generic::
 	return true;
 }
 
-bool Utils::Json::SetJsonFileContent(const std::string &fileName, const rfl::Generic::Object &content, bool makeDirs)
+static bool OpenJsonOutputFile(const std::string &fileName, bool makeDirs, std::ofstream &f)
 {
 	auto jsonFilePath = std::filesystem::u8path(fileName);
 
@@ -246,13 +246,79 @@ bool Utils::Json::SetJsonFileContent(const std::string &fileName, const rfl::Gen
 		}
 	}
 
-	std::ofstream f(jsonFilePath);
+	f.open(jsonFilePath);
 	if (!f.is_open()) {
 		blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to open file `%s` for writing", fileName.c_str());
 		return false;
 	}
 
-	f << rfl::json::write(rfl::Generic(content), rfl::json::pretty_two_spaces);
-
 	return true;
+}
+
+bool Utils::Json::SetJsonFileContent(const std::string &fileName, const rfl::Generic::Object &content, bool makeDirs)
+{
+	std::ofstream f;
+	if (!OpenJsonOutputFile(fileName, makeDirs, f))
+		return false;
+
+	f << rfl::json::write(rfl::Generic(content), rfl::json::pretty_two_spaces);
+	f.close();
+	return static_cast<bool>(f);
+}
+
+bool Utils::Json::GetJsonFileContent(const std::string &fileName, std::map<std::string, rfl::json::Raw> &content,
+				     bool *fileMissing)
+{
+	if (fileMissing)
+		*fileMissing = false;
+
+	const auto jsonFilePath = std::filesystem::u8path(fileName);
+	std::error_code ec;
+	const bool exists = std::filesystem::exists(jsonFilePath, ec);
+	if (ec) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to inspect JSON file `%s`: %s", fileName.c_str(),
+		     ec.message().c_str());
+		return false;
+	}
+	if (!exists) {
+		if (fileMissing)
+			*fileMissing = true;
+		return false;
+	}
+
+	std::ifstream f(jsonFilePath);
+	if (!f.is_open()) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to open JSON file `%s` for reading.",
+		     fileName.c_str());
+		return false;
+	}
+
+	std::ostringstream buffer;
+	buffer << f.rdbuf();
+	if (f.bad()) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to read JSON file `%s`.", fileName.c_str());
+		return false;
+	}
+
+	auto parsed = rfl::json::read<std::map<std::string, rfl::json::Raw>>(buffer.str());
+	if (!parsed) {
+		blog(LOG_WARNING, "[Utils::Json::GetJsonFileContent] Failed to decode content of JSON file `%s`. Error: %s",
+		     fileName.c_str(), parsed.error().what().c_str());
+		return false;
+	}
+
+	content = std::move(*parsed);
+	return true;
+}
+
+bool Utils::Json::SetJsonFileContent(const std::string &fileName, const std::map<std::string, rfl::json::Raw> &content,
+				     bool makeDirs)
+{
+	std::ofstream f;
+	if (!OpenJsonOutputFile(fileName, makeDirs, f))
+		return false;
+
+	f << rfl::json::write(content);
+	f.close();
+	return static_cast<bool>(f);
 }
