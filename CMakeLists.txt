@@ -6,6 +6,7 @@ set(OBS_WEBSOCKET_RPC_VERSION 1)
 include(cmake/obs-websocket-api.cmake)
 
 option(ENABLE_WEBSOCKET "Enable building OBS with websocket plugin" ON)
+option(OBS_WS_REQUEST_HANDLER_PCH "Use a private precompiled header for the 14 RequestHandler_*.cpp modules" OFF)
 if(NOT ENABLE_WEBSOCKET)
   target_disable(obs-websocket)
   return()
@@ -182,6 +183,23 @@ target_sources(
           src/protocol/types/Video.h
           src/protocol/types/VolumeMeter.h)
 
+set(_obs_ws_request_handler_sources
+    # cmake-format: sortable
+    src/requesthandler/RequestHandler_Canvases.cpp
+    src/requesthandler/RequestHandler_Config.cpp
+    src/requesthandler/RequestHandler_Filters.cpp
+    src/requesthandler/RequestHandler_General.cpp
+    src/requesthandler/RequestHandler_Inputs.cpp
+    src/requesthandler/RequestHandler_MediaInputs.cpp
+    src/requesthandler/RequestHandler_Outputs.cpp
+    src/requesthandler/RequestHandler_Record.cpp
+    src/requesthandler/RequestHandler_SceneItems.cpp
+    src/requesthandler/RequestHandler_Scenes.cpp
+    src/requesthandler/RequestHandler_Sources.cpp
+    src/requesthandler/RequestHandler_Stream.cpp
+    src/requesthandler/RequestHandler_Transitions.cpp
+    src/requesthandler/RequestHandler_Ui.cpp)
+
 target_sources(
   obs-websocket
   PRIVATE # cmake-format: sortable
@@ -189,20 +207,6 @@ target_sources(
           src/requesthandler/RequestBatchHandler.h
           src/requesthandler/RequestHandler.cpp
           src/requesthandler/RequestHandler.h
-          src/requesthandler/RequestHandler_Canvases.cpp
-          src/requesthandler/RequestHandler_Config.cpp
-          src/requesthandler/RequestHandler_Filters.cpp
-          src/requesthandler/RequestHandler_General.cpp
-          src/requesthandler/RequestHandler_Inputs.cpp
-          src/requesthandler/RequestHandler_MediaInputs.cpp
-          src/requesthandler/RequestHandler_Outputs.cpp
-          src/requesthandler/RequestHandler_Record.cpp
-          src/requesthandler/RequestHandler_SceneItems.cpp
-          src/requesthandler/RequestHandler_Scenes.cpp
-          src/requesthandler/RequestHandler_Sources.cpp
-          src/requesthandler/RequestHandler_Stream.cpp
-          src/requesthandler/RequestHandler_Transitions.cpp
-          src/requesthandler/RequestHandler_Ui.cpp
           src/requesthandler/rpc/Binding.h
           src/requesthandler/rpc/BindingType.h
           src/requesthandler/rpc/Request.cpp
@@ -252,43 +256,72 @@ target_sources(
 configure_file(src/plugin-macros.h.in plugin-macros.generated.h)
 target_sources(obs-websocket PRIVATE plugin-macros.generated.h)
 
-target_compile_definitions(
-  obs-websocket PRIVATE ASIO_STANDALONE $<$<BOOL:${PLUGIN_TESTS}>:PLUGIN_TESTS>
-                        $<$<PLATFORM_ID:Windows>:_WEBSOCKETPP_CPP11_STL_> $<$<PLATFORM_ID:Windows>:_WIN32_WINNT=0x0603>)
+set(_obs_ws_compile_definitions
+    ASIO_STANDALONE $<$<BOOL:${PLUGIN_TESTS}>:PLUGIN_TESTS> $<$<PLATFORM_ID:Windows>:_WEBSOCKETPP_CPP11_STL_>
+    $<$<PLATFORM_ID:Windows>:_WIN32_WINNT=0x0603>)
 
-target_compile_options(
-  obs-websocket
-  PRIVATE $<$<PLATFORM_ID:Windows>:/wd4267>
-          $<$<PLATFORM_ID:Windows>:/wd4996>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wall>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wno-error=float-conversion>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wno-error=shadow>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=format-overflow>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=int-conversion>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=comment>
-          $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=deprecated-declarations>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=null-pointer-subtraction>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=deprecated-declarations>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=implicit-int-conversion>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=shorten-64-to-32>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-comma>
-          $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-quoted-include-in-framework-header>)
+target_compile_definitions(obs-websocket PRIVATE ${_obs_ws_compile_definitions})
+
+set(_obs_ws_compile_options
+    $<$<PLATFORM_ID:Windows>:/wd4267>
+    $<$<PLATFORM_ID:Windows>:/wd4996>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wall>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wno-error=float-conversion>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,AppleClang,Clang>:-Wno-error=shadow>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=format-overflow>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=int-conversion>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=comment>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-error=deprecated-declarations>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=null-pointer-subtraction>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=deprecated-declarations>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=implicit-int-conversion>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-error=shorten-64-to-32>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-comma>
+    $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-quoted-include-in-framework-header>)
+
+target_compile_options(obs-websocket PRIVATE ${_obs_ws_compile_options})
 
 target_compile_features(obs-websocket PRIVATE cxx_std_20)
 
-target_link_libraries(
-  obs-websocket
-  PRIVATE OBS::libobs
-          OBS::frontend-api
-          OBS::websocket-api
-          Qt::Core
-          Qt::Widgets
-          Qt::Svg
-          Qt::Network
-          reflectcpp::reflectcpp
-          Websocketpp::Websocketpp
-          Asio::Asio
-          qrcodegencpp::qrcodegencpp)
+set(_obs_ws_common_link_libraries
+    OBS::libobs
+    OBS::frontend-api
+    OBS::websocket-api
+    Qt::Core
+    Qt::Widgets
+    Qt::Svg
+    Qt::Network
+    reflectcpp::reflectcpp
+    Websocketpp::Websocketpp
+    Asio::Asio)
+
+target_link_libraries(obs-websocket PRIVATE ${_obs_ws_common_link_libraries} qrcodegencpp::qrcodegencpp)
+
+if(OBS_WS_REQUEST_HANDLER_PCH AND NOT CMAKE_DISABLE_PRECOMPILE_HEADERS)
+  # Isolate the private PCH in an AUTOMOC-free OBJECT library so Qt autogen
+  # (mocs_compilation.cpp), forms/*.cpp, EventHandler_*.cpp, and rfl-free TUs
+  # never inherit RequestHandler.h / reflect-cpp headers.
+  add_library(obs-websocket-request-handlers OBJECT ${_obs_ws_request_handler_sources})
+  set_target_properties(
+    obs-websocket-request-handlers
+    PROPERTIES POSITION_INDEPENDENT_CODE ON
+               AUTOMOC OFF
+               AUTOUIC OFF
+               AUTORCC OFF)
+  target_include_directories(obs-websocket-request-handlers PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+  target_compile_definitions(obs-websocket-request-handlers PRIVATE ${_obs_ws_compile_definitions})
+  target_compile_options(obs-websocket-request-handlers PRIVATE ${_obs_ws_compile_options})
+  target_compile_features(obs-websocket-request-handlers PRIVATE cxx_std_20)
+  target_link_libraries(obs-websocket-request-handlers PRIVATE ${_obs_ws_common_link_libraries})
+  target_precompile_headers(
+    obs-websocket-request-handlers
+    PRIVATE src/requesthandler/RequestHandler.h
+            src/requesthandler/rpc/Binding.h
+            src/requesthandler/rpc/TypedRequest.h)
+  target_link_libraries(obs-websocket PRIVATE obs-websocket-request-handlers)
+else()
+  target_sources(obs-websocket PRIVATE ${_obs_ws_request_handler_sources})
+endif()
 
 target_link_options(obs-websocket PRIVATE $<$<PLATFORM_ID:Windows>:/IGNORE:4099>)
 
