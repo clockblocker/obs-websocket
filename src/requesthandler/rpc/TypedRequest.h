@@ -38,13 +38,8 @@ namespace ObsWebSocket::Rpc {
 template <class ReqT, class... Ps>
 inline rfl::Result<ReqT> ParseRequest(const Request &request, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	if (request.HasRequestData && !Protocol::IsRawJsonObject(request.RequestDataRaw)) [[unlikely]] {
-		Protocol::PopulateNonObjectRequestError(statusCode, comment);
-		return rfl::error(rfl::Error{});
-	}
-
 	const std::string_view payload =
-		request.HasRequestData ? std::string_view(request.RequestDataRaw) : std::string_view("{}");
+		Protocol::SelectObjectRequestPayload(request.HasRequestData, request.RequestDataRaw);
 	auto parsed = rfl::json::read<ReqT, rfl::EnumNamesOnly, Ps...>(payload);
 	if (!parsed) [[unlikely]] {
 		Protocol::PopulateParseRequestError(request.HasRequestData, parsed.error(), request.RequestDataRaw, statusCode,

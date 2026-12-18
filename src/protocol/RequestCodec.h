@@ -78,10 +78,7 @@ MappedRequestError MakeParseRequestDataError(bool hasRequestData, const rfl::Err
 template <class T, class... Ps>
 inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData, std::string_view rawRequestData)
 {
-	if (hasRequestData && !IsRawJsonObject(rawRequestData)) [[unlikely]]
-		return MakeNonObjectRequestDataError();
-
-	const std::string_view payload = hasRequestData ? rawRequestData : std::string_view("{}");
+	const std::string_view payload = SelectObjectRequestPayload(hasRequestData, rawRequestData);
 	auto parsed = rfl::json::read<T, rfl::EnumNamesOnly, Ps...>(payload);
 	if (!parsed) [[unlikely]]
 		return MakeParseRequestDataError(hasRequestData, parsed.error(), rawRequestData);
