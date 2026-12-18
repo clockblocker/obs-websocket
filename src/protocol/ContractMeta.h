@@ -23,11 +23,34 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <type_traits>
+
+#include <rfl/StringLiteral.hpp>
 
 #include "../eventhandler/types/EventSubscription.h"
-#include "RflIntrospectShim.h"
 
 namespace ObsWebSocket::Protocol {
+
+namespace detail {
+
+template <class T>
+struct UnwrapReadonly {
+	using type = std::remove_cvref_t<T>;
+};
+
+template <class T>
+	requires requires {
+		typename std::remove_cvref_t<T>::RflReadonlyTag;
+		typename std::remove_cvref_t<T>::NamedTupleType;
+	}
+struct UnwrapReadonly<T> {
+	using type = typename std::remove_cvref_t<T>::NamedTupleType;
+};
+
+template <class T>
+using unwrap_readonly_t = typename UnwrapReadonly<std::remove_cvref_t<T>>::type;
+
+} // namespace detail
 
 /// OBS-specific catalog metadata for a field that cannot be derived from the
 /// C++ type or `rfl::Metadata<T>` alone (optional behavior prose, legacy
@@ -68,7 +91,7 @@ struct FieldCatalogExtras {
 template <class T>
 inline constexpr std::optional<FieldCatalogExtra> find_field_catalog_extra(std::string_view wireName) noexcept
 {
-	using U = Introspect::unwrap_readonly_t<T>;
+	using U = detail::unwrap_readonly_t<T>;
 	for (const auto &entry : FieldCatalogExtras<U>::entries) {
 		if (entry.wireName == wireName)
 			return entry;

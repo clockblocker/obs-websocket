@@ -22,6 +22,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <atomic>
 #include <obs.hpp>
 #include <obs-frontend-api.h>
+#include <rfl/json/write.hpp>
 
 #include "types/EventSubscription.h"
 #include "../obs-websocket.h"

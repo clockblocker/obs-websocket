@@ -33,86 +33,20 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma push_macro("emit")
 #undef slots
 #undef emit
-#include <rfl.hpp>
 #include <rfl/EnumNamesOnly.hpp>
-#include <rfl/Generic.hpp>
-#include <rfl/json.hpp>
+#include <rfl/Result.hpp>
 #include <rfl/json/Raw.hpp>
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
 #include <rfl/rpc/Validation.hpp>
 #pragma pop_macro("emit")
 #pragma pop_macro("slots")
 
 #include "../requesthandler/types/RequestStatus.h"
 #include "Envelopes.h"
-#include "RflIntrospectShim.h"
+#include "RawJsonHelpers.h"
 
 namespace ObsWebSocket::Protocol {
-
-// ============================================================================
-// Zero-DOM raw JSON classification helpers
-// ============================================================================
-
-inline std::string_view TrimJsonWs(std::string_view s) noexcept
-{
-	while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\n' || s.front() == '\r'))
-		s.remove_prefix(1);
-	while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\n' || s.back() == '\r'))
-		s.remove_suffix(1);
-	return s;
-}
-
-inline std::string_view TrimJsonWhitespace(std::string_view s) noexcept
-{
-	return TrimJsonWs(s);
-}
-
-inline bool IsRawJsonNull(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	return t.empty() || t == "null";
-}
-
-inline bool IsRawJsonObject(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	return t.size() >= 2 && t.front() == '{' && t.back() == '}';
-}
-
-inline bool IsRawJsonEmptyObject(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	if (t.size() < 2 || t.front() != '{' || t.back() != '}')
-		return false;
-	return TrimJsonWs(t.substr(1, t.size() - 2)).empty();
-}
-
-inline bool IsRawJsonArray(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	return t.size() >= 2 && t.front() == '[' && t.back() == ']';
-}
-
-inline bool IsRawJsonString(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	return t.size() >= 2 && t.front() == '"' && t.back() == '"';
-}
-
-inline bool IsRawJsonBool(std::string_view s) noexcept
-{
-	const auto t = TrimJsonWs(s);
-	return t == "true" || t == "false";
-}
-
-/// Validates that a raw JSON value is a JSON object (and optionally non-empty).
-inline bool ValidateRawJsonObject(const rfl::json::Raw &raw, bool allowEmpty) noexcept
-{
-	if (!IsRawJsonObject(raw.str()))
-		return false;
-	if (!allowEmpty && IsRawJsonEmptyObject(raw.str()))
-		return false;
-	return true;
-}
 
 // ============================================================================
 // Structured error mapping: rfl::Error -> OBS RequestStatus + field issues

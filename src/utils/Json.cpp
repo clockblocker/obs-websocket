@@ -22,7 +22,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <sstream>
 #include <variant>
 
-#include <rfl/json.hpp>
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
 
 #include "Json.h"
 #include "plugin-macros.generated.h"

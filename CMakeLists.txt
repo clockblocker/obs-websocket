@@ -87,6 +87,7 @@ target_sources(
           src/protocol/MsgPack.cpp
           src/protocol/MsgPack.h
           src/protocol/ObsProtocolEnums.h
+          src/protocol/RawJsonHelpers.h
           src/protocol/RequestCodec.cpp
           src/protocol/RequestCodec.h
           src/protocol/Requests.h

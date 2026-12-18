@@ -27,7 +27,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string_view>
 #include <vector>
 
-#include <rfl.hpp>
 #include <rfl/Extend.hpp>
 #include <rfl/Field.hpp>
 #include <rfl/Generic.hpp>
@@ -38,14 +37,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <rfl/Pick.hpp>
 #include <rfl/Present.hpp>
 #include <rfl/Readonly.hpp>
+#include <rfl/Ref.hpp>
 #include <rfl/Required.hpp>
+#include <rfl/Result.hpp>
 #include <rfl/SchemaName.hpp>
+#include <rfl/Size.hpp>
 #include <rfl/Validator.hpp>
+#include <rfl/Variant.hpp>
 #include <rfl/comparisons.hpp>
 #include <rfl/json/Raw.hpp>
 
 #include "Enums.h"
-#include "RequestCodec.h"
+#include "RawJsonHelpers.h"
 
 namespace ObsWebSocket::Protocol {
 

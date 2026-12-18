@@ -19,6 +19,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <algorithm>
 
+#include <rfl/make_field.hpp>
+
 #include "Obs.h"
 #include "plugin-macros.generated.h"
 
