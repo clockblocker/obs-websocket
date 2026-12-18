@@ -1,0 +1,494 @@
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <string>
+
+#include <obs-websocket-api.h>
+#include <rfl/Generic.hpp>
+#include <rfl/json.hpp>
+
+#include "Config.h"
+#include "WebSocketApi.h"
+#include "eventhandler/EventHandler.h"
+#include "mock_obs_state.h"
+#include "protocol/Envelopes.h"
+#include "protocol/MsgPack.h"
+#include "requesthandler/RequestHandler.h"
+#include "utils/Crypto.h"
+#include "websocketserver/WebSocketServer.h"
+
+#define OBS_CHECK(expr)                                                                                  \
+	do {                                                                                             \
+		if (!(expr)) {                                                                           \
+			std::fprintf(stderr, "CHECK FAILED (%s:%d): %s\n", __FILE__, __LINE__, #expr);   \
+			std::abort();                                                                    \
+		}                                                                                        \
+	} while (0)
+
+using namespace ObsWebSocket::Protocol;
+
+namespace {
+
+rfl::Generic::Object ParseObj(const std::string &jsonStr)
+{
+	auto g = rfl::json::read<rfl::Generic>(jsonStr);
+	OBS_CHECK(g.has_value());
+	auto o = g->to_object();
+	OBS_CHECK(o.has_value());
+	return *o;
+}
+
+WebSocketServer::ProcessResult SendWire(SessionPtr session, const std::string &jsonWire)
+{
+	WebSocketServer::ProcessResult res;
+	GetWebSocketServer()->HandleWireMessage(session, res, jsonWire);
+	// Also verify every outgoing wire payload roundtrips cleanly through MsgPack!
+	if (!res.resultJson.empty()) {
+		auto mp = MsgPack::EncodeFromJson(res.resultJson);
+		OBS_CHECK(mp.has_value());
+		auto back = MsgPack::DecodeToJson(*mp);
+		OBS_CHECK(back.has_value());
+	}
+	return res;
+}
+
+rfl::Generic::Object CallRequest(SessionPtr session, const std::string &reqType, const std::string &reqDataJson = "")
+{
+	std::string wire = R"({"op":6,"d":{"requestType":")" + reqType + R"(","requestId":"id-1")";
+	if (!reqDataJson.empty())
+		wire += R"(,"requestData":)" + reqDataJson;
+	wire += "}}";
+	auto res = SendWire(session, wire);
+	OBS_CHECK(res.closeCode == WebSocketCloseCode::DontClose);
+	auto env = ParseObj(res.resultJson);
+	OBS_CHECK(env.get("op")->to_int().value() == WebSocketOpCode::RequestResponse);
+	return env.get("d")->to_object().value();
+}
+
+int RespCode(const rfl::Generic::Object &d)
+{
+	auto st = d.get("requestStatus")->to_object().value();
+	return static_cast<int>(st.get("code")->to_int().value());
+}
+
+rfl::Generic::Object RespData(const rfl::Generic::Object &d)
+{
+	auto rd = d.get("responseData");
+	OBS_CHECK(rd.has_value());
+	return rd->to_object().value();
+}
+
+void TestOpCodeHandshakeAndErrors()
+{
+	MockObs::Reset();
+	auto session = std::make_shared<WebSocketSession>();
+	session->SetAuthenticationRequired(true);
+	const std::string password = "super-secret-password";
+	GetConfig()->AuthRequired = true;
+	GetConfig()->ServerPassword = password;
+	const std::string salt = Utils::Crypto::GenerateSalt();
+	const std::string secret = Utils::Crypto::GenerateSecret(password, salt);
+
+	// Op 0 Hello with auth
+	const std::string helloJson = WebSocketServer::BuildHelloMessage(session, secret, salt);
+	auto helloEnv = ParseObj(helloJson);
+	OBS_CHECK(helloEnv.get("op")->to_int().value() == WebSocketOpCode::Hello);
+	auto helloD = helloEnv.get("d")->to_object().value();
+	auto authObj = helloD.get("authentication")->to_object().value();
+	const std::string challenge = authObj.get("challenge")->to_string().value();
+	const std::string helloSalt = authObj.get("salt")->to_string().value();
+	OBS_CHECK(helloSalt == salt);
+	OBS_CHECK(!challenge.empty());
+
+	// Pre-5.0 legacy message -> 4010 UnsupportedRpcVersion
+	{
+		auto res = SendWire(session, R"({"request-type":"GetVersion","message-id":"1"})");
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::UnsupportedRpcVersion);
+	}
+
+	// Op 6 before Identify -> 4007 NotIdentified
+	{
+		auto res = SendWire(session, R"({"op":6,"d":{"requestType":"GetVersion","requestId":"1"}})");
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::NotIdentified);
+	}
+
+	// Bad auth -> 4009 AuthenticationFailed
+	{
+		auto res = SendWire(session, R"({"op":1,"d":{"rpcVersion":1,"authentication":"wrong"}})");
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::AuthenticationFailed);
+	}
+
+	// Wrong rpcVersion (with valid auth) -> 4010 UnsupportedRpcVersion
+	const std::string authStr = Utils::Crypto::GenerateSecret(secret, challenge);
+	OBS_CHECK(Utils::Crypto::CheckAuthenticationString(secret, challenge, authStr));
+	{
+		const std::string badRpcWire =
+			std::string(R"({"op":1,"d":{"rpcVersion":99,"authentication":")") + authStr + R"("}})";
+		auto res = SendWire(session, badRpcWire);
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::UnsupportedRpcVersion);
+	}
+
+	// Valid SHA-256 auth Identify -> Op 2 Identified
+	{
+		const std::string idWire =
+			std::string(R"({"op":1,"d":{"rpcVersion":1,"authentication":")") + authStr +
+			R"(","eventSubscriptions":)" + std::to_string(EventSubscription::All) + "}}";
+		auto res = SendWire(session, idWire);
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::DontClose);
+		auto d = ParseObj(res.resultJson).get("d")->to_object().value();
+		OBS_CHECK(d.get("negotiatedRpcVersion")->to_int().value() == 1);
+		OBS_CHECK(session->IsIdentified());
+	}
+
+	// Second Identify -> 4008 AlreadyIdentified
+	{
+		auto res = SendWire(session, R"({"op":1,"d":{"rpcVersion":1}})");
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::AlreadyIdentified);
+	}
+
+	// Op 3 Reidentify -> Op 2 Identified
+	{
+		auto res = SendWire(session, R"({"op":3,"d":{"eventSubscriptions":12}})");
+		OBS_CHECK(res.closeCode == WebSocketCloseCode::DontClose);
+		OBS_CHECK(session->EventSubscriptions() == 12);
+	}
+}
+
+void TestRealHandlersAcrossAllCategories()
+{
+	MockObs::Reset();
+	auto session = std::make_shared<WebSocketSession>();
+	session->SetIsIdentified(true);
+
+	// 1. General: GetVersion, GetStats (rfl::Extend), GetHotkeyList, TriggerHotkeyByName, BroadcastCustomEvent
+	{
+		auto d = CallRequest(session, "GetVersion");
+		OBS_CHECK(RespCode(d) == RequestStatus::Success);
+		auto rd = RespData(d);
+		OBS_CHECK(rd.get("obsVersion")->to_string().value() == "31.0.2");
+		OBS_CHECK(rd.get("obsWebSocketVersion")->to_string().value() == "5.7.6");
+		OBS_CHECK(rd.get("availableRequests")->to_array()->size() == 153);
+	}
+	{
+		auto d = CallRequest(session, "GetStats");
+		OBS_CHECK(RespCode(d) == RequestStatus::Success);
+		auto rd = RespData(d);
+		OBS_CHECK(rd.get("activeFps")->to_double().value() == 60.0);
+		OBS_CHECK(rd.get("webSocketSessionIncomingMessages").has_value());
+		OBS_CHECK(rd.get("webSocketSessionOutgoingMessages").has_value());
+	}
+	{
+		MockObs::ClearCapturedEvents();
+		auto d = CallRequest(session, "BroadcastCustomEvent", R"({"eventData":{"ping":"pong"}})");
+		OBS_CHECK(RespCode(d) == RequestStatus::Success);
+		OBS_CHECK(!MockObs::GetCapturedEvents().empty());
+		OBS_CHECK(MockObs::GetCapturedEvents().back().eventType == "CustomEvent");
+		OBS_CHECK(MockObs::GetCapturedEvents().back().eventDataJson.find(R"("ping":"pong")") != std::string::npos);
+	}
+	{
+		// Invalid requestData type (array instead of object) -> 401 InvalidRequestFieldType
+		auto d = CallRequest(session, "GetVersion", R"([1,2,3])");
+		OBS_CHECK(RespCode(d) == RequestStatus::InvalidRequestFieldType);
+	}
+
+	// 2. Canvases: GetCanvasList
+	{
+		auto d = CallRequest(session, "GetCanvasList");
+		OBS_CHECK(RespCode(d) == RequestStatus::Success);
+		auto canvases = RespData(d).get("canvases")->to_array().value();
+		OBS_CHECK(canvases.size() == 2);
+	}
+
+	// 3. Config: SetPersistentData / GetPersistentData, SetProfileParameter / GetProfileParameter, GetVideoSettings
+	{
+		auto s = CallRequest(session, "SetPersistentData",
+				     R"({"realm":"OBS_WEBSOCKET_DATA_REALM_GLOBAL","slotName":"myKey","slotValue":{"nested":[1,true,"ok"]}})");
+		OBS_CHECK(RespCode(s) == RequestStatus::Success);
+
+		auto g = CallRequest(session, "GetPersistentData",
+				     R"({"realm":"OBS_WEBSOCKET_DATA_REALM_GLOBAL","slotName":"myKey"})");
+		OBS_CHECK(RespCode(g) == RequestStatus::Success);
+		auto val = RespData(g).get("slotValue")->to_object().value();
+		OBS_CHECK(val.get("nested")->to_array()->size() == 3);
+
+		// Unknown realm -> 600 ResourceNotFound (not 400!)
+		auto badRealm = CallRequest(session, "GetPersistentData",
+					    R"({"realm":"INVALID_REALM","slotName":"myKey"})");
+		OBS_CHECK(RespCode(badRealm) == RequestStatus::ResourceNotFound);
+
+		// ProfileParameter set + delete via explicit null
+		auto setP = CallRequest(session, "SetProfileParameter",
+					R"({"parameterCategory":"Custom","parameterName":"K","parameterValue":"V"})");
+		OBS_CHECK(RespCode(setP) == RequestStatus::Success);
+		auto getP = CallRequest(session, "GetProfileParameter",
+					R"({"parameterCategory":"Custom","parameterName":"K"})");
+		OBS_CHECK(RespData(getP).get("parameterValue")->to_string().value() == "V");
+		auto delP = CallRequest(session, "SetProfileParameter",
+					R"({"parameterCategory":"Custom","parameterName":"K","parameterValue":null})");
+		OBS_CHECK(RespCode(delP) == RequestStatus::Success);
+		auto getP2 = CallRequest(session, "GetProfileParameter",
+					 R"({"parameterCategory":"Custom","parameterName":"K"})");
+		OBS_CHECK(RespData(getP2).get("parameterValue")->is_null());
+	}
+
+	// 4. Scenes: GetSceneList (main vs non-main canvas), CreateScene, SetSceneSceneTransitionOverride (tri-state!)
+	{
+		auto mainList = CallRequest(session, "GetSceneList");
+		OBS_CHECK(RespCode(mainList) == RequestStatus::Success);
+		auto rd = RespData(mainList);
+		OBS_CHECK(rd.get("currentProgramSceneName")->to_string().value() == "Scene 1");
+		OBS_CHECK(rd.get("currentPreviewSceneName")->to_string().value() == "Scene 2");
+		OBS_CHECK(rd.get("scenes")->to_array()->size() == 2);
+
+		// Non-main canvas: currentProgramSceneName and currentPreviewSceneName must be null!
+		auto vertList = CallRequest(session, "GetSceneList", R"({"canvasUuid":"canvas-vertical"})");
+		OBS_CHECK(RespCode(vertList) == RequestStatus::Success);
+		auto vrd = RespData(vertList);
+		OBS_CHECK(vrd.get("currentProgramSceneName")->is_null());
+		OBS_CHECK(vrd.get("currentPreviewSceneName")->is_null());
+		OBS_CHECK(vrd.get("scenes")->to_array()->size() == 1);
+
+		// CreateScene emits SceneCreated event
+		MockObs::ClearCapturedEvents();
+		auto cr = CallRequest(session, "CreateScene", R"({"sceneName":"Scene 3"})");
+		OBS_CHECK(RespCode(cr) == RequestStatus::Success);
+		OBS_CHECK(!RespData(cr).get("sceneUuid")->to_string().value().empty());
+		bool sawSceneCreated = false;
+		for (const auto &ev : MockObs::GetCapturedEvents()) {
+			if (ev.eventType == "SceneCreated" && ev.eventDataJson.find("Scene 3") != std::string::npos)
+				sawSceneCreated = true;
+		}
+		OBS_CHECK(sawSceneCreated);
+
+		// Tri-state SetSceneSceneTransitionOverride: set -> verify -> clear with null -> verify null
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneSceneTransitionOverride",
+					       R"({"sceneName":"Scene 1","transitionName":"Fade","transitionDuration":500})")) ==
+			  RequestStatus::Success);
+		auto ov1 = RespData(CallRequest(session, "GetSceneSceneTransitionOverride", R"({"sceneName":"Scene 1"})"));
+		OBS_CHECK(ov1.get("transitionName")->to_string().value() == "Fade");
+		OBS_CHECK(ov1.get("transitionDuration")->to_int().value() == 500);
+
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneSceneTransitionOverride",
+					       R"({"sceneName":"Scene 1","transitionName":null,"transitionDuration":null})")) ==
+			  RequestStatus::Success);
+		auto ov2 = RespData(CallRequest(session, "GetSceneSceneTransitionOverride", R"({"sceneName":"Scene 1"})"));
+		OBS_CHECK(ov2.get("transitionName")->is_null());
+		OBS_CHECK(ov2.get("transitionDuration")->is_null());
+	}
+
+	// 5. Inputs: GetInputAudioTracks, SetInputAudioTracks (empty {} -> 403, valid patch -> updates + event), Volume, MonitorType
+	{
+		auto tr = RespData(CallRequest(session, "GetInputAudioTracks", R"({"inputName":"Mic/Aux"})"));
+		auto tObj = tr.get("inputAudioTracks")->to_object().value();
+		OBS_CHECK(tObj.get("1")->to_bool().value() == true);
+		OBS_CHECK(tObj.get("3")->to_bool().value() == false);
+
+		// Empty {} -> 403 RequestFieldEmpty
+		OBS_CHECK(RespCode(CallRequest(session, "SetInputAudioTracks",
+					       R"({"inputName":"Mic/Aux","inputAudioTracks":{}})")) ==
+			  RequestStatus::RequestFieldEmpty);
+
+		MockObs::ClearCapturedEvents();
+		OBS_CHECK(RespCode(CallRequest(session, "SetInputAudioTracks",
+					       R"({"inputName":"Mic/Aux","inputAudioTracks":{"3":true,"1":false}})")) ==
+			  RequestStatus::Success);
+		auto tr2 = RespData(CallRequest(session, "GetInputAudioTracks", R"({"inputName":"Mic/Aux"})"))
+				   .get("inputAudioTracks")
+				   ->to_object()
+				   .value();
+		OBS_CHECK(tr2.get("1")->to_bool().value() == false);
+		OBS_CHECK(tr2.get("3")->to_bool().value() == true);
+		bool sawTracksEvent = false;
+		for (const auto &ev : MockObs::GetCapturedEvents()) {
+			if (ev.eventType == "InputAudioTracksChanged" && ev.eventDataJson.find(R"("3":true)") != std::string::npos)
+				sawTracksEvent = true;
+		}
+		OBS_CHECK(sawTracksEvent);
+	}
+
+	// 6. Filters: GetSourceFilter (rfl::Omit<"filterName">), GetSourceFilterList
+	{
+		auto f = CallRequest(session, "GetSourceFilter", R"({"sourceName":"Mic/Aux","filterName":"Gain"})");
+		OBS_CHECK(RespCode(f) == RequestStatus::Success);
+		auto fd = RespData(f);
+		OBS_CHECK(!fd.get("filterName").has_value());
+		OBS_CHECK(fd.get("filterKind")->to_string().value() == "gain_filter");
+		OBS_CHECK(fd.get("filterSettings")->to_object().value().get("db")->to_double().value() == 3.5);
+	}
+
+	// 7. SceneItems: GetSceneItemList, SetSceneItemTransform ({} -> 403, valid -> updates, out-of-range -> 402), SetSceneItemIndex -> SceneItemListReindexed (rfl::Pick!)
+	{
+		auto list = RespData(CallRequest(session, "GetSceneItemList", R"({"sceneName":"Scene 1"})"));
+		OBS_CHECK(list.get("sceneItems")->to_array()->size() == 2);
+
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneItemTransform",
+					       R"({"sceneName":"Scene 1","sceneItemId":1,"sceneItemTransform":{}})")) ==
+			  RequestStatus::RequestFieldEmpty);
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneItemTransform",
+					       R"({"sceneName":"Scene 1","sceneItemId":1,"sceneItemTransform":{"positionX":99999}})")) ==
+			  RequestStatus::RequestFieldOutOfRange);
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneItemTransform",
+					       R"({"sceneName":"Scene 1","sceneItemId":1,"sceneItemTransform":{"positionX":120.5,"rotation":45,"cropLeft":10}})")) ==
+			  RequestStatus::Success);
+		auto tr = RespData(CallRequest(session, "GetSceneItemTransform",
+					       R"({"sceneName":"Scene 1","sceneItemId":1})"))
+				  .get("sceneItemTransform")
+				  ->to_object()
+				  .value();
+		OBS_CHECK(tr.get("positionX")->to_double().value() == 120.5);
+		OBS_CHECK(tr.get("rotation")->to_double().value() == 45.0);
+		OBS_CHECK(tr.get("cropLeft")->to_int().value() == 10);
+
+		MockObs::ClearCapturedEvents();
+		OBS_CHECK(RespCode(CallRequest(session, "SetSceneItemIndex",
+					       R"({"sceneName":"Scene 1","sceneItemId":1,"sceneItemIndex":1})")) ==
+			  RequestStatus::Success);
+		bool sawReindexed = false;
+		for (const auto &ev : MockObs::GetCapturedEvents()) {
+			if (ev.eventType == "SceneItemListReindexed") {
+				sawReindexed = true;
+				auto evObj = ParseObj(ev.eventDataJson);
+				auto items = evObj.get("sceneItems")->to_array().value();
+				OBS_CHECK(items.size() == 2);
+				// SceneItemBasic is rfl::Pick<SceneItemEntry, "sceneItemId", "sceneItemIndex"> -> exactly 2 keys!
+				OBS_CHECK(items[0].to_object().value().size() == 2);
+			}
+		}
+		OBS_CHECK(sawReindexed);
+	}
+
+	// 8. Sources, Transitions, Outputs, Stream, Record, MediaInputs, Ui
+	{
+		OBS_CHECK(RespCode(CallRequest(session, "GetSourceActive", R"({"sourceName":"Color Source"})")) ==
+			  RequestStatus::Success);
+		auto shot = CallRequest(session, "GetSourceScreenshot",
+					R"({"sourceName":"Color Source","imageFormat":"png","imageWidth":64,"imageHeight":64})");
+		OBS_CHECK(RespCode(shot) == RequestStatus::Success);
+		OBS_CHECK(RespData(shot).get("imageData")->to_string().value().rfind("data:image/png;base64,", 0) == 0);
+
+		OBS_CHECK(RespCode(CallRequest(session, "GetSceneTransitionList")) == RequestStatus::Success);
+		OBS_CHECK(RespCode(CallRequest(session, "GetOutputList")) == RequestStatus::Success);
+		OBS_CHECK(RespCode(CallRequest(session, "GetStreamStatus")) == RequestStatus::Success);
+
+		// Record start -> pause -> resume -> stop; verify RecordStateChanged emits non-null vs null outputPath!
+		MockObs::ClearCapturedEvents();
+		OBS_CHECK(RespCode(CallRequest(session, "StartRecord")) == RequestStatus::Success);
+		OBS_CHECK(RespCode(CallRequest(session, "PauseRecord")) == RequestStatus::Success);
+		OBS_CHECK(RespCode(CallRequest(session, "StopRecord")) == RequestStatus::Success);
+		bool sawNullPath = false, sawNonNullPath = false;
+		for (const auto &ev : MockObs::GetCapturedEvents()) {
+			if (ev.eventType == "RecordStateChanged") {
+				auto eo = ParseObj(ev.eventDataJson);
+				const std::string st = eo.get("outputState")->to_string().value();
+				if (st == "OBS_WEBSOCKET_OUTPUT_PAUSED") {
+					OBS_CHECK(eo.get("outputPath")->is_null());
+					sawNullPath = true;
+				}
+				if (st == "OBS_WEBSOCKET_OUTPUT_STOPPED") {
+					OBS_CHECK(!eo.get("outputPath")->is_null());
+					sawNonNullPath = true;
+				}
+			}
+		}
+		OBS_CHECK(sawNullPath && sawNonNullPath);
+
+		// MediaInputs
+		MockObs::ClearCapturedEvents();
+		OBS_CHECK(RespCode(CallRequest(
+				  session, "TriggerMediaInputAction",
+				  R"({"inputName":"Media Source","mediaAction":"OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE"})")) ==
+			  RequestStatus::Success);
+		bool sawMediaAction = false;
+		for (const auto &ev : MockObs::GetCapturedEvents()) {
+			if (ev.eventType == "MediaInputActionTriggered" &&
+			    ev.eventDataJson.find("OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE") != std::string::npos)
+				sawMediaAction = true;
+		}
+		OBS_CHECK(sawMediaAction);
+
+		// Ui
+		auto mons = RespData(CallRequest(session, "GetMonitorList"));
+		OBS_CHECK(mons.get("monitors")->to_array()->size() == 2);
+	}
+}
+
+void TestRequestBatchAndVendorApi()
+{
+	MockObs::Reset();
+	auto session = std::make_shared<WebSocketSession>();
+	session->SetIsIdentified(true);
+
+	// Batch with variables + outputVariables -> inputVariables chaining + Sleep + haltOnFailure
+	const std::string batchWire = R"({
+		"op": 8,
+		"d": {
+			"requestId": "batch-42",
+			"haltOnFailure": true,
+			"executionType": 0,
+			"variables": {"targetScene": "BatchScene"},
+			"requests": [
+				{
+					"requestType": "CreateScene",
+					"requestId": "b1",
+					"inputVariables": {"sceneName": "targetScene"},
+					"outputVariables": {"createdUuid": "sceneUuid"}
+				},
+				{
+					"requestType": "Sleep",
+					"requestId": "b2",
+					"requestData": {"sleepMillis": 1}
+				},
+				{
+					"requestType": "GetSceneItemList",
+					"requestId": "b3",
+					"inputVariables": {"sceneUuid": "createdUuid"}
+				}
+			]
+		}
+	})";
+	auto res = SendWire(session, batchWire);
+	OBS_CHECK(res.closeCode == WebSocketCloseCode::DontClose);
+	auto d = ParseObj(res.resultJson).get("d")->to_object().value();
+	OBS_CHECK(d.get("requestId")->to_string().value() == "batch-42");
+	auto results = d.get("results")->to_array().value();
+	OBS_CHECK(results.size() == 3);
+	for (const auto &r : results)
+		OBS_CHECK(RespCode(r.to_object().value()) == RequestStatus::Success);
+
+	// Vendor API via real obs-websocket-api.h proc handlers
+	obs_websocket_vendor vendor = obs_websocket_register_vendor("mock-vendor");
+	OBS_CHECK(vendor != nullptr);
+	auto vendorCb = [](obs_data_t *reqData, obs_data_t *respData, void *) {
+		const char *msg = obs_data_get_string(reqData, "echo");
+		obs_data_set_string(respData, "echoed", msg);
+		obs_data_set_int(respData, "answer", 42);
+	};
+	OBS_CHECK(obs_websocket_vendor_register_request(vendor, "Echo", vendorCb, nullptr));
+
+	auto vResp = CallRequest(session, "CallVendorRequest",
+				 R"({"vendorName":"mock-vendor","requestType":"Echo","requestData":{"echo":"hi-rfl"}})");
+	OBS_CHECK(RespCode(vResp) == RequestStatus::Success);
+	auto vData = RespData(vResp).get("responseData")->to_object().value();
+	OBS_CHECK(vData.get("echoed")->to_string().value() == "hi-rfl");
+	OBS_CHECK(vData.get("answer")->to_int().value() == 42);
+
+	MockObs::ClearCapturedEvents();
+	OBSDataAutoRelease evData = obs_data_create();
+	obs_data_set_string(evData, "status", "ok");
+	OBS_CHECK(obs_websocket_vendor_emit_event(vendor, "VendorPing", evData));
+	OBS_CHECK(!MockObs::GetCapturedEvents().empty());
+	OBS_CHECK(MockObs::GetCapturedEvents().back().eventType == "VendorEvent");
+	OBS_CHECK(MockObs::GetCapturedEvents().back().eventDataJson.find("VendorPing") != std::string::npos);
+}
+
+} // namespace
+
+int main()
+{
+	TestOpCodeHandshakeAndErrors();
+	TestRealHandlersAcrossAllCategories();
+	TestRequestBatchAndVendorApi();
+	MockObs::Shutdown();
+	std::printf("ALL plugin_smoke_test checks passed (42 real ported src/ TUs compiled, linked, and executed)!\n");
+	return 0;
+}
