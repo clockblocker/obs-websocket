@@ -74,6 +74,23 @@ target_compile_options(obs-ws-core PRIVATE
   -Wno-missing-field-initializers
 )
 
+option(OBS_WS_REQUEST_HANDLER_PCH
+       "Use a private precompiled header for the 14 RequestHandler_*.cpp modules" OFF)
+if(OBS_WS_REQUEST_HANDLER_PCH AND NOT CMAKE_DISABLE_PRECOMPILE_HEADERS)
+  target_precompile_headers(
+    obs-ws-core
+    PRIVATE "${OBS_WS_ROOT}/src/requesthandler/RequestHandler.h"
+            "${OBS_WS_ROOT}/src/requesthandler/rpc/Binding.h"
+            "${OBS_WS_ROOT}/src/requesthandler/rpc/TypedRequest.h"
+  )
+  get_target_property(_obs_ws_core_sources obs-ws-core SOURCES)
+  foreach(_src IN LISTS _obs_ws_core_sources)
+    if(NOT _src MATCHES "RequestHandler_[^/]+\\.cpp$")
+      set_source_files_properties("${_src}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    endif()
+  endforeach()
+endif()
+
 add_executable(obs-ws-plugin-smoke plugin_smoke_test.cpp)
 target_link_libraries(obs-ws-plugin-smoke PRIVATE obs-ws-core)
 target_compile_options(obs-ws-plugin-smoke PRIVATE -Wall -Wextra -Werror)
