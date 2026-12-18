@@ -23,8 +23,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 // OBS-owned protocol.json catalog exporter
 // ============================================================================
 // Traverses `ObsApi` (enums, procedures, events, and DTO fields) strictly
-// through public `reflect-cpp` APIs and the isolated `RflIntrospectShim.h`
-// layer (zero `rfl::internal::`, zero JSON Schema serialize-and-reparse).
+// through public `reflect-cpp` APIs (`<rfl/introspect.hpp>`, `rfl::Metadata`,
+// `rfl::rpc::ProcedureTraits`, `rfl::get_enum_wire_names`; zero `rfl::internal::`,
+// zero JSON Schema serialize-and-reparse).
 //
 // OBS owns all protocol.json formatting conventions:
 //   - `valueType` (`String`, `Number`, `Boolean`, `Object`, `Array<Object>`,
@@ -48,12 +49,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
+#include <rfl/Literal.hpp>
+#include <rfl/NamedTuple.hpp>
+#include <rfl/Object.hpp>
 #include <rfl/Present.hpp>
 #include <rfl/enums.hpp>
+#include <rfl/introspect.hpp>
 #include <rfl/json/write.hpp>
 
 #include "Catalog.h"
-#include "RflIntrospectShim.h"
 
 namespace ObsWebSocket::Protocol::CatalogExport {
 
@@ -136,71 +140,124 @@ inline bool is_deprecated_version(int contractRpcVersion) noexcept
 	return contractRpcVersion != -1;
 }
 
+namespace detail {
+
+template <class T>
+struct is_std_vector : std::false_type {};
+
+template <class T, class Alloc>
+struct is_std_vector<std::vector<T, Alloc>> : std::true_type {
+	using element_type = T;
+};
+
+template <class T>
+struct is_rfl_literal : std::false_type {};
+
+template <auto... Names>
+struct is_rfl_literal<rfl::Literal<Names...>> : std::true_type {};
+
+template <class T>
+struct is_rfl_object : std::false_type {};
+
+template <class V>
+struct is_rfl_object<rfl::Object<V>> : std::true_type {};
+
+template <class T>
+struct is_rfl_named_tuple : std::false_type {};
+
+template <class... Fs>
+struct is_rfl_named_tuple<rfl::NamedTuple<Fs...>> : std::true_type {};
+
+template <class T>
+inline constexpr bool is_reflected_struct_v =
+	std::is_class_v<T> && !std::is_same_v<T, std::string> && !std::is_same_v<T, rfl::json::Raw> &&
+	!std::is_same_v<T, rfl::Generic> && !std::is_same_v<T, rfl::Nothing> && !is_std_vector<T>::value &&
+	!is_rfl_literal<T>::value && !is_rfl_object<T>::value;
+
+template <class T>
+consteval std::span<const rfl::FieldMeta> constexpr_field_metadata() noexcept
+{
+	using Raw = std::remove_cvref_t<T>;
+	using U = rfl::unwrap_readonly_t<Raw>;
+	if constexpr (requires { std::span<const rfl::FieldMeta>(rfl::Metadata<Raw>::fields); }) {
+		return rfl::Metadata<Raw>::fields;
+	} else if constexpr (!std::is_same_v<Raw, U> &&
+			     requires { std::span<const rfl::FieldMeta>(rfl::Metadata<U>::fields); }) {
+		return rfl::Metadata<U>::fields;
+	} else {
+		return {};
+	}
+}
+
+} // namespace detail
+
 template <class ValidatedT, class ValueT>
 constexpr std::string_view obs_value_type_name() noexcept
 {
 	using V = std::remove_cvref_t<ValidatedT>;
-	using U = Introspect::unwrap_readonly_t<std::remove_cvref_t<ValueT>>;
+	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<ValueT>>;
 
 	// Validated dynamic JSON objects map to "Object" (distinct from bare Raw/Generic -> "Any")
 	if constexpr (std::is_same_v<V, RawJsonObject> || std::is_same_v<V, NonEmptyRawJsonObject>) {
 		return "Object";
 	} else if constexpr (std::is_same_v<V, NonNullRawJson> || std::is_same_v<U, rfl::json::Raw> ||
-			     std::is_same_v<U, ComparableRawJson> || std::is_same_v<U, rfl::Generic>) {
+			     std::is_same_v<U, rfl::Generic>) {
 		return "Any";
 	} else if constexpr (std::is_same_v<U, bool>) {
 		return "Boolean";
 	} else if constexpr (std::is_arithmetic_v<U>) {
 		return "Number";
-	} else if constexpr (std::is_same_v<U, std::string> || std::is_enum_v<U> || Introspect::is_rfl_literal<U>::value) {
+	} else if constexpr (std::is_same_v<U, std::string> || std::is_enum_v<U> || detail::is_rfl_literal<U>::value) {
 		return "String";
-	} else if constexpr (Introspect::is_std_vector<U>::value) {
-		using Elem = typename Introspect::is_std_vector<U>::element_type;
-		using ElemInfo = Introspect::FieldTypeInfo<Elem>;
-		using ElemVal = Introspect::unwrap_readonly_t<typename ElemInfo::ValueType>;
+	} else if constexpr (detail::is_std_vector<U>::value) {
+		using Elem = typename detail::is_std_vector<U>::element_type;
+		using ElemInfo = rfl::FieldTypeInfo<Elem>;
+		using ElemVal = rfl::unwrap_readonly_t<typename ElemInfo::ValueType>;
 		if constexpr (std::is_same_v<ElemVal, std::string> || std::is_enum_v<ElemVal>) {
 			return "Array<String>";
 		} else {
 			return "Array<Object>";
 		}
-	} else if constexpr (Introspect::is_rfl_object<U>::value || Introspect::is_rfl_named_tuple<U>::value ||
-			     Introspect::is_reflected_struct_v<U>) {
+	} else if constexpr (detail::is_rfl_object<U>::value || detail::is_rfl_named_tuple<U>::value ||
+			     detail::is_reflected_struct_v<U>) {
 		return "Object";
 	} else {
 		return "Any";
 	}
 }
 
-inline std::string format_bound_value(const Introspect::BoundValue &b)
+inline std::string format_bound_value(const rfl::BoundValue &b)
 {
-	if (!b.isFloating)
-		return std::to_string(b.intVal);
+	if (b.is_unsigned())
+		return std::to_string(b.unsigned_val);
+	if (!b.is_floating())
+		return std::to_string(b.signed_val);
 
 	// Preserve clean single decimal place for whole floating bounds like 0.0 and 1.0
 	double intPart = 0.0;
-	if (std::modf(b.floatVal, &intPart) == 0.0) {
+	if (std::modf(b.floating_val, &intPart) == 0.0) {
 		std::ostringstream oss;
-		oss << std::fixed << std::setprecision(1) << b.floatVal;
+		oss << std::fixed << std::setprecision(1) << b.floating_val;
 		return oss.str();
 	}
 	std::ostringstream oss;
-	oss << b.floatVal;
+	oss << b.floating_val;
 	return oss.str();
 }
 
-inline std::optional<std::string> format_obs_restrictions(const Introspect::Constraints &c)
+inline std::optional<std::string> format_obs_restrictions(const rfl::NumericBounds &v)
 {
 	std::vector<std::string> parts;
-	if (c.minimum)
-		parts.push_back(">= " + format_bound_value(*c.minimum));
-	if (c.exclusiveMinimum)
-		parts.push_back("> " + format_bound_value(*c.exclusiveMinimum));
-	if (c.maximum)
-		parts.push_back("<= " + format_bound_value(*c.maximum));
-	if (c.exclusiveMaximum)
-		parts.push_back("< " + format_bound_value(*c.exclusiveMaximum));
-	if (c.equalTo)
-		parts.push_back("== " + format_bound_value(*c.equalTo));
+	if (v.minimum)
+		parts.push_back(">= " + format_bound_value(*v.minimum));
+	if (v.exclusive_minimum)
+		parts.push_back("> " + format_bound_value(*v.exclusive_minimum));
+	if (v.maximum)
+		parts.push_back("<= " + format_bound_value(*v.maximum));
+	if (v.exclusive_maximum)
+		parts.push_back("< " + format_bound_value(*v.exclusive_maximum));
+	if (v.equal_to)
+		parts.push_back("== " + format_bound_value(*v.equal_to));
 
 	if (parts.empty())
 		return std::nullopt;
@@ -214,17 +271,28 @@ inline std::optional<std::string> format_obs_restrictions(const Introspect::Cons
 	return out;
 }
 
+inline std::optional<std::string> format_obs_restrictions(const rfl::FieldConstraints &c)
+{
+	return format_obs_restrictions(c.value);
+}
+
 // ----------------------------------------------------------------------------
 // Compile-time POD catalog tables (consteval: zero per-field / per-proc codegen)
 // ----------------------------------------------------------------------------
 
 namespace detail {
 
+template <class ValidatedT>
+struct SharedValueBounds {
+	static constexpr rfl::NumericBounds value = rfl::extract_constraints<ValidatedT>().value;
+	static constexpr const rfl::NumericBounds *ptr = value.empty() ? nullptr : &value;
+};
+
 struct CatalogFieldSpec {
 	std::string_view wireName;
 	std::string_view valueType;
 	std::string_view description;
-	Introspect::Constraints constraints;
+	const rfl::NumericBounds *valueBounds = nullptr;
 	std::string_view restrictionsOverride;
 	std::string_view optionalBehavior;
 	const CatalogFieldSpec *nestedData = nullptr;
@@ -234,8 +302,8 @@ struct CatalogFieldSpec {
 	bool hasRestrictionsOverride = false;
 };
 
-template <class Struct, bool IsEmpty = (std::is_same_v<Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>, rfl::Nothing> ||
-					std::is_empty_v<Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>>)>
+template <class Struct, bool IsEmpty = (std::is_same_v<rfl::unwrap_readonly_t<std::remove_cvref_t<Struct>>, rfl::Nothing> ||
+					std::is_empty_v<rfl::unwrap_readonly_t<std::remove_cvref_t<Struct>>>)>
 struct StructFieldTable {
 	static constexpr const CatalogFieldSpec *data = nullptr;
 	static constexpr std::size_t size = 0;
@@ -243,7 +311,7 @@ struct StructFieldTable {
 
 template <class Struct>
 struct StructFieldTable<Struct, false> {
-	using U = Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>;
+	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<Struct>>;
 	using NT = rfl::named_tuple_t<U>;
 	static constexpr std::size_t size = NT::size();
 
@@ -252,32 +320,35 @@ struct StructFieldTable<Struct, false> {
 						    bool structDefaultIfMissing) noexcept
 	{
 		using RawT = typename Field::Type;
-		using Info = Introspect::FieldTypeInfo<RawT>;
+		using Info = rfl::FieldTypeInfo<RawT>;
 
 		constexpr std::string_view wireName = Field::name();
-		const auto m = Introspect::find_field_meta(meta, wireName);
+		const auto m = rfl::find_field_metadata(meta, wireName);
 
-		Introspect::Presence pres = Info::presence;
-		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == Introspect::Presence::Required)
-			pres = Introspect::Presence::DefaultVal;
+		rfl::FieldPresence pres = Info::presence;
+		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == rfl::FieldPresence::Required)
+			pres = rfl::FieldPresence::DefaultVal;
 
-		std::string_view desc = Info::inlineDescription;
+		std::string_view desc = Info::inline_description;
 		if (m && !m->description.empty())
 			desc = m->description;
 
-		Introspect::Constraints constraints{};
-		Info::collect_constraints(constraints);
+		const rfl::NumericBounds *valueBounds = nullptr;
+		if constexpr (Info::has_validator) {
+			valueBounds = SharedValueBounds<typename Info::ValidatedType>::ptr;
+		}
 
 		constexpr auto extra = find_field_catalog_extra<U>(wireName);
 		constexpr bool hidden = extra && extra->hiddenFromCatalog;
-		const bool isOptional = (extra && extra->forceRequiredInCatalog) ? false : (pres != Introspect::Presence::Required);
+		const bool isOptional =
+			(extra && extra->forceRequiredInCatalog) ? false : (pres != rfl::FieldPresence::Required);
 		constexpr bool hasRestrOverride = extra && extra->hasRestrictionsOverride;
 		constexpr std::string_view restrOverride = extra ? extra->restrictionsOverride : std::string_view{};
 		constexpr std::string_view optBehavior = extra ? extra->optionalBehavior : std::string_view{};
 
 		const CatalogFieldSpec *nestedData = nullptr;
 		std::size_t nestedSize = 0;
-		if constexpr (extra && extra->expandNested && Introspect::is_reflected_struct_v<typename Info::ValueType>) {
+		if constexpr (extra && extra->expandNested && is_reflected_struct_v<typename Info::ValueType>) {
 			using NestedTable = StructFieldTable<typename Info::ValueType>;
 			nestedData = NestedTable::data;
 			nestedSize = NestedTable::size;
@@ -287,7 +358,7 @@ struct StructFieldTable<Struct, false> {
 			.wireName = wireName,
 			.valueType = obs_value_type_name<typename Info::ValidatedType, typename Info::ValueType>(),
 			.description = desc,
-			.constraints = constraints,
+			.valueBounds = valueBounds,
 			.restrictionsOverride = restrOverride,
 			.optionalBehavior = optBehavior,
 			.nestedData = nestedData,
@@ -301,8 +372,8 @@ struct StructFieldTable<Struct, false> {
 	template <class FieldTuple, std::size_t... Is>
 	static consteval std::array<CatalogFieldSpec, sizeof...(Is)> build_all(std::index_sequence<Is...>) noexcept
 	{
-		constexpr auto meta = Introspect::field_metadata_of<Struct>();
-		constexpr bool structDefaultIfMissing = Introspect::struct_default_if_missing_of<Struct>();
+		constexpr auto meta = constexpr_field_metadata<Struct>();
+		constexpr bool structDefaultIfMissing = rfl::struct_default_if_missing_v<Struct>;
 		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(meta, structDefaultIfMissing)...};
 	}
 
@@ -369,7 +440,7 @@ consteval EnumExportEntry make_enum_entry() noexcept
 template <class Proc>
 consteval RequestExportEntry make_request_entry() noexcept
 {
-	using Traits = Introspect::ProcedureTraits<Proc>;
+	using Traits = rfl::rpc::ProcedureTraits<Proc>;
 	using ReqTable = StructFieldTable<typename Traits::Payload>;
 	using RespTable = StructFieldTable<typename Traits::Success>;
 	return RequestExportEntry{
@@ -454,8 +525,8 @@ inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::
 		if (spec.hasRestrictionsOverride) {
 			if (!spec.restrictionsOverride.empty())
 				restrictions = std::string(spec.restrictionsOverride);
-		} else {
-			restrictions = format_obs_restrictions(spec.constraints);
+		} else if (spec.valueBounds) {
+			restrictions = format_obs_restrictions(*spec.valueBounds);
 		}
 
 		std::optional<std::string> optionalBehavior;

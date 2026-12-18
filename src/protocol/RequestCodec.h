@@ -28,19 +28,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
-// Interim Qt keyword collision guard (see Envelopes.h).
-#pragma push_macro("slots")
-#pragma push_macro("emit")
-#undef slots
-#undef emit
 #include <rfl/EnumNamesOnly.hpp>
 #include <rfl/Result.hpp>
 #include <rfl/json/Raw.hpp>
 #include <rfl/json/read.hpp>
 #include <rfl/json/write.hpp>
 #include <rfl/rpc/Validation.hpp>
-#pragma pop_macro("emit")
-#pragma pop_macro("slots")
 
 #include "../requesthandler/types/RequestStatus.h"
 #include "Envelopes.h"

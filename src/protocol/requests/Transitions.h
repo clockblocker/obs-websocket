@@ -26,11 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string>
 #include <vector>
 
-// Interim Qt keyword collision guard (see Envelopes.h; fixed in reflect-cpp #375).
-#pragma push_macro("emit")
-#undef emit
 #include <rfl/rpc/Types.hpp>
-#pragma pop_macro("emit")
 
 #include "../CommonTypes.h"
 #include "../ContractMeta.h"

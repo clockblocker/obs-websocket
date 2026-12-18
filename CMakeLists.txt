@@ -91,7 +91,6 @@ target_sources(
           src/protocol/RequestCodec.cpp
           src/protocol/RequestCodec.h
           src/protocol/Requests.h
-          src/protocol/RflIntrospectShim.h
           src/protocol/events/Canvases.h
           src/protocol/events/Config.h
           src/protocol/events/Filters.h
