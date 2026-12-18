@@ -13,7 +13,7 @@ add_library(obs-ws-core STATIC
   "${OBS_WS_ROOT}/src/requesthandler/rpc/RequestBatchRequest.cpp"
   "${OBS_WS_ROOT}/src/requesthandler/rpc/RequestResult.cpp"
 
-  # All 14 real request handler modules (153 handlers)
+  # All 14 real request handler modules
   "${OBS_WS_ROOT}/src/requesthandler/RequestHandler_Canvases.cpp"
   "${OBS_WS_ROOT}/src/requesthandler/RequestHandler_Config.cpp"
   "${OBS_WS_ROOT}/src/requesthandler/RequestHandler_Filters.cpp"
@@ -29,7 +29,7 @@ add_library(obs-ws-core STATIC
   "${OBS_WS_ROOT}/src/requesthandler/RequestHandler_Transitions.cpp"
   "${OBS_WS_ROOT}/src/requesthandler/RequestHandler_Ui.cpp"
 
-  # All 12 real event handler modules (60 events)
+  # All 12 real event handler modules
   "${OBS_WS_ROOT}/src/eventhandler/EventHandler.cpp"
   "${OBS_WS_ROOT}/src/eventhandler/EventHandler_Canvases.cpp"
   "${OBS_WS_ROOT}/src/eventhandler/EventHandler_Config.cpp"

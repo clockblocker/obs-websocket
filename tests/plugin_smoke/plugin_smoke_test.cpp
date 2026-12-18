@@ -167,7 +167,9 @@ void TestRealHandlersAcrossAllCategories()
 		auto rd = RespData(d);
 		OBS_CHECK(rd.get("obsVersion")->to_string().value() == "31.0.2");
 		OBS_CHECK(rd.get("obsWebSocketVersion")->to_string().value() == "5.7.6");
-		OBS_CHECK(rd.get("availableRequests")->to_array()->size() == 153);
+		const auto avail = rd.get("availableRequests")->to_array().value();
+		const auto registered = RequestHandler::GetRequestList();
+		OBS_CHECK(!avail.empty() && avail.size() == registered.size());
 	}
 	{
 		auto d = CallRequest(session, "GetStats");

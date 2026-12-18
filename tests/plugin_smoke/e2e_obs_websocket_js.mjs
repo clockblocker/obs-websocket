@@ -7,7 +7,11 @@
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+
+const catalogPath = new URL('../../docs/generated/protocol.json', import.meta.url);
+const catalogRequests = JSON.parse(readFileSync(catalogPath, 'utf8')).requests.map((r) => r.requestType);
 
 const serverBin = process.argv[2];
 if (!serverBin) {
@@ -66,7 +70,12 @@ async function runSuite(label, ClientCtor, port, sceneSuffix) {
     const ver = await obs.call('GetVersion');
     assert.equal(ver.obsVersion, '31.0.2');
     assert.equal(ver.obsWebSocketVersion, '5.7.6');
-    assert.equal(ver.availableRequests.length, 153);
+    const availSet = new Set(ver.availableRequests);
+    assert.equal(availSet.size, ver.availableRequests.length, `${label}: duplicate availableRequests`);
+    assert.ok(availSet.size >= catalogRequests.length, `${label}: availableRequests smaller than catalog`);
+    for (const reqType of catalogRequests) {
+      assert.ok(availSet.has(reqType), `${label}: missing catalog request ${reqType}`);
+    }
 
     const stats = await obs.call('GetStats');
     assert.equal(stats.activeFps, 60);
