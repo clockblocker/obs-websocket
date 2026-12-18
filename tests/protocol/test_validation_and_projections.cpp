@@ -6,7 +6,9 @@
 
 #include <rfl/Generic.hpp>
 #include <rfl/Present.hpp>
+#include <rfl/UnqualifiedSchemaNames.hpp>
 #include <rfl/json/read.hpp>
+#include <rfl/json/to_schema.hpp>
 #include <rfl/json/write.hpp>
 
 #include "protocol/RawJsonHelpers.h"
@@ -315,12 +317,77 @@ void TestProjectionsAndPresentNullability()
 	}
 }
 
+void TestDynamicObjectSchemas()
+{
+	auto parseSchema = [](const std::string &s) -> rfl::Generic::Object {
+		auto g = rfl::json::read<rfl::Generic>(s);
+		OBS_CHECK(g.has_value());
+		return std::get<rfl::Generic::Object>(g->get());
+	};
+
+	// 1. RawJsonObject -> {"type":"object","additionalProperties":{}} with zero empty allOf
+	{
+		const std::string raw = rfl::json::to_schema<SetInputSettingsRequest, rfl::UnqualifiedSchemaNames>();
+		OBS_CHECK(raw.find("\"allOf\":[]") == std::string::npos);
+		const auto root = parseSchema(raw);
+		const auto defs = std::get<rfl::Generic::Object>(root.get("$defs").value().get());
+		const auto req = std::get<rfl::Generic::Object>(defs.get("SetInputSettingsRequest").value().get());
+		const auto props = std::get<rfl::Generic::Object>(req.get("properties").value().get());
+		const auto settings = std::get<rfl::Generic::Object>(props.get("inputSettings").value().get());
+		OBS_CHECK(std::get<std::string>(settings.get("type").value().get()) == "object");
+		OBS_CHECK(settings.get("additionalProperties").has_value());
+		OBS_CHECK(!settings.get("minProperties").has_value());
+	}
+
+	// 2. NonEmptyRawJsonObject (BroadcastCustomEventRequest) -> adds minProperties: 1, zero empty allOf
+	{
+		const std::string raw = rfl::json::to_schema<BroadcastCustomEventRequest, rfl::UnqualifiedSchemaNames>();
+		OBS_CHECK(raw.find("\"allOf\":[]") == std::string::npos);
+		const auto root = parseSchema(raw);
+		const auto defs = std::get<rfl::Generic::Object>(root.get("$defs").value().get());
+		const auto req = std::get<rfl::Generic::Object>(defs.get("BroadcastCustomEventRequest").value().get());
+		const auto props = std::get<rfl::Generic::Object>(req.get("properties").value().get());
+		const auto evData = std::get<rfl::Generic::Object>(props.get("eventData").value().get());
+		OBS_CHECK(std::get<std::string>(evData.get("type").value().get()) == "object");
+		OBS_CHECK(evData.get("additionalProperties").has_value());
+		OBS_CHECK(std::get<int64_t>(evData.get("minProperties").value().get()) == 1);
+	}
+
+	// 3. NonNullRawJson (SetPersistentDataRequest) -> 5-branch non-null anyOf (no "null"), zero empty allOf
+	{
+		const std::string raw = rfl::json::to_schema<SetPersistentDataRequest, rfl::UnqualifiedSchemaNames>();
+		OBS_CHECK(raw.find("\"allOf\":[]") == std::string::npos);
+		const auto root = parseSchema(raw);
+		const auto defs = std::get<rfl::Generic::Object>(root.get("$defs").value().get());
+		const auto req = std::get<rfl::Generic::Object>(defs.get("SetPersistentDataRequest").value().get());
+		const auto props = std::get<rfl::Generic::Object>(req.get("properties").value().get());
+		const auto slotVal = std::get<rfl::Generic::Object>(props.get("slotValue").value().get());
+		const auto anyOf = std::get<rfl::Generic::Array>(slotVal.get("anyOf").value().get());
+		OBS_CHECK(anyOf.size() == 5);
+		for (const auto &branch : anyOf) {
+			const auto bObj = std::get<rfl::Generic::Object>(branch.get());
+			OBS_CHECK(std::get<std::string>(bObj.get("type").value().get()) != "null");
+		}
+	}
+
+	// 4. Optional NonNullRawJson merges {"type":"null"} cleanly into anyOf
+	{
+		struct OptionalNonNullProbe {
+			std::optional<NonNullRawJson> slotValue;
+		};
+		const std::string raw = rfl::json::to_schema<OptionalNonNullProbe>();
+		OBS_CHECK(raw.find("\"allOf\":[]") == std::string::npos);
+		OBS_CHECK(raw.find("\"type\":\"null\"") != std::string::npos);
+	}
+}
+
 } // namespace
 
 void RunValidationAndProjectionTests()
 {
 	TestValidationStatusesAndFieldPaths();
 	TestProjectionsAndPresentNullability();
+	TestDynamicObjectSchemas();
 }
 
 } // namespace ObsWebSocket::ProtocolTest
