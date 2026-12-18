@@ -105,3 +105,11 @@ static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInp
    ctest --test-dir <build-dir> --output-on-failure
    python3 -B tests/protocol/protocol_compat.py <base_protocol.json> docs/generated/protocol.json
    ```
+
+## Intentional Wire & Validation Deltas (Migration Notes)
+
+Compared to the legacy `nlohmann::json` request parser, the typed C++ protocol layer intentionally enforces a small set of stricter wire and safety guarantees (matching `docs/generated/protocol.json`):
+
+- **Non-null, non-object `requestData` (`401 InvalidRequestFieldType`)**: In both single requests (`OpCode 6`) and batch requests (`OpCode 8`, JSON and MessagePack), supplying a non-null, non-object `requestData` value (such as `[]`, `123`, `"str"`, or `true`) is rejected upfront via `Request::InvalidRequestDataType` with `401 InvalidRequestFieldType`. Legacy `obs-websocket` treated non-object `requestData` as absent (returning `301 MissingRequestData` for required-field requests such as `CreateScene` and `100 Success` for all-optional requests such as `GetInputList`). Omitted `requestData`, explicit `null`, and `{}` retain legacy behavior.
+- **Upfront field type and emptiness validation (`401` / `403`)**: All supplied fields on a request DTO (including optional or fallback selector fields such as `inputName`, `inputUuid`, and `canvasUuid`) are validated upfront during deserialization (`401 InvalidRequestFieldType` / `403 RequestFieldEmpty`) rather than being silently ignored or collapsed into `300 MissingRequestField`.
+- **Non-main `GetSceneList` & corrupt persistent-data protection**: Non-main canvas `GetSceneList` responses emit all four nullable scene fields (`currentProgramSceneName`, `currentProgramSceneUuid`, `currentPreviewSceneName`, `currentPreviewSceneUuid`) as `null` per `protocol.json`, and `SetPersistentData` returns `702 RequestProcessingFailed` without truncating an existing corrupt or non-object persistent-data file while preserving lossless 64-bit integer precision across JSON and MessagePack.
