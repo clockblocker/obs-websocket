@@ -1,10 +1,13 @@
 #include "protocol_test_support.h"
 #include "protocol_test_verify.h"
 
+#include <array>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <rfl/Generic.hpp>
+#include <rfl/NoFieldNames.hpp>
 #include <rfl/Present.hpp>
 #include <rfl/UnqualifiedSchemaNames.hpp>
 #include <rfl/json/read.hpp>
@@ -33,12 +36,64 @@ using namespace ObsWebSocket::Protocol;
 
 namespace {
 
+struct PlainObj {
+	int x = 0;
+};
+
+struct WrappedStringObj {
+	using ReflectionType = std::string;
+	std::string value;
+	WrappedStringObj() = default;
+	explicit WrappedStringObj(std::string v) : value(std::move(v)) {}
+	const std::string &reflection() const { return value; }
+};
+
 void TestValidationStatusesAndFieldPaths()
 {
-	// 301 MissingRequestData
+	// 301 MissingRequestData (missing, non-object, truncated, and ambiguous shapes/processors)
 	{
-		const auto r = DecodeRequest<CreateSceneRequest>(false, "{}");
-		OBS_CHECK(!r.ok() && r.statusCode == RequestStatus::MissingRequestData);
+		constexpr std::string_view kNonObjComment = "Your request data is missing or invalid (non-object)";
+		const auto rMissing = DecodeRequest<CreateSceneRequest>(false, "{}");
+		OBS_CHECK(!rMissing.ok() && rMissing.statusCode == RequestStatus::MissingRequestData);
+		OBS_CHECK(rMissing.comment == kNonObjComment);
+
+		const auto rOptMissing = DecodeRequest<GetInputListRequest>(false, "{}");
+		OBS_CHECK(rOptMissing.ok() && !rOptMissing.value().inputKind.has_value());
+
+		for (const std::string_view badRaw :
+		     {"null", "[]", "123", "\"str\"", "true", "", "   ", "{bad", "{} extra"}) {
+			const auto rReq = DecodeRequest<CreateSceneRequest>(true, badRaw);
+			OBS_CHECK(!rReq.ok() && rReq.statusCode == RequestStatus::MissingRequestData);
+			OBS_CHECK(rReq.comment == kNonObjComment);
+
+			const auto rOpt = DecodeRequest<GetInputListRequest>(true, badRaw);
+			OBS_CHECK(!rOpt.ok() && rOpt.statusCode == RequestStatus::MissingRequestData);
+			OBS_CHECK(rOpt.comment == kNonObjComment);
+		}
+
+		// Object-only contract across custom processors and non-struct/nullable/raw shapes
+		auto checkReject = [&](auto res) {
+			const auto *err = std::get_if<MappedRequestError>(&res);
+			OBS_CHECK(err != nullptr);
+			OBS_CHECK(err->statusCode == RequestStatus::MissingRequestData);
+			OBS_CHECK(err->comment == kNonObjComment);
+			OBS_CHECK(!err->issues.empty() && err->issues.front().message == "Request data must be a JSON object.");
+		};
+		// Positive control: whitespace-wrapped JSON object accepted
+		{
+			const auto ok = ParseRequestData<PlainObj>(true, " { \"x\": 42 } ");
+			const auto *val = std::get_if<PlainObj>(&ok);
+			OBS_CHECK(val != nullptr && val->x == 42);
+		}
+		// Negative control + 6 ambiguous shapes/processors must all reject with 301
+		checkReject(ParseRequestData<PlainObj>(true, "[42]"));
+		checkReject((ParseRequestData<PlainObj, rfl::NoFieldNames>(true, "[42]")));
+		checkReject(ParseRequestData<std::array<int, 1>>(true, "[42]"));
+		checkReject(ParseRequestData<std::vector<int>>(true, "[42]"));
+		checkReject(ParseRequestData<std::string>(true, "\"hi\""));
+		checkReject(ParseRequestData<rfl::json::Raw>(true, "null"));
+		checkReject(ParseRequestData<std::optional<PlainObj>>(true, "null"));
+		checkReject(ParseRequestData<WrappedStringObj>(true, "\"wrapped\""));
 	}
 	// 300 MissingRequestField
 	{

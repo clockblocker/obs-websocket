@@ -1,13 +1,17 @@
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 #include <obs-websocket-api.h>
 #include <rfl/Generic.hpp>
+#include <rfl/NoFieldNames.hpp>
 #include <rfl/json.hpp>
 
 #include "Config.h"
@@ -16,7 +20,10 @@
 #include "mock_obs_state.h"
 #include "protocol/Envelopes.h"
 #include "protocol/MsgPack.h"
+#include "protocol/procedures/Inputs.h"
+#include "protocol/procedures/Scenes.h"
 #include "requesthandler/RequestHandler.h"
+#include "requesthandler/rpc/TypedRequest.h"
 #include "utils/Crypto.h"
 #include "websocketserver/WebSocketServer.h"
 
@@ -743,6 +750,81 @@ void TestPersistentDataPrecisionAndRealms()
 		  RequestStatus::ResourceNotFound);
 }
 
+struct PlainObj {
+	int x = 0;
+};
+
+struct WrappedStringObj {
+	using ReflectionType = std::string;
+	std::string value;
+	WrappedStringObj() = default;
+	explicit WrappedStringObj(std::string v) : value(std::move(v)) {}
+	const std::string &reflection() const { return value; }
+};
+
+void TestParseRequestObjectOnlyContract()
+{
+	constexpr std::string_view kNonObjComment = "Your request data is missing or invalid (non-object)";
+	// Missing requestData: required-field DTO fails with 301, all-optional DTO succeeds
+	{
+		Request req("CreateScene");
+		RequestStatus::RequestStatus code = RequestStatus::Success;
+		std::string comment;
+		const auto parsed = ObsWebSocket::Rpc::ParseRequest<CreateSceneRequest>(req, code, comment);
+		OBS_CHECK(!parsed.has_value() && code == RequestStatus::MissingRequestData && comment == kNonObjComment);
+	}
+	{
+		Request req("GetInputList");
+		RequestStatus::RequestStatus code = RequestStatus::Success;
+		std::string comment;
+		const auto parsed = ObsWebSocket::Rpc::ParseRequest<GetInputListRequest>(req, code, comment);
+		OBS_CHECK(parsed.has_value() && code == RequestStatus::Success && comment.empty());
+	}
+	// Manually-forced HasRequestData=true with non-object/truncated raw payload returns exact 301 + comment
+	auto makeRawReq = [](const char *raw) {
+		Request req("TestRequest");
+		req.HasRequestData = true;
+		req.RequestDataRaw = raw;
+		return req;
+	};
+	for (const char *badRaw : {"null", "[]", "123", "\"str\"", "true", "", "   ", "{bad", "{} extra"}) {
+		const Request req = makeRawReq(badRaw);
+		RequestStatus::RequestStatus code = RequestStatus::Success;
+		std::string comment;
+		const auto rReq = ObsWebSocket::Rpc::ParseRequest<CreateSceneRequest>(req, code, comment);
+		OBS_CHECK(!rReq.has_value() && code == RequestStatus::MissingRequestData && comment == kNonObjComment);
+
+		code = RequestStatus::Success;
+		comment.clear();
+		const auto rOpt = ObsWebSocket::Rpc::ParseRequest<GetInputListRequest>(req, code, comment);
+		OBS_CHECK(!rOpt.has_value() && code == RequestStatus::MissingRequestData && comment == kNonObjComment);
+	}
+
+	// Object-only contract across custom processors & ambiguous shapes (plus whitespace-wrapped positive control)
+	{
+		const Request req = makeRawReq(" { \"x\": 42 } ");
+		RequestStatus::RequestStatus code = RequestStatus::Success;
+		std::string comment;
+		const auto ok = ObsWebSocket::Rpc::ParseRequest<PlainObj>(req, code, comment);
+		OBS_CHECK(ok.has_value() && ok->x == 42 && code == RequestStatus::Success && comment.empty());
+	}
+	auto checkReject = [&]<class T, class... Ps>(const char *raw) {
+		const Request req = makeRawReq(raw);
+		RequestStatus::RequestStatus code = RequestStatus::Success;
+		std::string comment;
+		const auto res = ObsWebSocket::Rpc::ParseRequest<T, Ps...>(req, code, comment);
+		OBS_CHECK(!res.has_value() && code == RequestStatus::MissingRequestData && comment == kNonObjComment);
+	};
+	checkReject.template operator()<PlainObj>("[42]");
+	checkReject.template operator()<PlainObj, rfl::NoFieldNames>("[42]");
+	checkReject.template operator()<std::array<int, 1>>("[42]");
+	checkReject.template operator()<std::vector<int>>("[42]");
+	checkReject.template operator()<std::string>("\"hi\"");
+	checkReject.template operator()<rfl::json::Raw>("null");
+	checkReject.template operator()<std::optional<PlainObj>>("null");
+	checkReject.template operator()<WrappedStringObj>("\"wrapped\"");
+}
+
 } // namespace
 
 int main()
@@ -752,6 +834,7 @@ int main()
 	TestRequestBatchAndVendorApi();
 	TestCanvasRoutingAndIntentionalDeltas();
 	TestPersistentDataPrecisionAndRealms();
+	TestParseRequestObjectOnlyContract();
 	MockObs::Shutdown();
 	std::printf("ALL plugin_smoke_test checks passed (42 real ported src/ TUs compiled, linked, and executed)!\n");
 	return 0;
