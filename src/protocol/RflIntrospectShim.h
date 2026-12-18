@@ -227,7 +227,7 @@ inline constexpr bool has_owning_field_meta_fn_v =
 	(detail::HasAnyFieldMetaFn<unwrap_readonly_t<T>> && !detail::HasBorrowedFieldMetaFn<unwrap_readonly_t<T>>);
 
 template <class T>
-inline std::span<const rfl::FieldMeta> field_metadata_of()
+inline constexpr std::span<const rfl::FieldMeta> field_metadata_of()
 {
 	using Raw = std::remove_cvref_t<T>;
 	using U = unwrap_readonly_t<Raw>;
@@ -303,7 +303,8 @@ inline constexpr bool struct_default_if_missing_of() noexcept
 	}
 }
 
-inline std::optional<rfl::FieldMeta> find_field_meta(std::span<const rfl::FieldMeta> entries, std::string_view wireName)
+inline constexpr std::optional<rfl::FieldMeta> find_field_meta(std::span<const rfl::FieldMeta> entries,
+							       std::string_view wireName) noexcept
 {
 	for (const auto &entry : entries) {
 		if (!entry.rename.empty() && entry.rename == wireName)
@@ -346,37 +347,37 @@ struct Constraints {
 
 template <class V>
 struct ExtractConstraint {
-	static void apply(Constraints &) {}
+	static constexpr void apply(Constraints &) noexcept {}
 };
 
 template <auto Threshold>
 struct ExtractConstraint<rfl::Minimum<Threshold>> {
-	static void apply(Constraints &c) { c.minimum = BoundValue::from(Threshold); }
+	static constexpr void apply(Constraints &c) noexcept { c.minimum = BoundValue::from(Threshold); }
 };
 
 template <auto Threshold>
 struct ExtractConstraint<rfl::ExclusiveMinimum<Threshold>> {
-	static void apply(Constraints &c) { c.exclusiveMinimum = BoundValue::from(Threshold); }
+	static constexpr void apply(Constraints &c) noexcept { c.exclusiveMinimum = BoundValue::from(Threshold); }
 };
 
 template <auto Threshold>
 struct ExtractConstraint<rfl::Maximum<Threshold>> {
-	static void apply(Constraints &c) { c.maximum = BoundValue::from(Threshold); }
+	static constexpr void apply(Constraints &c) noexcept { c.maximum = BoundValue::from(Threshold); }
 };
 
 template <auto Threshold>
 struct ExtractConstraint<rfl::ExclusiveMaximum<Threshold>> {
-	static void apply(Constraints &c) { c.exclusiveMaximum = BoundValue::from(Threshold); }
+	static constexpr void apply(Constraints &c) noexcept { c.exclusiveMaximum = BoundValue::from(Threshold); }
 };
 
 template <auto Threshold>
 struct ExtractConstraint<rfl::EqualTo<Threshold>> {
-	static void apply(Constraints &c) { c.equalTo = BoundValue::from(Threshold); }
+	static constexpr void apply(Constraints &c) noexcept { c.equalTo = BoundValue::from(Threshold); }
 };
 
 template <class Inner>
 struct ExtractConstraint<rfl::Size<Inner>> {
-	static void apply(Constraints &c)
+	static constexpr void apply(Constraints &c) noexcept
 	{
 		Constraints sz;
 		ExtractConstraint<Inner>::apply(sz);
@@ -389,7 +390,7 @@ struct ExtractConstraint<rfl::Size<Inner>> {
 
 template <class First, class... Rest>
 struct ExtractConstraint<rfl::AllOf<First, Rest...>> {
-	static void apply(Constraints &c)
+	static constexpr void apply(Constraints &c) noexcept
 	{
 		ExtractConstraint<First>::apply(c);
 		(ExtractConstraint<Rest>::apply(c), ...);
@@ -415,7 +416,7 @@ struct FieldTypeInfo {
 	static constexpr bool nullable = false;
 	static constexpr std::string_view inlineDescription = {};
 	static constexpr std::string_view inlineDeprecation = {};
-	static void collect_constraints(Constraints &) {}
+	static constexpr void collect_constraints(Constraints &) noexcept {}
 };
 
 template <class T>
@@ -427,7 +428,7 @@ struct FieldTypeInfo<rfl::Omittable<T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <class T>
@@ -439,7 +440,7 @@ struct FieldTypeInfo<rfl::Present<T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <class T>
@@ -451,7 +452,7 @@ struct FieldTypeInfo<std::optional<T>> {
 	static constexpr bool nullable = true;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <class T>
@@ -463,7 +464,7 @@ struct FieldTypeInfo<rfl::DefaultVal<T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <auto Desc, class T>
@@ -475,7 +476,7 @@ struct FieldTypeInfo<rfl::Description<Desc, T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Desc.string_view();
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <auto Msg, auto Desc, class T>
@@ -487,7 +488,7 @@ struct FieldTypeInfo<rfl::Deprecated<Msg, Desc, T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Desc.string_view();
 	static constexpr std::string_view inlineDeprecation = Msg.string_view();
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <auto WireName, class T>
@@ -499,7 +500,7 @@ struct FieldTypeInfo<rfl::Rename<WireName, T>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c) { Inner::collect_constraints(c); }
+	static constexpr void collect_constraints(Constraints &c) noexcept { Inner::collect_constraints(c); }
 };
 
 template <class T, class V, class... Vs>
@@ -511,7 +512,7 @@ struct FieldTypeInfo<rfl::Validator<T, V, Vs...>> {
 	static constexpr bool nullable = Inner::nullable;
 	static constexpr std::string_view inlineDescription = Inner::inlineDescription;
 	static constexpr std::string_view inlineDeprecation = Inner::inlineDeprecation;
-	static void collect_constraints(Constraints &c)
+	static constexpr void collect_constraints(Constraints &c) noexcept
 	{
 		ExtractConstraint<V>::apply(c);
 		(ExtractConstraint<Vs>::apply(c), ...);

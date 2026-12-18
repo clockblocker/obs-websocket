@@ -216,86 +216,293 @@ inline std::optional<std::string> format_obs_restrictions(const Introspect::Cons
 }
 
 // ----------------------------------------------------------------------------
-// Field / Procedure / Event / Enum descriptors
+// Compile-time POD catalog tables (consteval: zero per-field / per-proc codegen)
 // ----------------------------------------------------------------------------
 
-template <class FieldDesc>
-void describe_request_field(const FieldDesc &fd, std::string_view prefix, std::vector<CatalogRequestField> &out)
+namespace detail {
+
+struct CatalogFieldSpec {
+	std::string_view wireName;
+	std::string_view valueType;
+	std::string_view description;
+	Introspect::Constraints constraints;
+	std::string_view restrictionsOverride;
+	std::string_view optionalBehavior;
+	const CatalogFieldSpec *nestedData = nullptr;
+	std::size_t nestedSize = 0;
+	bool isOptional = false;
+	bool hiddenFromCatalog = false;
+	bool hasRestrictionsOverride = false;
+};
+
+template <class Struct, bool IsEmpty = (std::is_same_v<Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>, rfl::Nothing> ||
+					std::is_empty_v<Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>>)>
+struct StructFieldTable {
+	static constexpr const CatalogFieldSpec *data = nullptr;
+	static constexpr std::size_t size = 0;
+};
+
+template <class Struct>
+struct StructFieldTable<Struct, false> {
+	using U = Introspect::unwrap_readonly_t<std::remove_cvref_t<Struct>>;
+	using NT = rfl::named_tuple_t<U>;
+	static constexpr std::size_t size = NT::size();
+
+	template <class Field>
+	static consteval CatalogFieldSpec build_one(std::span<const rfl::FieldMeta> meta,
+						    bool structDefaultIfMissing) noexcept
+	{
+		using RawT = typename Field::Type;
+		using Info = Introspect::FieldTypeInfo<RawT>;
+
+		constexpr std::string_view wireName = Field::name();
+		const auto m = Introspect::find_field_meta(meta, wireName);
+
+		Introspect::Presence pres = Info::presence;
+		if ((structDefaultIfMissing || (m && m->default_if_missing)) && pres == Introspect::Presence::Required)
+			pres = Introspect::Presence::DefaultVal;
+
+		std::string_view desc = Info::inlineDescription;
+		if (m && !m->description.empty())
+			desc = m->description;
+
+		Introspect::Constraints constraints{};
+		Info::collect_constraints(constraints);
+
+		constexpr auto extra = find_field_catalog_extra<U>(wireName);
+		constexpr bool hidden = extra && extra->hiddenFromCatalog;
+		const bool isOptional = (extra && extra->forceRequiredInCatalog) ? false : (pres != Introspect::Presence::Required);
+		constexpr bool hasRestrOverride = extra && extra->hasRestrictionsOverride;
+		constexpr std::string_view restrOverride = extra ? extra->restrictionsOverride : std::string_view{};
+		constexpr std::string_view optBehavior = extra ? extra->optionalBehavior : std::string_view{};
+
+		const CatalogFieldSpec *nestedData = nullptr;
+		std::size_t nestedSize = 0;
+		if constexpr (extra && extra->expandNested && Introspect::is_reflected_struct_v<typename Info::ValueType>) {
+			using NestedTable = StructFieldTable<typename Info::ValueType>;
+			nestedData = NestedTable::data;
+			nestedSize = NestedTable::size;
+		}
+
+		return CatalogFieldSpec{
+			.wireName = wireName,
+			.valueType = obs_value_type_name<typename Info::ValidatedType, typename Info::ValueType>(),
+			.description = desc,
+			.constraints = constraints,
+			.restrictionsOverride = restrOverride,
+			.optionalBehavior = optBehavior,
+			.nestedData = nestedData,
+			.nestedSize = nestedSize,
+			.isOptional = isOptional,
+			.hiddenFromCatalog = hidden,
+			.hasRestrictionsOverride = hasRestrOverride,
+		};
+	}
+
+	template <class FieldTuple, std::size_t... Is>
+	static consteval std::array<CatalogFieldSpec, sizeof...(Is)> build_all(std::index_sequence<Is...>) noexcept
+	{
+		constexpr auto meta = Introspect::field_metadata_of<Struct>();
+		constexpr bool structDefaultIfMissing = Introspect::struct_default_if_missing_of<Struct>();
+		return {build_one<rfl::tuple_element_t<Is, FieldTuple>>(meta, structDefaultIfMissing)...};
+	}
+
+	static constexpr std::array<CatalogFieldSpec, size> table =
+		build_all<typename NT::Fields>(std::make_index_sequence<size>{});
+	static constexpr const CatalogFieldSpec *data = size == 0 ? nullptr : table.data();
+};
+
+struct RequestExportEntry {
+	std::string_view requestType;
+	const RequestContractMeta *meta;
+	const CatalogFieldSpec *reqFields;
+	std::size_t reqFieldCount;
+	const CatalogFieldSpec *respFields;
+	std::size_t respFieldCount;
+};
+
+struct EventExportEntry {
+	const EventContractMeta *meta;
+	const CatalogFieldSpec *dataFields;
+	std::size_t dataFieldCount;
+};
+
+struct EnumReflectedPair {
+	std::string name;
+	int64_t value;
+};
+
+struct EnumExportEntry {
+	std::string_view enumType;
+	const EnumIdentifierMeta *entriesData;
+	std::size_t entriesSize;
+	bool isStringEnum;
+	std::vector<EnumReflectedPair> (*collectReflected)();
+};
+
+template <class EnumT>
+inline std::vector<EnumReflectedPair> collect_reflected_enum_pairs()
 {
-	const auto extra = find_field_catalog_extra<typename FieldDesc::OwnerType>(fd.wireName);
-	if (extra && extra->hiddenFromCatalog)
-		return;
-
-	std::string fullName;
-	if (!prefix.empty()) {
-		fullName.reserve(prefix.size() + 1 + fd.wireName.size());
-		fullName.append(prefix);
-		fullName.push_back('.');
-		fullName.append(fd.wireName);
-	} else {
-		fullName.assign(fd.wireName);
+	// Resolve enum identifiers & numeric values via reflect-cpp's public wire-name table
+	// (honors `rfl::EnumNames<EnumT>` overrides for wide-range/bitmask enums).
+	const auto reflected = rfl::get_enum_wire_names<EnumT>();
+	std::vector<EnumReflectedPair> out;
+	out.reserve(reflected.size());
+	for (const auto &[name, enumerator] : reflected) {
+		out.push_back(EnumReflectedPair{name, static_cast<int64_t>(enumerator)});
 	}
+	return out;
+}
 
-	const bool isOptional = (extra && extra->forceRequiredInCatalog) ? false : fd.isOptional();
+template <class EnumT>
+consteval EnumExportEntry make_enum_entry() noexcept
+{
+	using Catalog = ProtocolEnumCatalog<EnumT>;
+	return EnumExportEntry{
+		.enumType = Catalog::enumType,
+		.entriesData = Catalog::entries.data(),
+		.entriesSize = Catalog::entries.size(),
+		.isStringEnum = Catalog::isStringEnum,
+		.collectReflected = &collect_reflected_enum_pairs<EnumT>,
+	};
+}
 
-	std::optional<std::string> restrictions;
-	if (extra && extra->hasRestrictionsOverride) {
-		if (!extra->restrictionsOverride.empty())
-			restrictions = std::string(extra->restrictionsOverride);
-	} else {
-		restrictions = format_obs_restrictions(fd.constraints);
-	}
+template <class Proc>
+consteval RequestExportEntry make_request_entry() noexcept
+{
+	using Traits = Introspect::ProcedureTraits<Proc>;
+	using ReqTable = StructFieldTable<typename Traits::Payload>;
+	using RespTable = StructFieldTable<typename Traits::Success>;
+	return RequestExportEntry{
+		.requestType = Traits::name(),
+		.meta = &RequestContract<Proc>::meta,
+		.reqFields = ReqTable::data,
+		.reqFieldCount = ReqTable::size,
+		.respFields = RespTable::data,
+		.respFieldCount = RespTable::size,
+	};
+}
 
-	std::optional<std::string> optionalBehavior;
-	if (isOptional) {
-		if (extra && !extra->optionalBehavior.empty())
-			optionalBehavior = std::string(extra->optionalBehavior);
-		else
-			optionalBehavior = "Unknown";
-	}
+template <class EventProc>
+consteval EventExportEntry make_event_entry() noexcept
+{
+	using DataTable = StructFieldTable<typename EventProc::Data>;
+	return EventExportEntry{
+		.meta = &EventContract<EventProc>::meta,
+		.dataFields = DataTable::data,
+		.dataFieldCount = DataTable::size,
+	};
+}
 
-	out.push_back(CatalogRequestField{
-		.valueName = fullName,
-		.valueType = std::string(obs_value_type_name<typename FieldDesc::ValidatedType, typename FieldDesc::ValueType>()),
-		.valueDescription = std::string(fd.description),
-		.valueRestrictions = std::move(restrictions),
-		.valueOptional = isOptional,
-		.valueOptionalBehavior = std::move(optionalBehavior),
-	});
+template <class Tuple, std::size_t... Is>
+consteval std::array<EnumExportEntry, sizeof...(Is)> make_enum_table_impl(std::index_sequence<Is...>) noexcept
+{
+	return {make_enum_entry<std::tuple_element_t<Is, Tuple>>()...};
+}
 
-	// Dotted child field expansion (e.g. `TriggerHotkeyByKeySequence.keyModifiers.*`)
-	if (extra && extra->expandNested) {
-		using NestedT = typename FieldDesc::ValueType;
-		if constexpr (Introspect::is_reflected_struct_v<NestedT>) {
-			Introspect::for_each_field<NestedT>(
-				[&](const auto &childFd) { describe_request_field(childFd, fullName, out); });
+template <class Tuple>
+consteval auto make_enum_table() noexcept
+{
+	return make_enum_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+}
+
+template <class Tuple, std::size_t... Is>
+consteval std::array<RequestExportEntry, sizeof...(Is)> make_request_table_impl(std::index_sequence<Is...>) noexcept
+{
+	return {make_request_entry<std::tuple_element_t<Is, Tuple>>()...};
+}
+
+template <class Tuple>
+consteval auto make_request_table() noexcept
+{
+	return make_request_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+}
+
+template <class Tuple, std::size_t... Is>
+consteval std::array<EventExportEntry, sizeof...(Is)> make_event_table_impl(std::index_sequence<Is...>) noexcept
+{
+	return {make_event_entry<std::tuple_element_t<Is, Tuple>>()...};
+}
+
+template <class Tuple>
+consteval auto make_event_table() noexcept
+{
+	return make_event_table_impl<Tuple>(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+}
+
+// ----------------------------------------------------------------------------
+// Non-templated runtime catalog builders consuming the constexpr POD tables
+// ----------------------------------------------------------------------------
+
+inline void append_request_fields(std::span<const CatalogFieldSpec> specs, std::string_view prefix,
+				  std::vector<CatalogRequestField> &out)
+{
+	for (const auto &spec : specs) {
+		if (spec.hiddenFromCatalog)
+			continue;
+
+		std::string fullName;
+		if (!prefix.empty()) {
+			fullName.reserve(prefix.size() + 1 + spec.wireName.size());
+			fullName.append(prefix);
+			fullName.push_back('.');
+			fullName.append(spec.wireName);
+		} else {
+			fullName.assign(spec.wireName);
+		}
+
+		std::optional<std::string> restrictions;
+		if (spec.hasRestrictionsOverride) {
+			if (!spec.restrictionsOverride.empty())
+				restrictions = std::string(spec.restrictionsOverride);
+		} else {
+			restrictions = format_obs_restrictions(spec.constraints);
+		}
+
+		std::optional<std::string> optionalBehavior;
+		if (spec.isOptional) {
+			if (!spec.optionalBehavior.empty())
+				optionalBehavior = std::string(spec.optionalBehavior);
+			else
+				optionalBehavior = "Unknown";
+		}
+
+		out.push_back(CatalogRequestField{
+			.valueName = fullName,
+			.valueType = std::string(spec.valueType),
+			.valueDescription = std::string(spec.description),
+			.valueRestrictions = std::move(restrictions),
+			.valueOptional = spec.isOptional,
+			.valueOptionalBehavior = std::move(optionalBehavior),
+		});
+
+		// Dotted child field expansion (e.g. `TriggerHotkeyByKeySequence.keyModifiers.*`)
+		if (spec.nestedData && spec.nestedSize > 0) {
+			append_request_fields({spec.nestedData, spec.nestedSize}, fullName, out);
 		}
 	}
 }
 
-template <class FieldDesc>
-void describe_value_field(const FieldDesc &fd, std::vector<CatalogValueField> &out)
+inline void append_value_fields(std::span<const CatalogFieldSpec> specs, std::vector<CatalogValueField> &out)
 {
-	const auto extra = find_field_catalog_extra<typename FieldDesc::OwnerType>(fd.wireName);
-	if (extra && extra->hiddenFromCatalog)
-		return;
+	for (const auto &spec : specs) {
+		if (spec.hiddenFromCatalog)
+			continue;
 
-	out.push_back(CatalogValueField{
-		.valueName = std::string(fd.wireName),
-		.valueType = std::string(obs_value_type_name<typename FieldDesc::ValidatedType, typename FieldDesc::ValueType>()),
-		.valueDescription = std::string(fd.description),
-	});
+		out.push_back(CatalogValueField{
+			.valueName = std::string(spec.wireName),
+			.valueType = std::string(spec.valueType),
+			.valueDescription = std::string(spec.description),
+		});
+	}
 }
 
-template <class Proc>
-CatalogRequest describe_request(std::string_view latestRpcVersion)
+inline CatalogRequest build_catalog_request(const RequestExportEntry &entry, std::string_view latestRpcVersion)
 {
-	using Traits = Introspect::ProcedureTraits<Proc>;
-	constexpr auto &meta = RequestContract<Proc>::meta;
-
+	const auto &meta = *entry.meta;
 	CatalogRequest req{
 		.description = std::string(meta.description),
-		.requestType = std::string(Traits::name()),
+		.requestType = std::string(entry.requestType),
 		.complexity = meta.complexity,
 		.rpcVersion = resolve_rpc_version(meta.rpcVersion, latestRpcVersion),
 		.deprecated = is_deprecated_version(meta.rpcVersion),
@@ -305,19 +512,17 @@ CatalogRequest describe_request(std::string_view latestRpcVersion)
 		.responseFields = {},
 	};
 
-	Introspect::for_each_field<typename Traits::Payload>(
-		[&](const auto &fd) { describe_request_field(fd, {}, req.requestFields); });
-	Introspect::for_each_field<typename Traits::Success>(
-		[&](const auto &fd) { describe_value_field(fd, req.responseFields); });
+	if (entry.reqFields && entry.reqFieldCount > 0)
+		append_request_fields({entry.reqFields, entry.reqFieldCount}, {}, req.requestFields);
+	if (entry.respFields && entry.respFieldCount > 0)
+		append_value_fields({entry.respFields, entry.respFieldCount}, req.responseFields);
 
 	return req;
 }
 
-template <class EventProc>
-CatalogEvent describe_event(std::string_view latestRpcVersion)
+inline CatalogEvent build_catalog_event(const EventExportEntry &entry, std::string_view latestRpcVersion)
 {
-	constexpr auto &meta = EventContract<EventProc>::meta;
-
+	const auto &meta = *entry.meta;
 	CatalogEvent evt{
 		.description = std::string(meta.description),
 		.eventType = std::string(meta.eventType),
@@ -330,50 +535,43 @@ CatalogEvent describe_event(std::string_view latestRpcVersion)
 		.dataFields = {},
 	};
 
-	Introspect::for_each_field<typename EventProc::Data>(
-		[&](const auto &fd) { describe_value_field(fd, evt.dataFields); });
+	if (entry.dataFields && entry.dataFieldCount > 0)
+		append_value_fields({entry.dataFields, entry.dataFieldCount}, evt.dataFields);
 
 	return evt;
 }
 
-template <class EnumT>
-CatalogEnum describe_enum(std::string_view latestRpcVersion)
+inline CatalogEnum build_catalog_enum(const EnumExportEntry &entry, std::string_view latestRpcVersion)
 {
-	using Catalog = ProtocolEnumCatalog<EnumT>;
-
-	// Resolve enum identifiers & numeric values via reflect-cpp's public wire-name table
-	// (honors `rfl::EnumNames<EnumT>` overrides for wide-range/bitmask enums).
-	const auto reflected = rfl::get_enum_wire_names<EnumT>();
+	const auto reflected = entry.collectReflected();
 
 	CatalogEnum out{
-		.enumType = std::string(Catalog::enumType),
+		.enumType = std::string(entry.enumType),
 		.enumIdentifiers = {},
 	};
-	out.enumIdentifiers.reserve(Catalog::entries.size());
+	out.enumIdentifiers.reserve(entry.entriesSize);
 
-	for (const auto &entry : Catalog::entries) {
+	const std::span<const EnumIdentifierMeta> entries(entry.entriesData, entry.entriesSize);
+	for (const auto &ident : entries) {
 		std::variant<int64_t, std::string> val;
-		if (!entry.valueExpression.empty()) {
-			val = std::string(entry.valueExpression);
-		} else if constexpr (Catalog::isStringEnum) {
-			// Verify identifier exists in reflect-cpp's public enumerator table and emit string wire name
+		if (!ident.valueExpression.empty()) {
+			val = std::string(ident.valueExpression);
+		} else if (entry.isStringEnum) {
 			bool found = false;
-			for (const auto &[name, enumerator] : reflected) {
-				(void)enumerator;
-				if (name == entry.identifier) {
-					val = std::string(name);
+			for (const auto &pair : reflected) {
+				if (pair.name == ident.identifier) {
+					val = pair.name;
 					found = true;
 					break;
 				}
 			}
 			if (!found)
-				val = std::string(entry.identifier);
+				val = std::string(ident.identifier);
 		} else {
-			// Look up canonical numeric value from reflect-cpp's public enumerator table
 			bool found = false;
-			for (const auto &[name, enumerator] : reflected) {
-				if (name == entry.identifier) {
-					val = static_cast<int64_t>(enumerator);
+			for (const auto &pair : reflected) {
+				if (pair.name == ident.identifier) {
+					val = pair.value;
 					found = true;
 					break;
 				}
@@ -383,11 +581,11 @@ CatalogEnum describe_enum(std::string_view latestRpcVersion)
 		}
 
 		out.enumIdentifiers.push_back(CatalogEnumIdentifier{
-			.description = std::string(entry.description),
-			.enumIdentifier = std::string(entry.identifier),
-			.rpcVersion = resolve_rpc_version(entry.rpcVersion, latestRpcVersion),
-			.deprecated = is_deprecated_version(entry.rpcVersion),
-			.initialVersion = std::string(entry.initialVersion),
+			.description = std::string(ident.description),
+			.enumIdentifier = std::string(ident.identifier),
+			.rpcVersion = resolve_rpc_version(ident.rpcVersion, latestRpcVersion),
+			.deprecated = is_deprecated_version(ident.rpcVersion),
+			.initialVersion = std::string(ident.initialVersion),
 			.enumValue = std::move(val),
 		});
 	}
@@ -395,28 +593,61 @@ CatalogEnum describe_enum(std::string_view latestRpcVersion)
 	return out;
 }
 
-template <class Api = ObsApi>
-CatalogDocument export_catalog(std::string_view latestRpcVersion = "1")
+inline CatalogDocument build_catalog_document(std::span<const EnumExportEntry> enums,
+					      std::span<const RequestExportEntry> requests,
+					      std::span<const EventExportEntry> events, std::string_view latestRpcVersion)
 {
 	CatalogDocument doc;
 
-	// 1. Enums
-	[&]<std::size_t... Is>(std::index_sequence<Is...>) {
-		(doc.enums.push_back(describe_enum<std::tuple_element_t<Is, typename Api::Enums>>(latestRpcVersion)), ...);
-	}(std::make_index_sequence<std::tuple_size_v<typename Api::Enums>>{});
+	doc.enums.reserve(enums.size());
+	for (const auto &entry : enums)
+		doc.enums.push_back(build_catalog_enum(entry, latestRpcVersion));
 
-	// 2. Requests (via public procedure visitor)
-	doc.requests.reserve(std::tuple_size_v<typename Api::Procedures>);
-	Introspect::for_each_procedure<typename Api::Procedures>(
-		[&](auto procTag) { doc.requests.push_back(describe_request<typename decltype(procTag)::type>(latestRpcVersion)); });
+	doc.requests.reserve(requests.size());
+	for (const auto &entry : requests)
+		doc.requests.push_back(build_catalog_request(entry, latestRpcVersion));
 
-	// 3. Events
-	doc.events.reserve(std::tuple_size_v<typename Api::Events>);
-	[&]<std::size_t... Is>(std::index_sequence<Is...>) {
-		(doc.events.push_back(describe_event<std::tuple_element_t<Is, typename Api::Events>>(latestRpcVersion)), ...);
-	}(std::make_index_sequence<std::tuple_size_v<typename Api::Events>>{});
+	doc.events.reserve(events.size());
+	for (const auto &entry : events)
+		doc.events.push_back(build_catalog_event(entry, latestRpcVersion));
 
 	return doc;
+}
+
+} // namespace detail
+
+// ----------------------------------------------------------------------------
+// Public catalog descriptors & exporter entrypoints
+// ----------------------------------------------------------------------------
+
+template <class Proc>
+CatalogRequest describe_request(std::string_view latestRpcVersion)
+{
+	constexpr auto entry = detail::make_request_entry<Proc>();
+	return detail::build_catalog_request(entry, latestRpcVersion);
+}
+
+template <class EventProc>
+CatalogEvent describe_event(std::string_view latestRpcVersion)
+{
+	constexpr auto entry = detail::make_event_entry<EventProc>();
+	return detail::build_catalog_event(entry, latestRpcVersion);
+}
+
+template <class EnumT>
+CatalogEnum describe_enum(std::string_view latestRpcVersion)
+{
+	constexpr auto entry = detail::make_enum_entry<EnumT>();
+	return detail::build_catalog_enum(entry, latestRpcVersion);
+}
+
+template <class Api = ObsApi>
+CatalogDocument export_catalog(std::string_view latestRpcVersion = "1")
+{
+	static constexpr auto kEnums = detail::make_enum_table<typename Api::Enums>();
+	static constexpr auto kRequests = detail::make_request_table<typename Api::Procedures>();
+	static constexpr auto kEvents = detail::make_event_table<typename Api::Events>();
+	return detail::build_catalog_document(kEnums, kRequests, kEvents, latestRpcVersion);
 }
 
 template <class Api = ObsApi>

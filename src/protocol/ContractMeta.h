@@ -66,7 +66,7 @@ struct FieldCatalogExtras {
 };
 
 template <class T>
-inline std::optional<FieldCatalogExtra> find_field_catalog_extra(std::string_view wireName)
+inline constexpr std::optional<FieldCatalogExtra> find_field_catalog_extra(std::string_view wireName) noexcept
 {
 	using U = Introspect::unwrap_readonly_t<T>;
 	for (const auto &entry : FieldCatalogExtras<U>::entries) {
