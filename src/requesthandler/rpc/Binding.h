@@ -22,6 +22,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -40,6 +41,12 @@ namespace ObsWebSocket::Rpc {
 template <class Proc>
 struct Of {};
 
+/// Optional pre-parse guard tag. Define `Handle(PrecheckOf<Proc> [, const RequestContext &])`
+/// returning `std::optional<RpcError>` when a handler must reject OBS state/execution preconditions
+/// before request payload parsing runs.
+template <class Proc>
+struct PrecheckOf {};
+
 /// Optional session/request context passed only to typed handlers that request it.
 struct RequestContext {
 	const SessionPtr &session;
@@ -57,11 +64,12 @@ consteval void MissingHandler()
 		      "or RpcResult<Proc::Success> Handle(Of<Proc>, [const Proc::Payload&], [RequestContext&])");
 }
 
-template <class Proc, class Actual, class Expected>
+template <class Proc, class Actual>
 consteval void CheckTypedReturn()
 {
-	static_assert(std::is_same_v<Actual, Expected>,
-		      "Typed OBS Handle(Of<Proc>, ...) must return RpcResult<Proc::Success>");
+	static_assert(std::is_same_v<Actual, RpcResult<typename Proc::Success>> ||
+			      std::is_same_v<Actual, typename Proc::Success>,
+		      "Typed OBS Handle(Of<Proc>, ...) must return RpcResult<Proc::Success> or Proc::Success");
 }
 
 template <class Group>
@@ -90,14 +98,8 @@ consteval bool HasDuplicateProcedureName() noexcept
 #define OBS_WS_COLD_NOINLINE
 #endif
 
-OBS_WS_COLD_NOINLINE inline RequestResult MakeParseErrorResult(bool hasRequestData, const rfl::Error &err,
-							       std::string_view rawRequestData)
-{
-	RequestStatus::RequestStatus code = RequestStatus::Success;
-	std::string comment;
-	Protocol::PopulateParseRequestError(hasRequestData, err, rawRequestData, code, comment);
-	return RequestResult::Error(code, std::move(comment));
-}
+OBS_WS_COLD_NOINLINE RequestResult MakeParseErrorResult(bool hasRequestData, const rfl::Error &err,
+							std::string_view rawRequestData);
 
 #undef OBS_WS_COLD_NOINLINE
 
@@ -117,21 +119,27 @@ template <class Proc, class Call, class... Args>
 inline RequestResult InvokeTyped(RequestContext &context, const Args &...args)
 {
 	using Tag = Of<Proc>;
-	using Expected = RpcResult<typename Proc::Success>;
+	using Success = typename Proc::Success;
+	auto invokeAndEncode = [&](auto &&...callArgs) -> RequestResult {
+		using Actual = decltype(Call{}(Tag{}, std::forward<decltype(callArgs)>(callArgs)...));
+		CheckTypedReturn<Proc, Actual>();
+		if constexpr (std::is_same_v<Actual, RpcResult<Success>>) {
+			return EncodeTypedOutcome(Call{}(Tag{}, std::forward<decltype(callArgs)>(callArgs)...));
+		} else if constexpr (std::is_same_v<Actual, Success>) {
+			if constexpr (std::is_same_v<Success, Protocol::EmptyPayload>) {
+				Call{}(Tag{}, std::forward<decltype(callArgs)>(callArgs)...);
+				return RequestResult::Success();
+			} else {
+				return MakeResponse(Call{}(Tag{}, std::forward<decltype(callArgs)>(callArgs)...));
+			}
+		} else {
+			return RequestResult::Error(RequestStatus::RequestProcessingFailed);
+		}
+	};
 	if constexpr (requires { Call{}(Tag{}, args..., context); }) {
-		using Actual = decltype(Call{}(Tag{}, args..., context));
-		CheckTypedReturn<Proc, Actual, Expected>();
-		if constexpr (std::is_same_v<Actual, Expected>)
-			return EncodeTypedOutcome(Call{}(Tag{}, args..., context));
-		else
-			return RequestResult::Error(RequestStatus::RequestProcessingFailed);
+		return invokeAndEncode(args..., context);
 	} else if constexpr (requires { Call{}(Tag{}, args...); }) {
-		using Actual = decltype(Call{}(Tag{}, args...));
-		CheckTypedReturn<Proc, Actual, Expected>();
-		if constexpr (std::is_same_v<Actual, Expected>)
-			return EncodeTypedOutcome(Call{}(Tag{}, args...));
-		else
-			return RequestResult::Error(RequestStatus::RequestProcessingFailed);
+		return invokeAndEncode(args...);
 	} else {
 		MissingHandler<Proc>();
 		return RequestResult::Error(RequestStatus::RequestProcessingFailed);
@@ -149,6 +157,17 @@ RequestResult Dispatch(const Request &request, const SessionPtr &session)
 	} else {
 		using Params = typename Proc::Payload;
 		RequestContext context{session, request.ExecutionType, request};
+		if constexpr (requires { Call{}(PrecheckOf<Proc>{}, context); }) {
+			static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{}, context)), std::optional<RpcError>>,
+				      "OBS Handle(PrecheckOf<Proc>, const RequestContext&) must return std::optional<RpcError>");
+			if (auto err = Call{}(PrecheckOf<Proc>{}, context)) [[unlikely]]
+				return FinishErrorOutcome(std::move(*err));
+		} else if constexpr (requires { Call{}(PrecheckOf<Proc>{}); }) {
+			static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{})), std::optional<RpcError>>,
+				      "OBS Handle(PrecheckOf<Proc>) must return std::optional<RpcError>");
+			if (auto err = Call{}(PrecheckOf<Proc>{})) [[unlikely]]
+				return FinishErrorOutcome(std::move(*err));
+		}
 		if constexpr (std::is_same_v<Params, Protocol::EmptyPayload>) {
 			return InvokeTyped<Proc, Call>(context);
 		} else {

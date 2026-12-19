@@ -25,6 +25,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <util/profiler.hpp>
 
 #include "RequestBatchHandler.h"
+#include "../protocol/RequestCodecCore.h"
 #include "../utils/Compat.h"
 #include "../obs-websocket.h"
 
@@ -284,3 +285,15 @@ RequestBatchHandler::ProcessRequestBatch(QThreadPool &threadPool, SessionPtr ses
 	// Return empty vector if not a batch somehow
 	return std::vector<RequestResult>();
 }
+
+namespace ObsWebSocket::Rpc::detail {
+
+RequestResult MakeParseErrorResult(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData)
+{
+	RequestStatus::RequestStatus code = RequestStatus::Success;
+	std::string comment;
+	Protocol::PopulateParseRequestError(hasRequestData, err, rawRequestData, code, comment);
+	return RequestResult::Error(code, std::move(comment));
+}
+
+} // namespace ObsWebSocket::Rpc::detail
