@@ -3,6 +3,7 @@
 .idea
 .vscode
 /build/
+/build-docs-export/
 /build32/
 /build64/
 /release/
