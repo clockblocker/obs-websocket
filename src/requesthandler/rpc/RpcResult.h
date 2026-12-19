@@ -19,14 +19,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 #include <obs.hpp>
 
-#include "TypedRequest.h"
+#include "Request.h"
+#include "RequestResult.h"
 #include "../types/RequestBatchExecutionType.h"
 #include "../types/RequestStatus.h"
 #include "../../protocol/types/EmptyPayload.h"
@@ -70,102 +74,160 @@ private:
 	std::variant<T, RpcError> storage_;
 };
 
-/// Optional session/request context passed only to typed handlers that request it.
-struct RequestContext {
-	const SessionPtr &session;
-	RequestBatchExecutionType::RequestBatchExecutionType executionType = RequestBatchExecutionType::None;
-	const Request &raw;
-};
+/// Extracts a borrowed `const std::string*` from an optional validated string.
+template <class ValidatedStr>
+inline const std::string *OptionalStringPtr(const std::optional<ValidatedStr> &opt) noexcept
+{
+	return opt.has_value() ? &opt->value() : nullptr;
+}
+
+namespace detail {
+
+// Non-template out-of-line resource acquisition & outcome helpers (implemented
+// in Request.cpp / RequestResult.cpp, keeping both TUs 100% reflect-cpp-free
+// and avoiding per-DTO error-path boilerplate in every category handler).
+RpcResult<OBSCanvasAutoRelease> TryAcquireCanvas(const std::string *canvasUuid);
+RpcResult<OBSSourceAutoRelease> TryAcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+						 const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+						 std::string_view nameKeyName, std::string_view uuidKeyName);
+RpcResult<OBSSourceAutoRelease> TryAcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter);
+RpcResult<OBSSceneAutoRelease> TryAcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter);
+RpcResult<OBSSourceAutoRelease> TryAcquireInput(const std::string *canvasUuid, const std::string *inputName,
+						const std::string *inputUuid, uint32_t requiredOutputFlags = 0,
+						const char *missingFlagsComment = nullptr);
+RpcResult<FilterPair> TryAcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+				       const std::string *sourceUuid, const std::string &filterName);
+RpcResult<OBSSceneItemAutoRelease> TryAcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+						       const std::string *sceneUuid, int64_t sceneItemId,
+						       ObsWebSocketSceneFilter filter);
+RpcResult<OBSOutputAutoRelease> TryAcquireOutput(const std::string &outputName);
+
+RequestResult FinishErrorOutcome(RpcError &&err);
+RequestResult FinishEmptyOutcome(RpcResult<Protocol::EmptyPayload> &&outcome);
+
+} // namespace detail
 
 template <class ReqT>
 inline RpcResult<OBSCanvasAutoRelease> TryAcquireCanvas(const ReqT &req)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSCanvasAutoRelease canvas = AcquireCanvas(req, statusCode, comment);
-	if (!canvas)
-		return RpcError{statusCode, std::move(comment)};
-	return canvas;
+	return detail::TryAcquireCanvas(OptionalStringPtr(req.canvasUuid));
 }
 
 template <class ReqT>
 inline RpcResult<OBSSourceAutoRelease> TryAcquireSource(const ReqT &req)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSSourceAutoRelease source = AcquireSource(req, statusCode, comment);
-	if (!source)
-		return RpcError{statusCode, std::move(comment)};
-	return source;
+	if constexpr (requires { req.source.value(); }) {
+		return TryAcquireSource(req.source.value());
+	} else if constexpr (requires { req.scene.value().canvasUuid; req.sourceName; req.sourceUuid; }) {
+		return detail::TryAcquireSource(OptionalStringPtr(req.scene.value().canvasUuid),
+						OptionalStringPtr(req.sourceName), OptionalStringPtr(req.sourceUuid),
+						"canvasUuid", "sourceName", "sourceUuid");
+	} else {
+		return detail::TryAcquireSource(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sourceName),
+						OptionalStringPtr(req.sourceUuid), "canvasUuid", "sourceName", "sourceUuid");
+	}
 }
 
 template <class ReqT>
 inline RpcResult<OBSSourceAutoRelease>
 TryAcquireScene(const ReqT &req, ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSSourceAutoRelease scene = AcquireScene(req, statusCode, comment, filter);
-	if (!scene)
-		return RpcError{statusCode, std::move(comment)};
-	return scene;
+	if constexpr (requires { req.scene.value(); }) {
+		return TryAcquireScene(req.scene.value(), filter);
+	} else if constexpr (requires { req.canvasUuid; }) {
+		return detail::TryAcquireScene(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+					       OptionalStringPtr(req.sceneUuid), filter);
+	} else {
+		return detail::TryAcquireScene(nullptr, OptionalStringPtr(req.sceneName), OptionalStringPtr(req.sceneUuid),
+					       filter);
+	}
 }
 
 template <class ReqT>
 inline RpcResult<OBSSceneAutoRelease>
 TryAcquireScene2(const ReqT &req, ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSSceneAutoRelease scene = AcquireScene2(req, statusCode, comment, filter);
-	if (!scene)
-		return RpcError{statusCode, std::move(comment)};
-	return scene;
+	if constexpr (requires { req.scene.value(); }) {
+		return TryAcquireScene2(req.scene.value(), filter);
+	} else if constexpr (requires { req.canvasUuid; }) {
+		return detail::TryAcquireScene2(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+						OptionalStringPtr(req.sceneUuid), filter);
+	} else {
+		return detail::TryAcquireScene2(nullptr, OptionalStringPtr(req.sceneName), OptionalStringPtr(req.sceneUuid),
+						filter);
+	}
+}
+
+template <class ReqT>
+inline RpcResult<OBSSourceAutoRelease> TryAcquireInputWithFlags(const ReqT &req, uint32_t requiredOutputFlags,
+								const char *missingFlagsComment)
+{
+	if constexpr (requires { req.input.value(); }) {
+		return TryAcquireInputWithFlags(req.input.value(), requiredOutputFlags, missingFlagsComment);
+	} else if constexpr (requires { req.canvasUuid; }) {
+		return detail::TryAcquireInput(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.inputName),
+					       OptionalStringPtr(req.inputUuid), requiredOutputFlags, missingFlagsComment);
+	} else {
+		return detail::TryAcquireInput(nullptr, OptionalStringPtr(req.inputName), OptionalStringPtr(req.inputUuid),
+					       requiredOutputFlags, missingFlagsComment);
+	}
 }
 
 template <class ReqT>
 inline RpcResult<OBSSourceAutoRelease> TryAcquireInput(const ReqT &req)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSSourceAutoRelease input = AcquireInput(req, statusCode, comment);
-	if (!input)
-		return RpcError{statusCode, std::move(comment)};
-	return input;
+	return TryAcquireInputWithFlags(req, 0, nullptr);
+}
+
+template <class ReqT>
+inline RpcResult<OBSSourceAutoRelease> TryAcquireAudioInput(const ReqT &req)
+{
+	return TryAcquireInputWithFlags(req, OBS_SOURCE_AUDIO, "The specified input does not support audio.");
+}
+
+template <class ReqT>
+inline RpcResult<OBSSourceAutoRelease> TryAcquireAsyncInput(const ReqT &req)
+{
+	return TryAcquireInputWithFlags(req, OBS_SOURCE_ASYNC, "The specified input is not async.");
 }
 
 template <class ReqT>
 inline RpcResult<FilterPair> TryAcquireFilter(const ReqT &req)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	FilterPair pair = AcquireFilter(req, statusCode, comment);
-	if (!pair.filter)
-		return RpcError{statusCode, std::move(comment)};
-	return pair;
+	if constexpr (requires { req.filter.value(); }) {
+		return TryAcquireFilter(req.filter.value());
+	} else if constexpr (requires { req.source.value(); req.filterName; }) {
+		return detail::TryAcquireFilter(OptionalStringPtr(req.source.value().canvasUuid),
+						OptionalStringPtr(req.source.value().sourceName),
+						OptionalStringPtr(req.source.value().sourceUuid), req.filterName.value());
+	} else {
+		return detail::TryAcquireFilter(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sourceName),
+						OptionalStringPtr(req.sourceUuid), req.filterName.value());
+	}
 }
 
 template <class ReqT>
 inline RpcResult<OBSSceneItemAutoRelease>
 TryAcquireSceneItem(const ReqT &req, ObsWebSocketSceneFilter filter = OBS_WEBSOCKET_SCENE_FILTER_SCENE_ONLY)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSSceneItemAutoRelease item = AcquireSceneItem(req, statusCode, comment, filter);
-	if (!item)
-		return RpcError{statusCode, std::move(comment)};
-	return item;
+	if constexpr (requires { req.sceneItem.value(); }) {
+		return TryAcquireSceneItem(req.sceneItem.value(), filter);
+	} else {
+		return detail::TryAcquireSceneItem(OptionalStringPtr(req.canvasUuid), OptionalStringPtr(req.sceneName),
+						   OptionalStringPtr(req.sceneUuid), req.sceneItemId.value(), filter);
+	}
 }
 
 template <class ReqT>
 inline RpcResult<OBSOutputAutoRelease> TryAcquireOutput(const ReqT &req)
 {
-	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
-	std::string comment;
-	OBSOutputAutoRelease output = AcquireOutput(req, statusCode, comment);
-	if (!output)
-		return RpcError{statusCode, std::move(comment)};
-	return output;
+	if constexpr (requires { req.output.value(); }) {
+		return TryAcquireOutput(req.output.value());
+	} else {
+		return detail::TryAcquireOutput(req.outputName.value());
+	}
 }
 
 } // namespace ObsWebSocket::Rpc

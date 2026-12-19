@@ -18,6 +18,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "Request.h"
+#include "RpcResult.h"
 #include "../../obs-websocket.h"
 #include "../../protocol/RawJsonHelpers.h"
 
@@ -226,3 +227,100 @@ obs_output_t *Request::AcquireOutput(const std::string &outputName, RequestStatu
 
 	return ret;
 }
+
+namespace ObsWebSocket::Rpc::detail {
+
+RpcResult<OBSCanvasAutoRelease> TryAcquireCanvas(const std::string *canvasUuid)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSCanvasAutoRelease canvas = Request::AcquireCanvas(canvasUuid, statusCode, comment);
+	if (!canvas)
+		return RpcError{statusCode, std::move(comment)};
+	return canvas;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+						 const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+						 std::string_view nameKeyName, std::string_view uuidKeyName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease source = Request::AcquireSource(canvasUuid, sourceName, sourceUuid, canvasUuidKeyName, nameKeyName,
+							     uuidKeyName, statusCode, comment);
+	if (!source)
+		return RpcError{statusCode, std::move(comment)};
+	return source;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease scene = Request::AcquireScene(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
+	if (!scene)
+		return RpcError{statusCode, std::move(comment)};
+	return scene;
+}
+
+RpcResult<OBSSceneAutoRelease> TryAcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSceneAutoRelease scene = Request::AcquireScene2(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
+	if (!scene)
+		return RpcError{statusCode, std::move(comment)};
+	return scene;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireInput(const std::string *canvasUuid, const std::string *inputName,
+						const std::string *inputUuid, uint32_t requiredOutputFlags,
+						const char *missingFlagsComment)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease input = Request::AcquireInput(canvasUuid, inputName, inputUuid, statusCode, comment);
+	if (!input)
+		return RpcError{statusCode, std::move(comment)};
+	if (requiredOutputFlags != 0 && (obs_source_get_output_flags(input) & requiredOutputFlags) != requiredOutputFlags)
+		return RpcError{RequestStatus::InvalidResourceState, missingFlagsComment ? missingFlagsComment : ""};
+	return input;
+}
+
+RpcResult<FilterPair> TryAcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+				       const std::string *sourceUuid, const std::string &filterName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	FilterPair pair = Request::AcquireFilter(canvasUuid, sourceName, sourceUuid, filterName, statusCode, comment);
+	if (!pair.filter)
+		return RpcError{statusCode, std::move(comment)};
+	return pair;
+}
+
+RpcResult<OBSSceneItemAutoRelease> TryAcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+						       const std::string *sceneUuid, int64_t sceneItemId,
+						       ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSceneItemAutoRelease item =
+		Request::AcquireSceneItem(canvasUuid, sceneName, sceneUuid, sceneItemId, statusCode, comment, filter);
+	if (!item)
+		return RpcError{statusCode, std::move(comment)};
+	return item;
+}
+
+RpcResult<OBSOutputAutoRelease> TryAcquireOutput(const std::string &outputName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSOutputAutoRelease output = Request::AcquireOutput(outputName, statusCode, comment);
+	if (!output)
+		return RpcError{statusCode, std::move(comment)};
+	return output;
+}
+
+} // namespace ObsWebSocket::Rpc::detail
