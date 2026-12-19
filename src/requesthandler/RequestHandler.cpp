@@ -23,34 +23,34 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <array>
 #include <cstdlib>
-#include <span>
 #include <string_view>
 
 #include "RequestHandler.h"
 #include "rpc/BindingType.h"
 
-using ObsWebSocket::Rpc::Binding;
+using ObsWebSocket::Rpc::BindingGroup;
+using ObsWebSocket::Rpc::InvokeFn;
 
-std::span<const Binding> CanvasesBindings();
-std::span<const Binding> ConfigBindings();
-std::span<const Binding> FiltersBindings();
-std::span<const Binding> GeneralBindings();
-std::span<const Binding> InputsBindings();
-std::span<const Binding> MediaInputsBindings();
-std::span<const Binding> OutputsBindings();
-std::span<const Binding> RecordBindings();
-std::span<const Binding> SceneItemsBindings();
-std::span<const Binding> ScenesBindings();
-std::span<const Binding> SourcesBindings();
-std::span<const Binding> StreamBindings();
-std::span<const Binding> TransitionsBindings();
-std::span<const Binding> UiBindings();
+BindingGroup CanvasesBindings();
+BindingGroup ConfigBindings();
+BindingGroup FiltersBindings();
+BindingGroup GeneralBindings();
+BindingGroup InputsBindings();
+BindingGroup MediaInputsBindings();
+BindingGroup OutputsBindings();
+BindingGroup RecordBindings();
+BindingGroup SceneItemsBindings();
+BindingGroup ScenesBindings();
+BindingGroup SourcesBindings();
+BindingGroup StreamBindings();
+BindingGroup TransitionsBindings();
+BindingGroup UiBindings();
 
 namespace {
 const auto &Handlers()
 {
 	static const auto handlers = [] {
-		std::unordered_map<std::string_view, decltype(Binding::invoke)> result;
+		std::unordered_map<std::string_view, InvokeFn> result;
 		const std::array groups{
 			CanvasesBindings(),
 			ConfigBindings(),
@@ -68,14 +68,17 @@ const auto &Handlers()
 			UiBindings(),
 		};
 		std::size_t count = 0;
-		for (auto group : groups)
-			count += group.size();
+		for (const auto &group : groups)
+			count += group.count;
 		result.max_load_factor(0.5f);
 		result.reserve(count);
-		for (auto group : groups) {
-			for (auto [name, invoke] : group) {
-				if (!result.emplace(name, invoke).second)
+		for (const auto &group : groups) {
+			const char *namePtr = group.names;
+			for (std::size_t i = 0; i < group.count; ++i) {
+				const std::size_t len = group.nameLengths[i];
+				if (!result.emplace(std::string_view(namePtr, len), group.handlers[i]).second)
 					std::abort();
+				namePtr += len;
 			}
 		}
 		return result;

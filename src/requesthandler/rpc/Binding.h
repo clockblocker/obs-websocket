@@ -21,7 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <array>
 #include <cstddef>
-#include <span>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -139,26 +139,21 @@ RequestResult Dispatch(const Request &request, const SessionPtr &session)
 	}
 }
 
-// Keep the full procedure schema type out of linker symbols and pack category
-// wire names into a single static constexpr buffer per category TU.
+// Keep the full procedure schema type out of linker symbols, pack category
+// wire names and 1-byte lengths into pure `.rodata` (zero name-pointer PIE
+// relocations), and export a flat handler pointer table.
 template <class Category, class Call, std::size_t... I>
-std::span<const Binding> Bind(Call, std::index_sequence<I...>)
+BindingGroup Bind(Call, std::index_sequence<I...>)
 {
 	using Group = typename Category::Procedures;
 	static_assert(!HasDuplicateProcedureName<Group>(), "Duplicate OBS request wire name in procedure group");
+	static_assert(((std::tuple_element_t<I, Group>::name.string_view().size() <= 255) && ...),
+		      "OBS request wire name exceeds uint8_t length");
 	static constexpr auto names = (rfl::StringLiteral{""} + ... + std::tuple_element_t<I, Group>::name);
-	static constexpr auto entries = [] {
-		auto rest = names.string_view();
-		auto take = [&](std::size_t n) {
-			auto name = rest.substr(0, n);
-			rest.remove_prefix(n);
-			return name;
-		};
-		return std::array<Binding, sizeof...(I)>{{
-			Binding{take(std::tuple_element_t<I, Group>::name.string_view().size()),
-				&Dispatch<Category, I, Call>}...}};
-	}();
-	return entries;
+	static constexpr std::array<std::uint8_t, sizeof...(I)> nameLengths{
+		static_cast<std::uint8_t>(std::tuple_element_t<I, Group>::name.string_view().size())...};
+	static constexpr std::array<InvokeFn, sizeof...(I)> handlers{&Dispatch<Category, I, Call>...};
+	return BindingGroup{names.string_view().data(), nameLengths.data(), handlers.data(), sizeof...(I)};
 }
 
 } // namespace detail
@@ -166,7 +161,7 @@ std::span<const Binding> Bind(Call, std::index_sequence<I...>)
 
 // Resolve Handle(...) overloads locally after all category handlers have been declared.
 #define OBS_BIND_CATEGORY(Category, ...)                                                        \
-	std::span<const ObsWebSocket::Rpc::Binding> Category##Bindings()                          \
+	ObsWebSocket::Rpc::BindingGroup Category##Bindings()                                      \
 	{                                                                                         \
 		struct Local {                                                                    \
 			using Procedures = rfl::rpc::Group<__VA_ARGS__>;                          \
