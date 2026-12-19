@@ -19,18 +19,24 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <string_view>
+#include <cstddef>
+#include <cstdint>
 
 #include "../RequestHandler.h"
 
 namespace ObsWebSocket::Rpc {
 
-/// Single wire-name -> handler binding entry exported by each category TU.
-/// Kept completely free of `reflect-cpp` headers so central `RequestHandler.cpp`
-/// stays decoupled from protocol codecs and procedure definitions.
-struct Binding {
-	std::string_view name;
-	RequestResult (*invoke)(const Request &, const SessionPtr &);
+using InvokeFn = RequestResult (*)(const Request &, const SessionPtr &);
+
+/// Compact per-category wire-name -> handler table exported by each category TU.
+/// Wire names are packed into one buffer with 1-byte lengths in pure `.rodata`
+/// (zero per-request name-pointer PIE relocations), while keeping central
+/// `RequestHandler.cpp` completely free of `reflect-cpp` headers.
+struct BindingGroup {
+	const char *names;
+	const std::uint8_t *nameLengths;
+	const InvokeFn *handlers;
+	std::size_t count;
 };
 
 } // namespace ObsWebSocket::Rpc
