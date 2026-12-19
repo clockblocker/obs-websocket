@@ -28,6 +28,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "Request.h"
 #include "RequestResult.h"
+#include "RpcResult.h"
 #include "../../protocol/RequestCodecCore.h"
 
 namespace ObsWebSocket::Rpc {
@@ -54,13 +55,6 @@ template <class RespT, class... Ps>
 inline RequestResult MakeResponse(const RespT &resp)
 {
 	return RequestResult::Success(rfl::json::write<Ps...>(resp));
-}
-
-/// Extracts a borrowed `const std::string*` from an optional validated string.
-template <class ValidatedStr>
-inline const std::string *OptionalStringPtr(const std::optional<ValidatedStr> &opt) noexcept
-{
-	return opt.has_value() ? &opt->value() : nullptr;
 }
 
 /// Convenience acquire helpers operating directly on typed request DTOs.

@@ -33,11 +33,19 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "BindingType.h"
 #include "RpcResult.h"
+#include "TypedRequest.h"
 
 namespace ObsWebSocket::Rpc {
 
 template <class Proc>
 struct Of {};
+
+/// Optional session/request context passed only to typed handlers that request it.
+struct RequestContext {
+	const SessionPtr &session;
+	RequestBatchExecutionType::RequestBatchExecutionType executionType = RequestBatchExecutionType::None;
+	const Request &raw;
+};
 
 namespace detail {
 
@@ -76,16 +84,31 @@ consteval bool HasDuplicateProcedureName() noexcept
 	}
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+#define OBS_WS_COLD_NOINLINE __attribute__((cold, noinline))
+#else
+#define OBS_WS_COLD_NOINLINE
+#endif
+
+OBS_WS_COLD_NOINLINE inline RequestResult MakeParseErrorResult(bool hasRequestData, const rfl::Error &err,
+							       std::string_view rawRequestData)
+{
+	RequestStatus::RequestStatus code = RequestStatus::Success;
+	std::string comment;
+	Protocol::PopulateParseRequestError(hasRequestData, err, rawRequestData, code, comment);
+	return RequestResult::Error(code, std::move(comment));
+}
+
+#undef OBS_WS_COLD_NOINLINE
+
 template <class SuccessT>
 inline RequestResult EncodeTypedOutcome(RpcResult<SuccessT> &&outcome)
 {
-	if (!outcome) [[unlikely]] {
-		auto &&err = std::move(outcome).error();
-		return RequestResult::Error(err.statusCode, std::move(err.comment));
-	}
 	if constexpr (std::is_same_v<SuccessT, Protocol::EmptyPayload>) {
-		return RequestResult::Success();
+		return FinishEmptyOutcome(std::move(outcome));
 	} else {
+		if (!outcome) [[unlikely]]
+			return FinishErrorOutcome(std::move(outcome).error());
 		return MakeResponse(*outcome);
 	}
 }
@@ -129,11 +152,11 @@ RequestResult Dispatch(const Request &request, const SessionPtr &session)
 		if constexpr (std::is_same_v<Params, Protocol::EmptyPayload>) {
 			return InvokeTyped<Proc, Call>(context);
 		} else {
-			RequestStatus::RequestStatus code = RequestStatus::Success;
-			std::string comment;
-			auto params = ParseRequest<Params>(request, code, comment);
+			const std::string_view payload =
+				Protocol::SelectObjectRequestPayload(request.HasRequestData, request.RequestDataRaw);
+			auto params = rfl::json::read<Params, rfl::EnumNamesOnly>(payload);
 			if (!params) [[unlikely]]
-				return RequestResult::Error(code, std::move(comment));
+				return MakeParseErrorResult(request.HasRequestData, params.error(), request.RequestDataRaw);
 			return InvokeTyped<Proc, Call>(context, *params);
 		}
 	}
