@@ -25,12 +25,12 @@ using GetInputMuteRequest = InputSelector;
 
 // Composite request with extra fields:
 struct SetInputMuteRequest {
-	rfl::Flatten<InputSelector> input;
-	bool inputMuted = false;
+    rfl::Flatten<InputSelector> input;
+    bool inputMuted = false;
 };
 
 struct GetInputMuteResponse {
-	bool inputMuted = false;
+    bool inputMuted = false;
 };
 
 // Zero-payload procedure:
@@ -49,15 +49,15 @@ Add `consteval auto DescribeFields(DocFor<Dto>)` returning `rfl::doc({...})` for
 ```cpp
 consteval auto DescribeFields(DocFor<GetInputMuteResponse>)
 {
-	return rfl::doc({
-		{.name = "inputMuted", .description = "Whether the input is muted"},
-	});
+    return rfl::doc({
+        {.name = "inputMuted", .description = "Whether the input is muted"},
+    });
 }
 
 consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
 {
-	return {.description = "Splits the current file being recorded into a new file.",
-		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
+    return {.description = "Splits the current file being recorded into a new file.",
+        .category = "record", .complexity = 2, .initialVersion = "5.5.0"};
 }
 ```
 
@@ -69,38 +69,43 @@ Write a `static` `Handle(Of<Proc>, ...)` returning `RpcResult<Proc::Success>` (a
 // Zero-payload handler:
 static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
 {
-	if (!obs_frontend_recording_active())
-		return RpcError{RequestStatus::OutputNotRunning};
-	if (!obs_frontend_recording_split_file())
-		return RpcError{RequestStatus::RequestProcessingFailed,
-				"Verify that file splitting is enabled in the output settings."};
-	return {};
+    if (!obs_frontend_recording_active())
+        return RpcError{RequestStatus::OutputNotRunning};
+    if (!obs_frontend_recording_split_file())
+        return RpcError{RequestStatus::RequestProcessingFailed,
+                "Verify that file splitting is enabled in the output settings."};
+    return {};
 }
 
 // Typed-payload handler:
 static RpcResult<GetInputMuteResponse> Handle(Of<GetInputMuteProc>, const GetInputMuteRequest &req)
 {
-	auto input = TryAcquireInput(req);
-	if (!input)
-		return std::move(input).error();
-	if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
-		return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
-	return GetInputMuteResponse{.inputMuted = obs_source_muted(*input)};
+    auto input = TryAcquireInput(req);
+    if (!input)
+        return std::move(input).error();
+    if (!(obs_source_get_output_flags(*input) & OBS_SOURCE_AUDIO))
+        return RpcError{RequestStatus::InvalidResourceState, "The specified input does not support audio."};
+    return GetInputMuteResponse{.inputMuted = obs_source_muted(*input)};
 }
 ```
 
 ## Regenerating Protocol Docs & Checking Compatibility
 
 1. Build and run the C++ exporter to regenerate `docs/generated/protocol.json`:
+
    ```bash
    cmake --build <build-dir> --target obs-ws-protocol-export
    <build-dir>/obs-ws-protocol-export --rpc-version 1 -o docs/generated/protocol.json
    ```
+
 2. Regenerate `docs/generated/protocol.md` from `docs/generated/protocol.json`:
+
    ```bash
    (cd docs/docs && python3 -B generate_md.py --input ../generated/protocol.json)
    ```
+
 3. Run the protocol & compatibility tests:
+
    ```bash
    ctest --test-dir <build-dir> --output-on-failure
    python3 -B tests/protocol/protocol_compat.py <base_protocol.json> docs/generated/protocol.json
