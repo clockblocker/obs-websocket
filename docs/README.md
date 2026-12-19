@@ -29,4 +29,4 @@ Environment variables supported by `docs/build_docs.sh`:
 
 - `OBS_WS_EXPORT_BIN`: Path to a prebuilt `obs-ws-protocol-export` executable (skips configuring/building).
 - `OBS_WS_DOCS_BUILD_DIR`: Build directory used when building `obs-ws-protocol-export` on demand.
-- `OBS_WS_DOCS_CMAKE_ARGS`: Extra CMake flags forwarded during configure. By default, `cmake/reflect-cpp.cmake` fetches the pinned public `clockblocker/reflect-cpp` commit (`d11b3efc`, PR #375 `ssotmaxx`). You may optionally pass `-DFETCHCONTENT_SOURCE_DIR_REFLECTCPP=/path/to/reflect-cpp` (local checkout) or `-DOBS_WEBSOCKET_REFLECTCPP_GIT_TAG=<ref>` (alternate branch/tag/commit).
+- `OBS_WS_DOCS_CMAKE_ARGS`: Extra CMake flags forwarded during configure. By default, `cmake/reflect-cpp.cmake` fetches the pinned public `clockblocker/reflect-cpp` commit (`ca08cd1a`, PR #375 `ssotmaxx`). You may optionally pass `-DFETCHCONTENT_SOURCE_DIR_REFLECTCPP=/path/to/reflect-cpp` (local checkout) or `-DOBS_WEBSOCKET_REFLECTCPP_GIT_TAG=<ref>` (alternate branch/tag/commit).
