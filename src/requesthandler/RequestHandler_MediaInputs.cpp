@@ -19,7 +19,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/MediaInputs.h"
 #include "../utils/ObsEnumConvert.h"
 
@@ -32,120 +31,95 @@ static bool IsMediaTimeValid(obs_source_t *input)
 	return mediaState == OBS_MEDIA_STATE_PLAYING || mediaState == OBS_MEDIA_STATE_PAUSED;
 }
 
-static RequestResult Handle(Of<GetMediaInputStatusProc>, const Request &request)
+static RpcResult<GetMediaInputStatusResponse> Handle(Of<GetMediaInputStatusProc>, const GetMediaInputStatusRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetMediaInputStatusRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	GetMediaInputStatusResponse resp{
-		.mediaState = Utils::Json::ToProtocolMediaState(obs_source_media_get_state(input)),
-	};
+	RpcResult<GetMediaInputStatusResponse> result(std::in_place);
+	auto &resp = *result;
+	resp.mediaState = Utils::Json::ToProtocolMediaState(obs_source_media_get_state(*input));
 
-	if (IsMediaTimeValid(input)) {
-		resp.mediaDuration = obs_source_media_get_duration(input);
-		resp.mediaCursor = obs_source_media_get_time(input);
+	if (IsMediaTimeValid(*input)) {
+		resp.mediaDuration = obs_source_media_get_duration(*input);
+		resp.mediaCursor = obs_source_media_get_time(*input);
 	} else {
 		resp.mediaDuration = std::nullopt;
 		resp.mediaCursor = std::nullopt;
 	}
 
-	return MakeResponse(resp);
+	return result;
 }
 
-static RequestResult Handle(Of<SetMediaInputCursorProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetMediaInputCursorProc>, const SetMediaInputCursorRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetMediaInputCursorRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	if (!IsMediaTimeValid(input))
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "The media input must be playing or paused in order to set the cursor position.");
+	if (!IsMediaTimeValid(*input))
+		return RpcError{RequestStatus::InvalidResourceState,
+				"The media input must be playing or paused in order to set the cursor position."};
 
 	// Yes, we're setting the time without checking if it's valid. Can't baby everything.
-	obs_source_media_set_time(input, req->mediaCursor.value());
+	obs_source_media_set_time(*input, req.mediaCursor.value());
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<OffsetMediaInputCursorProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OffsetMediaInputCursorProc>, const OffsetMediaInputCursorRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OffsetMediaInputCursorRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	if (!IsMediaTimeValid(input))
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "The media input must be playing or paused in order to set the cursor position.");
+	if (!IsMediaTimeValid(*input))
+		return RpcError{RequestStatus::InvalidResourceState,
+				"The media input must be playing or paused in order to set the cursor position."};
 
-	int64_t mediaCursor = obs_source_media_get_time(input) + req->mediaCursorOffset;
+	int64_t mediaCursor = obs_source_media_get_time(*input) + req.mediaCursorOffset;
 	if (mediaCursor < 0)
 		mediaCursor = 0;
 
-	obs_source_media_set_time(input, mediaCursor);
+	obs_source_media_set_time(*input, mediaCursor);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<TriggerMediaInputActionProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<TriggerMediaInputActionProc>, const TriggerMediaInputActionRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<TriggerMediaInputActionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	switch (req->mediaAction) {
+	switch (req.mediaAction) {
 	default:
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NONE:
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "You have specified an invalid media input action.");
+		return RpcError{RequestStatus::InvalidRequestField, "You have specified an invalid media input action."};
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY:
 		// Shoutout to whoever implemented this API call like this
-		obs_source_media_play_pause(input, false);
+		obs_source_media_play_pause(*input, false);
 		break;
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE:
-		obs_source_media_play_pause(input, true);
+		obs_source_media_play_pause(*input, true);
 		break;
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP:
-		obs_source_media_stop(input);
+		obs_source_media_stop(*input);
 		break;
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART:
 		// I'm only implementing this because I'm nice. I think its a really dumb action.
-		obs_source_media_restart(input);
+		obs_source_media_restart(*input);
 		break;
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_NEXT:
-		obs_source_media_next(input);
+		obs_source_media_next(*input);
 		break;
 	case OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PREVIOUS:
-		obs_source_media_previous(input);
+		obs_source_media_previous(*input);
 		break;
 	}
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(MediaInputs, MediaInputsRequestProcedures)

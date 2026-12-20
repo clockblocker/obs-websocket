@@ -27,7 +27,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Sources.h"
 #include "../utils/Json.h"
 
@@ -118,161 +117,128 @@ static bool IsImageFormatValid(const std::string &format)
 	return supportedFormats.contains(format.c_str());
 }
 
-static RequestResult Handle(Of<GetSourceActiveProc>, const Request &request)
+static RpcResult<GetSourceActiveResponse> Handle(Of<GetSourceActiveProc>, const GetSourceActiveRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetSourceActiveRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	GetSourceActiveResponse resp{
-		.videoActive = obs_source_active(source),
-		.videoShowing = obs_source_showing(source),
+	return GetSourceActiveResponse{
+		.videoActive = obs_source_active(*source),
+		.videoShowing = obs_source_showing(*source),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetSourceScreenshotProc>, const Request &request)
+static RpcResult<GetSourceScreenshotResponse> Handle(Of<GetSourceScreenshotProc>, const GetSourceScreenshotRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetSourceScreenshotRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	const std::string &imageFormat = req->imageFormat.value();
+	const std::string &imageFormat = req.imageFormat.value();
 	if (!IsImageFormatValid(imageFormat))
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "Your specified image format is invalid or not supported by this system.");
+		return RpcError{RequestStatus::InvalidRequestField,
+				"Your specified image format is invalid or not supported by this system."};
 
-	const uint32_t requestedWidth = req->imageWidth.has_value() ? req->imageWidth->value() : 0;
-	const uint32_t requestedHeight = req->imageHeight.has_value() ? req->imageHeight->value() : 0;
-	const int compressionQuality = req->imageCompressionQuality.has_value() ? req->imageCompressionQuality->value() : -1;
+	const uint32_t requestedWidth = req.imageWidth.has_value() ? req.imageWidth->value() : 0;
+	const uint32_t requestedHeight = req.imageHeight.has_value() ? req.imageHeight->value() : 0;
+	const int compressionQuality = req.imageCompressionQuality.has_value() ? req.imageCompressionQuality->value() : -1;
 
 	bool success;
-	QImage renderedImage = TakeSourceScreenshot(source, success, requestedWidth, requestedHeight);
+	QImage renderedImage = TakeSourceScreenshot(*source, success, requestedWidth, requestedHeight);
 
 	if (!success)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to render screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to render screenshot."};
 
 	QByteArray encodedImgBytes;
 	QBuffer buffer(&encodedImgBytes);
 	buffer.open(QBuffer::WriteOnly);
 
 	if (!renderedImage.save(&buffer, imageFormat.c_str(), compressionQuality))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to encode screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to encode screenshot."};
 
 	buffer.close();
 
 	QString encodedPicture = QString("data:image/%1;base64,").arg(imageFormat.c_str()).append(encodedImgBytes.toBase64());
 
-	GetSourceScreenshotResponse resp{
+	return GetSourceScreenshotResponse{
 		.imageData = encodedPicture.toStdString(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SaveSourceScreenshotProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SaveSourceScreenshotProc>, const SaveSourceScreenshotRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SaveSourceScreenshotRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	const std::string &imageFormat = req->imageFormat.value();
-	const std::string &imageFilePath = req->imageFilePath.value();
+	const std::string &imageFormat = req.imageFormat.value();
+	const std::string &imageFilePath = req.imageFilePath.value();
 
 	if (!IsImageFormatValid(imageFormat))
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "Your specified image format is invalid or not supported by this system.");
+		return RpcError{RequestStatus::InvalidRequestField,
+				"Your specified image format is invalid or not supported by this system."};
 
 	QFileInfo filePathInfo(QString::fromStdString(imageFilePath));
 	if (!filePathInfo.absoluteDir().exists())
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "The directory for your file path does not exist.");
+		return RpcError{RequestStatus::ResourceNotFound, "The directory for your file path does not exist."};
 
-	const uint32_t requestedWidth = req->imageWidth.has_value() ? req->imageWidth->value() : 0;
-	const uint32_t requestedHeight = req->imageHeight.has_value() ? req->imageHeight->value() : 0;
-	const int compressionQuality = req->imageCompressionQuality.has_value() ? req->imageCompressionQuality->value() : -1;
+	const uint32_t requestedWidth = req.imageWidth.has_value() ? req.imageWidth->value() : 0;
+	const uint32_t requestedHeight = req.imageHeight.has_value() ? req.imageHeight->value() : 0;
+	const int compressionQuality = req.imageCompressionQuality.has_value() ? req.imageCompressionQuality->value() : -1;
 
 	bool success;
-	QImage renderedImage = TakeSourceScreenshot(source, success, requestedWidth, requestedHeight);
+	QImage renderedImage = TakeSourceScreenshot(*source, success, requestedWidth, requestedHeight);
 
 	if (!success)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to render screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to render screenshot."};
 
 	QString absoluteFilePath = filePathInfo.absoluteFilePath();
 
 	if (!renderedImage.save(absoluteFilePath, imageFormat.c_str(), compressionQuality))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to save screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to save screenshot."};
 
-	return RequestResult::Success();
+	return {};
 }
 
 // Intentionally undocumented
-static RequestResult Handle(Of<GetSourcePrivateSettingsProc>, const Request &request)
+static RpcResult<GetSourcePrivateSettingsResponse> Handle(Of<GetSourcePrivateSettingsProc>,
+							  const GetSourcePrivateSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetSourcePrivateSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(source);
+	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(*source);
 
-	GetSourcePrivateSettingsResponse resp{
+	return GetSourcePrivateSettingsResponse{
 		.sourceSettings = Utils::Json::ObsDataToRawJson(privateSettings),
 	};
-
-	return MakeResponse(resp);
 }
 
 // Intentionally undocumented
-static RequestResult Handle(Of<SetSourcePrivateSettingsProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourcePrivateSettingsProc>, const SetSourcePrivateSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetSourcePrivateSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(source);
-	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->sourceSettings);
+	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(*source);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req.sourceSettings);
 
 	// Always overlays to prevent destroying internal source data unintentionally
 	obs_data_apply(privateSettings, newSettings);
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Sources, SourcesRequestProcedures, SourcesPrivateRequestProcedures)
