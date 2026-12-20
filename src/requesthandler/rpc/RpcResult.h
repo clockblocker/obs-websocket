@@ -20,12 +20,12 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <variant>
 
 #include <obs.hpp>
 
@@ -44,34 +44,70 @@ struct RpcError {
 };
 
 /// Move-friendly Result<T, RpcError> for typed OBS request handlers and resource
-/// acquisition helpers. Eliminates out-param `statusCode` / `comment` boilerplate.
+/// acquisition helpers. Uses a direct tagged union (rather than std::variant) to
+/// avoid indirect __do_visit destruction tables and allow LLVM SROA across inlined
+/// handler dispatch, and takes values by rvalue/in-place reference to avoid double moves.
 template <class T>
 class RpcResult {
 public:
 	using value_type = T;
 
-	RpcResult(T value) noexcept(std::is_nothrow_move_constructible_v<T>) : storage_(std::move(value)) {}
-	RpcResult(RpcError err) noexcept : storage_(std::move(err)) {}
+	RpcResult(T &&value) noexcept(std::is_nothrow_move_constructible_v<T>) : hasValue_(true)
+	{
+		std::construct_at(&value_, std::move(value));
+	}
+	template <class... Args>
+	explicit RpcResult(std::in_place_t, Args &&...args) noexcept(std::is_nothrow_constructible_v<T, Args...>)
+		: hasValue_(true)
+	{
+		std::construct_at(&value_, std::forward<Args>(args)...);
+	}
+	RpcResult(RpcError &&err) noexcept : hasValue_(false) { std::construct_at(&error_, std::move(err)); }
 	RpcResult() noexcept
 		requires std::is_same_v<T, Protocol::EmptyPayload>
-		: storage_(Protocol::EmptyPayload{})
+		: hasValue_(true)
 	{
+		std::construct_at(&value_);
 	}
 
-	explicit operator bool() const noexcept { return storage_.index() == 0; }
-	bool has_value() const noexcept { return storage_.index() == 0; }
+	RpcResult(RpcResult &&other) noexcept(std::is_nothrow_move_constructible_v<T>) : hasValue_(other.hasValue_)
+	{
+		if (hasValue_) [[likely]]
+			std::construct_at(&value_, std::move(other.value_));
+		else
+			std::construct_at(&error_, std::move(other.error_));
+	}
 
-	T &operator*() & noexcept { return *std::get_if<0>(&storage_); }
-	const T &operator*() const & noexcept { return *std::get_if<0>(&storage_); }
-	T &&operator*() && noexcept { return std::move(*std::get_if<0>(&storage_)); }
-	T *operator->() noexcept { return std::get_if<0>(&storage_); }
-	const T *operator->() const noexcept { return std::get_if<0>(&storage_); }
+	RpcResult(const RpcResult &) = delete;
+	RpcResult &operator=(const RpcResult &) = delete;
+	RpcResult &operator=(RpcResult &&) = delete;
 
-	const RpcError &error() const & noexcept { return *std::get_if<1>(&storage_); }
-	RpcError &&error() && noexcept { return std::move(*std::get_if<1>(&storage_)); }
+	~RpcResult()
+	{
+		if (hasValue_) [[likely]]
+			std::destroy_at(&value_);
+		else
+			std::destroy_at(&error_);
+	}
+
+	explicit operator bool() const noexcept { return hasValue_; }
+	bool has_value() const noexcept { return hasValue_; }
+
+	T &operator*() & noexcept { return value_; }
+	const T &operator*() const & noexcept { return value_; }
+	T &&operator*() && noexcept { return std::move(value_); }
+	T *operator->() noexcept { return &value_; }
+	const T *operator->() const noexcept { return &value_; }
+
+	const RpcError &error() const & noexcept { return error_; }
+	RpcError &&error() && noexcept { return std::move(error_); }
 
 private:
-	std::variant<T, RpcError> storage_;
+	union {
+		T value_;
+		RpcError error_;
+	};
+	bool hasValue_;
 };
 
 /// Extracts a borrowed `const std::string*` from an optional validated string.
@@ -113,6 +149,13 @@ template <class ReqT>
 inline RpcResult<OBSCanvasAutoRelease> TryAcquireCanvas(const ReqT &req)
 {
 	return detail::TryAcquireCanvas(OptionalStringPtr(req.canvasUuid));
+}
+
+inline RpcResult<OBSSourceAutoRelease> TryAcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+							const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+							std::string_view nameKeyName, std::string_view uuidKeyName)
+{
+	return detail::TryAcquireSource(canvasUuid, sourceName, sourceUuid, canvasUuidKeyName, nameKeyName, uuidKeyName);
 }
 
 template <class ReqT>
