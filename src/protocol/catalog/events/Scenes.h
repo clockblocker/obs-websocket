@@ -24,90 +24,49 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<SceneCreatedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Name of the new scene"},
-		{.name = "sceneUuid", .description = "UUID of the new scene"},
-		{.name = "isGroup", .description = "Whether the new scene is a group"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneRemovedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Name of the removed scene"},
-		{.name = "sceneUuid", .description = "UUID of the removed scene"},
-		{.name = "isGroup", .description = "Whether the scene was a group"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneNameChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneUuid", .description = "UUID of the scene"},
-		{.name = "oldSceneName", .description = "Old name of the scene"},
-		{.name = "sceneName", .description = "New name of the scene"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentProgramSceneChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Name of the scene that was switched to"},
-		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentPreviewSceneChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Name of the scene that was switched to"},
-		{.name = "sceneUuid", .description = "UUID of the scene that was switched to"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneListChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "scenes", .description = "Updated array of scenes"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<SceneCreatedEvent>)
-{
-	return {.description = "A new scene has been created.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SceneRemovedEvent>)
-{
-	return {.description = "A scene has been removed.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SceneNameChangedEvent>)
-{
-	return {.description = "The name of a scene has changed.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentProgramSceneChangedEvent>)
-{
-	return {.description = "The current program scene has changed.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentPreviewSceneChangedEvent>)
-{
-	return {.description = "The current preview scene has changed.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<SceneListChangedEvent>)
-{
-	return {.description = "The list of scenes has changed.\n\nTODO: Make OBS fire this event when scenes are reordered.",
-		.category = "scenes", .complexity = 2};
-}
+struct ScenesEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("scenes");
+		return rfl::doc_section(
+			d.proc<SceneCreatedEvent>(
+				{.description = "A new scene has been created.", .complexity = 2},
+				rfl::data_fields({
+					{"sceneName", "Name of the new scene"},
+					{"sceneUuid", "UUID of the new scene"},
+					{"isGroup", "Whether the new scene is a group"},
+				})),
+			d.proc<SceneRemovedEvent>(
+				{.description = "A scene has been removed.", .complexity = 2},
+				rfl::data_fields({
+					{"sceneName", "Name of the removed scene"},
+					{"sceneUuid", "UUID of the removed scene"},
+					{"isGroup", "Whether the scene was a group"},
+				})),
+			d.proc<SceneNameChangedEvent>(
+				{.description = "The name of a scene has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"sceneUuid", "UUID of the scene"},
+					{"oldSceneName", "Old name of the scene"},
+					{"sceneName", "New name of the scene"},
+				})),
+			d.proc<CurrentProgramSceneChangedEvent>(
+				{.description = "The current program scene has changed."},
+				rfl::data_fields({
+					{"sceneName", "Name of the scene that was switched to"},
+					{"sceneUuid", "UUID of the scene that was switched to"},
+				})),
+			d.proc<CurrentPreviewSceneChangedEvent>(
+				{.description = "The current preview scene has changed."},
+				rfl::data_fields({
+					{"sceneName", "Name of the scene that was switched to"},
+					{"sceneUuid", "UUID of the scene that was switched to"},
+				})),
+			d.proc<SceneListChangedEvent>(
+				{.description = "The list of scenes has changed.\n\nTODO: Make OBS fire this event when scenes are reordered.", .complexity = 2},
+				rfl::data_fields({
+					{"scenes", "Updated array of scenes"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

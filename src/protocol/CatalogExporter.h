@@ -23,10 +23,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 // OBS-owned protocol.json catalog exporter
 // ============================================================================
 // Traverses `ObsApi` (enums, procedures, events, and DTO fields) strictly
-// through public `reflect-cpp` APIs (`<rfl/introspect.hpp>`,
-// `<rfl/WireMetadata.hpp>`, `<rfl/Documentation.hpp>` via `rfl::CatalogDocs`,
-// `rfl::rpc::ProcedureTraits`, `rfl::get_enum_wire_names`; zero `rfl::internal::`,
-// zero JSON Schema serialize-and-reparse).
+// through public `reflect-cpp` APIs (`<rfl/introspect.hpp>` `WireTypeInfo`,
+// `<rfl/WireMetadata.hpp>`, `<rfl/DocCatalog.hpp>` via `ObsCatalog` /
+// `rfl::CatalogDocs`, `rfl::rpc::ProcedureTraits`, `rfl::get_enum_wire_names`;
+// zero `rfl::internal::`, zero private type-trait detectors, zero JSON Schema
+// serialize-and-reparse).
 //
 // OBS owns all protocol.json formatting conventions:
 //   - `valueType` (`String`, `Number`, `Boolean`, `Object`, `Array<Object>`,
@@ -50,9 +51,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <variant>
 #include <vector>
 
-#include <rfl/Literal.hpp>
-#include <rfl/NamedTuple.hpp>
-#include <rfl/Object.hpp>
 #include <rfl/Present.hpp>
 #include <rfl/enums.hpp>
 #include <rfl/introspect.hpp>
@@ -141,71 +139,31 @@ inline bool is_deprecated_version(int contractRpcVersion) noexcept
 	return contractRpcVersion != -1;
 }
 
-namespace detail {
-
-template <class T>
-struct is_std_vector : std::false_type {};
-
-template <class T, class Alloc>
-struct is_std_vector<std::vector<T, Alloc>> : std::true_type {
-	using element_type = T;
-};
-
-template <class T>
-struct is_rfl_literal : std::false_type {};
-
-template <auto... Names>
-struct is_rfl_literal<rfl::Literal<Names...>> : std::true_type {};
-
-template <class T>
-struct is_rfl_object : std::false_type {};
-
-template <class V>
-struct is_rfl_object<rfl::Object<V>> : std::true_type {};
-
-template <class T>
-struct is_rfl_named_tuple : std::false_type {};
-
-template <class... Fs>
-struct is_rfl_named_tuple<rfl::NamedTuple<Fs...>> : std::true_type {};
-
-template <class T>
-inline constexpr bool is_reflected_struct_v =
-	std::is_class_v<T> && !std::is_same_v<T, std::string> && !std::is_same_v<T, rfl::json::Raw> &&
-	!std::is_same_v<T, rfl::Generic> && !std::is_same_v<T, rfl::Nothing> && !is_std_vector<T>::value &&
-	!is_rfl_literal<T>::value && !is_rfl_object<T>::value;
-
-} // namespace detail
-
 template <class ValidatedT, class ValueT>
 constexpr std::string_view obs_value_type_name() noexcept
 {
 	using V = std::remove_cvref_t<ValidatedT>;
-	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<ValueT>>;
+	using WI = rfl::WireTypeInfo<ValueT>;
 
 	// Validated dynamic JSON objects map to "Object" (distinct from bare Raw/Generic -> "Any")
 	if constexpr (std::is_same_v<V, RawJsonObject> || std::is_same_v<V, NonEmptyRawJsonObject>) {
 		return "Object";
-	} else if constexpr (std::is_same_v<V, NonNullRawJson> || std::is_same_v<U, rfl::json::Raw> ||
-			     std::is_same_v<U, rfl::Generic>) {
+	} else if constexpr (std::is_same_v<V, NonNullRawJson> || WI::is_any) {
 		return "Any";
-	} else if constexpr (std::is_same_v<U, bool>) {
+	} else if constexpr (WI::is_boolean) {
 		return "Boolean";
-	} else if constexpr (std::is_arithmetic_v<U>) {
+	} else if constexpr (WI::is_number) {
 		return "Number";
-	} else if constexpr (std::is_same_v<U, std::string> || std::is_enum_v<U> || detail::is_rfl_literal<U>::value) {
+	} else if constexpr (WI::is_string || WI::is_enum || WI::is_literal) {
 		return "String";
-	} else if constexpr (detail::is_std_vector<U>::value) {
-		using Elem = typename detail::is_std_vector<U>::element_type;
-		using ElemInfo = rfl::FieldTypeInfo<Elem>;
-		using ElemVal = rfl::unwrap_readonly_t<typename ElemInfo::ValueType>;
-		if constexpr (std::is_same_v<ElemVal, std::string> || std::is_enum_v<ElemVal>) {
+	} else if constexpr (WI::is_array) {
+		if constexpr (WI::element_kind == rfl::WireTypeKind::String ||
+			      WI::element_kind == rfl::WireTypeKind::Enum) {
 			return "Array<String>";
 		} else {
 			return "Array<Object>";
 		}
-	} else if constexpr (detail::is_rfl_object<U>::value || detail::is_rfl_named_tuple<U>::value ||
-			     detail::is_reflected_struct_v<U>) {
+	} else if constexpr (WI::is_object_like) {
 		return "Object";
 	} else {
 		return "Any";
@@ -325,7 +283,7 @@ struct StructFieldTable<Struct, false> {
 			valueBounds = SharedValueBounds<typename Info::ValidatedType>::ptr;
 		}
 
-		constexpr auto extra = find_field_catalog_extra<U>(wireName);
+		constexpr auto extra = ObsCatalog::find_field_extra<U, FieldCatalogExtra>(wireName);
 		constexpr bool hidden = extra && extra->hiddenFromCatalog;
 		const bool isOptional =
 			(extra && extra->forceRequiredInCatalog) ? false : (pres != rfl::FieldPresence::Required);
@@ -335,7 +293,7 @@ struct StructFieldTable<Struct, false> {
 
 		const CatalogFieldSpec *nestedData = nullptr;
 		std::size_t nestedSize = 0;
-		if constexpr (extra && extra->expandNested && is_reflected_struct_v<typename Info::ValueType>) {
+		if constexpr (extra && extra->expandNested && rfl::is_reflected_struct_v<typename Info::ValueType>) {
 			using NestedTable = StructFieldTable<typename Info::ValueType>;
 			nestedData = NestedTable::data;
 			nestedSize = NestedTable::size;
@@ -434,11 +392,11 @@ consteval RequestExportEntry make_request_entry() noexcept
 	using Traits = rfl::rpc::ProcedureTraits<Proc>;
 	using ReqTable = StructFieldTable<typename Traits::Payload>;
 	using RespTable = StructFieldTable<typename Traits::Success>;
-	constexpr std::span<const rfl::FieldDoc> overrides = RequestFieldDocOverrides<Proc>::fields;
-	constexpr std::span<const std::string_view> hiddenFields = RequestHiddenFields<Proc>::fields;
+	constexpr std::span<const rfl::FieldDoc> overrides = ObsCatalog::req_overrides<Proc>();
+	constexpr std::span<const std::string_view> hiddenFields = ObsCatalog::hidden_req_fields<Proc>();
 	return RequestExportEntry{
 		.requestType = Traits::name(),
-		.meta = &RequestContract<Proc>::meta,
+		.meta = &ObsCatalog::proc_meta<Proc>(),
 		.reqFields = ReqTable::data,
 		.reqFieldCount = ReqTable::size,
 		.reqFieldDocOverrides = overrides.empty() ? nullptr : overrides.data(),
@@ -455,7 +413,7 @@ consteval EventExportEntry make_event_entry() noexcept
 {
 	using DataTable = StructFieldTable<typename EventProc::Data>;
 	return EventExportEntry{
-		.meta = &EventContract<EventProc>::meta,
+		.meta = &EventContract<EventProc, ObsCatalog>::meta,
 		.dataFields = DataTable::data,
 		.dataFieldCount = DataTable::size,
 	};

@@ -24,30 +24,21 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<StudioModeStateChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "studioModeEnabled", .description = "True == Enabled, False == Disabled"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ScreenshotSavedEventData>)
-{
-	return rfl::doc({
-		{.name = "savedScreenshotPath", .description = "Path of the saved image file"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<StudioModeStateChangedEvent>)
-{
-	return {.description = "Studio mode has been enabled or disabled.",
-		.category = "ui"};
-}
-
-consteval ContractDoc Describe(DocFor<ScreenshotSavedEvent>)
-{
-	return {.description = "A screenshot has been saved.\n\nNote: Triggered for the screenshot feature available in `Settings -> Hotkeys -> Screenshot Output` ONLY.\nApplications using `Get/SaveSourceScreenshot` should implement a `CustomEvent` if this kind of inter-client\ncommunication is desired.",
-		.category = "ui", .complexity = 2, .initialVersion = "5.1.0"};
-}
+struct UiEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("ui");
+		return rfl::doc_section(
+			d.proc<StudioModeStateChangedEvent>(
+				{.description = "Studio mode has been enabled or disabled."},
+				rfl::data_fields({
+					{"studioModeEnabled", "True == Enabled, False == Disabled"},
+				})),
+			d.proc<ScreenshotSavedEvent>(
+				{.description = "A screenshot has been saved.\n\nNote: Triggered for the screenshot feature available in `Settings -> Hotkeys -> Screenshot Output` ONLY.\nApplications using `Get/SaveSourceScreenshot` should implement a `CustomEvent` if this kind of inter-client\ncommunication is desired.", .complexity = 2, .initialVersion = "5.1.0"},
+				rfl::data_fields({
+					{"savedScreenshotPath", "Path of the saved image file"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

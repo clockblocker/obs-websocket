@@ -19,111 +19,52 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-
 #include "../../procedures/Record.h"
 #include "../CatalogMeta.h"
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetRecordStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-		{.name = "outputPaused", .description = "Whether the output is paused"},
-		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
-		{.name = "outputDuration", .description = "Current duration in milliseconds for the output"},
-		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleRecordResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "The new active state of the output"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<StopRecordResponse>)
-{
-	return rfl::doc({
-		{.name = "outputPath", .description = "File name for the saved recording"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleRecordPauseResponse>)
-{
-	return rfl::doc({
-		{.name = "outputPaused", .description = "Whether the recording output is now paused"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CreateRecordChapterRequest>)
-{
-	return rfl::doc({
-		{.name = "chapterName", .description = "Name of the new chapter"},
-	});
-}
-
-template <>
-struct FieldCatalogExtras<ToggleRecordPauseResponse> {
-	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
-		{.wireName = "outputPaused", .hiddenFromCatalog = true},
-	}};
+struct RecordRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("record");
+		return rfl::doc_section(
+			d.proc<GetRecordStatusProc>(
+				{.description = "Gets the status of the record output.", .complexity = 2},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+					{"outputPaused", "Whether the output is paused"},
+					{"outputTimecode", "Current formatted timecode string for the output"},
+					{"outputDuration", "Current duration in milliseconds for the output"},
+					{"outputBytes", "Number of bytes sent by the output"},
+				})),
+			d.proc<ToggleRecordProc>(
+				{.description = "Toggles the status of the record output."},
+				rfl::resp_fields({
+					{"outputActive", "The new active state of the output"},
+				})),
+			d.proc<StartRecordProc>({.description = "Starts the record output."}),
+			d.proc<StopRecordProc>(
+				{.description = "Stops the record output."},
+				rfl::resp_fields({
+					{"outputPath", "File name for the saved recording"},
+				})),
+			d.proc<ToggleRecordPauseProc>(
+				{.description = "Toggles pause on the record output."},
+				rfl::resp_fields({
+					{"outputPaused", "Whether the recording output is now paused"},
+				}),
+				d.resp_extras({
+					{.wireName = "outputPaused", .hiddenFromCatalog = true},
+				})),
+			d.proc<PauseRecordProc>({.description = "Pauses the record output."}),
+			d.proc<ResumeRecordProc>({.description = "Resumes the record output."}),
+			d.proc<SplitRecordFileProc>({.description = "Splits the current file being recorded into a new file.", .complexity = 2, .initialVersion = "5.5.0"}),
+			d.proc<CreateRecordChapterProc>(
+				{.description = "Adds a new chapter marker to the file currently being recorded.\n\nNote: As of OBS 30.2.0, the only file format supporting this feature is Hybrid MP4.", .complexity = 2, .initialVersion = "5.5.0"},
+				rfl::req_fields({
+					{"chapterName", "Name of the new chapter"},
+				})));
+	}();
 };
-
-consteval ContractDoc Describe(DocFor<GetRecordStatusProc>)
-{
-	return {.description = "Gets the status of the record output.",
-		.category = "record", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleRecordProc>)
-{
-	return {.description = "Toggles the status of the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<StartRecordProc>)
-{
-	return {.description = "Starts the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<StopRecordProc>)
-{
-	return {.description = "Stops the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleRecordPauseProc>)
-{
-	return {.description = "Toggles pause on the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<PauseRecordProc>)
-{
-	return {.description = "Pauses the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<ResumeRecordProc>)
-{
-	return {.description = "Resumes the record output.",
-		.category = "record"};
-}
-
-consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
-{
-	return {.description = "Splits the current file being recorded into a new file.",
-		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
-}
-
-consteval ContractDoc Describe(DocFor<CreateRecordChapterProc>)
-{
-	return {.description = "Adds a new chapter marker to the file currently being recorded.\n\nNote: As of OBS 30.2.0, the only file format supporting this feature is Hybrid MP4.",
-		.category = "record", .complexity = 2, .initialVersion = "5.5.0"};
-}
 
 } // namespace ObsWebSocket::Protocol

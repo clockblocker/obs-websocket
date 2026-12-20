@@ -19,80 +19,49 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-
 #include "../../procedures/MediaInputs.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetMediaInputStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "mediaState", .description = "State of the media input"},
-		{.name = "mediaDuration", .description = "Total duration of the playing media in milliseconds. `null` if not playing"},
-		{.name = "mediaCursor", .description = "Position of the cursor in milliseconds. `null` if not playing"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SetMediaInputCursorRequest>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the media input"},
-		{.name = "inputUuid", .description = "UUID of the media input"},
-		{.name = "mediaCursor", .description = "New cursor position to set"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<OffsetMediaInputCursorRequest>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the media input"},
-		{.name = "inputUuid", .description = "UUID of the media input"},
-		{.name = "mediaCursorOffset", .description = "Value to offset the current cursor position by"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<TriggerMediaInputActionRequest>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the media input"},
-		{.name = "inputUuid", .description = "UUID of the media input"},
-		{.name = "mediaAction", .description = "Identifier of the `ObsMediaInputAction` enum"},
-	});
-}
-
-template <>
-struct RequestFieldDocOverrides<GetMediaInputStatusProc> {
-	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Name of the media input"},
-		{.name = "inputUuid", .description = "UUID of the media input"},
-	}};
+struct MediaInputsRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("media inputs");
+		return rfl::doc_section(
+			d.proc<GetMediaInputStatusProc>(
+				{.description = "Gets the status of a media input.\n\nMedia States:\n\n- `OBS_MEDIA_STATE_NONE`\n- `OBS_MEDIA_STATE_PLAYING`\n- `OBS_MEDIA_STATE_OPENING`\n- `OBS_MEDIA_STATE_BUFFERING`\n- `OBS_MEDIA_STATE_PAUSED`\n- `OBS_MEDIA_STATE_STOPPED`\n- `OBS_MEDIA_STATE_ENDED`\n- `OBS_MEDIA_STATE_ERROR`", .complexity = 2},
+				rfl::resp_fields({
+					{"mediaState", "State of the media input"},
+					{"mediaDuration", "Total duration of the playing media in milliseconds. `null` if not playing"},
+					{"mediaCursor", "Position of the cursor in milliseconds. `null` if not playing"},
+				}),
+				rfl::req_overrides({
+					{"inputName", "Name of the media input"},
+					{"inputUuid", "UUID of the media input"},
+				})),
+			d.proc<SetMediaInputCursorProc>(
+				{.description = "Sets the cursor position of a media input.\n\nThis request does not perform bounds checking of the cursor position.", .complexity = 2},
+				rfl::req_fields({
+					{"inputName", "Name of the media input"},
+					{"inputUuid", "UUID of the media input"},
+					{"mediaCursor", "New cursor position to set"},
+				})),
+			d.proc<OffsetMediaInputCursorProc>(
+				{.description = "Offsets the current cursor position of a media input by the specified value.\n\nThis request does not perform bounds checking of the cursor position.", .complexity = 2},
+				rfl::req_fields({
+					{"inputName", "Name of the media input"},
+					{"inputUuid", "UUID of the media input"},
+					{"mediaCursorOffset", "Value to offset the current cursor position by"},
+				})),
+			d.proc<TriggerMediaInputActionProc>(
+				{.description = "Triggers an action on a media input.", .complexity = 2},
+				rfl::req_fields({
+					{"inputName", "Name of the media input"},
+					{"inputUuid", "UUID of the media input"},
+					{"mediaAction", "Identifier of the `ObsMediaInputAction` enum"},
+				})));
+	}();
 };
-
-consteval ContractDoc Describe(DocFor<GetMediaInputStatusProc>)
-{
-	return {.description = "Gets the status of a media input.\n\nMedia States:\n\n- `OBS_MEDIA_STATE_NONE`\n- `OBS_MEDIA_STATE_PLAYING`\n- `OBS_MEDIA_STATE_OPENING`\n- `OBS_MEDIA_STATE_BUFFERING`\n- `OBS_MEDIA_STATE_PAUSED`\n- `OBS_MEDIA_STATE_STOPPED`\n- `OBS_MEDIA_STATE_ENDED`\n- `OBS_MEDIA_STATE_ERROR`",
-		.category = "media inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SetMediaInputCursorProc>)
-{
-	return {.description = "Sets the cursor position of a media input.\n\nThis request does not perform bounds checking of the cursor position.",
-		.category = "media inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<OffsetMediaInputCursorProc>)
-{
-	return {.description = "Offsets the current cursor position of a media input by the specified value.\n\nThis request does not perform bounds checking of the cursor position.",
-		.category = "media inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<TriggerMediaInputActionProc>)
-{
-	return {.description = "Triggers an action on a media input.",
-		.category = "media inputs", .complexity = 2};
-}
 
 } // namespace ObsWebSocket::Protocol

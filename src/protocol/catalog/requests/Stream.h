@@ -24,62 +24,35 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetStreamStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-		{.name = "outputReconnecting", .description = "Whether the output is currently reconnecting"},
-		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
-		{.name = "outputDuration", .description = "Current duration in milliseconds for the output"},
-		{.name = "outputCongestion", .description = "Congestion of the output"},
-		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
-		{.name = "outputSkippedFrames", .description = "Number of frames skipped by the output's process"},
-		{.name = "outputTotalFrames", .description = "Total number of frames delivered by the output's process"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleStreamResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "New state of the stream output"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SendStreamCaptionRequest>)
-{
-	return rfl::doc({
-		{.name = "captionText", .description = "Caption text"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<GetStreamStatusProc>)
-{
-	return {.description = "Gets the status of the stream output.",
-		.category = "stream", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleStreamProc>)
-{
-	return {.description = "Toggles the status of the stream output.",
-		.category = "stream"};
-}
-
-consteval ContractDoc Describe(DocFor<StartStreamProc>)
-{
-	return {.description = "Starts the stream output.",
-		.category = "stream"};
-}
-
-consteval ContractDoc Describe(DocFor<StopStreamProc>)
-{
-	return {.description = "Stops the stream output.",
-		.category = "stream"};
-}
-
-consteval ContractDoc Describe(DocFor<SendStreamCaptionProc>)
-{
-	return {.description = "Sends CEA-608 caption text over the stream output.",
-		.category = "stream", .complexity = 2};
-}
+struct StreamRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("stream");
+		return rfl::doc_section(
+			d.proc<GetStreamStatusProc>(
+				{.description = "Gets the status of the stream output.", .complexity = 2},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+					{"outputReconnecting", "Whether the output is currently reconnecting"},
+					{"outputTimecode", "Current formatted timecode string for the output"},
+					{"outputDuration", "Current duration in milliseconds for the output"},
+					{"outputCongestion", "Congestion of the output"},
+					{"outputBytes", "Number of bytes sent by the output"},
+					{"outputSkippedFrames", "Number of frames skipped by the output's process"},
+					{"outputTotalFrames", "Total number of frames delivered by the output's process"},
+				})),
+			d.proc<ToggleStreamProc>(
+				{.description = "Toggles the status of the stream output."},
+				rfl::resp_fields({
+					{"outputActive", "New state of the stream output"},
+				})),
+			d.proc<StartStreamProc>({.description = "Starts the stream output."}),
+			d.proc<StopStreamProc>({.description = "Stops the stream output."}),
+			d.proc<SendStreamCaptionProc>(
+				{.description = "Sends CEA-608 caption text over the stream output.", .complexity = 2},
+				rfl::req_fields({
+					{"captionText", "Caption text"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

@@ -24,95 +24,54 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<SourceFilterListReindexedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "Name of the source"},
-		{.name = "filters", .description = "Array of filter objects"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterCreatedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "Name of the source the filter was added to"},
-		{.name = "filterName", .description = "Name of the filter"},
-		{.name = "filterKind", .description = "The kind of the filter"},
-		{.name = "filterIndex", .description = "Index position of the filter"},
-		{.name = "filterSettings", .description = "The settings configured to the filter when it was created"},
-		{.name = "defaultFilterSettings", .description = "The default settings for the filter"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterRemovedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "Name of the source the filter was on"},
-		{.name = "filterName", .description = "Name of the filter"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterNameChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "The source the filter is on"},
-		{.name = "oldFilterName", .description = "Old name of the filter"},
-		{.name = "filterName", .description = "New name of the filter"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterSettingsChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "Name of the source the filter is on"},
-		{.name = "filterName", .description = "Name of the filter"},
-		{.name = "filterSettings", .description = "New settings object of the filter"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterEnableStateChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sourceName", .description = "Name of the source the filter is on"},
-		{.name = "filterName", .description = "Name of the filter"},
-		{.name = "filterEnabled", .description = "Whether the filter is enabled"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterListReindexedEvent>)
-{
-	return {.description = "A source's filter list has been reindexed.",
-		.category = "filters", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterCreatedEvent>)
-{
-	return {.description = "A filter has been added to a source.",
-		.category = "filters", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterRemovedEvent>)
-{
-	return {.description = "A filter has been removed from a source.",
-		.category = "filters", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterNameChangedEvent>)
-{
-	return {.description = "The name of a source filter has changed.",
-		.category = "filters", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterSettingsChangedEvent>)
-{
-	return {.description = "An source filter's settings have changed (been updated).",
-		.category = "filters", .complexity = 3, .initialVersion = "5.4.0"};
-}
-
-consteval ContractDoc Describe(DocFor<SourceFilterEnableStateChangedEvent>)
-{
-	return {.description = "A source filter's enable state has changed.",
-		.category = "filters", .complexity = 3};
-}
+struct FiltersEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("filters");
+		return rfl::doc_section(
+			d.proc<SourceFilterListReindexedEvent>(
+				{.description = "A source's filter list has been reindexed.", .complexity = 3},
+				rfl::data_fields({
+					{"sourceName", "Name of the source"},
+					{"filters", "Array of filter objects"},
+				})),
+			d.proc<SourceFilterCreatedEvent>(
+				{.description = "A filter has been added to a source.", .complexity = 2},
+				rfl::data_fields({
+					{"sourceName", "Name of the source the filter was added to"},
+					{"filterName", "Name of the filter"},
+					{"filterKind", "The kind of the filter"},
+					{"filterIndex", "Index position of the filter"},
+					{"filterSettings", "The settings configured to the filter when it was created"},
+					{"defaultFilterSettings", "The default settings for the filter"},
+				})),
+			d.proc<SourceFilterRemovedEvent>(
+				{.description = "A filter has been removed from a source.", .complexity = 2},
+				rfl::data_fields({
+					{"sourceName", "Name of the source the filter was on"},
+					{"filterName", "Name of the filter"},
+				})),
+			d.proc<SourceFilterNameChangedEvent>(
+				{.description = "The name of a source filter has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"sourceName", "The source the filter is on"},
+					{"oldFilterName", "Old name of the filter"},
+					{"filterName", "New name of the filter"},
+				})),
+			d.proc<SourceFilterSettingsChangedEvent>(
+				{.description = "An source filter's settings have changed (been updated).", .complexity = 3, .initialVersion = "5.4.0"},
+				rfl::data_fields({
+					{"sourceName", "Name of the source the filter is on"},
+					{"filterName", "Name of the filter"},
+					{"filterSettings", "New settings object of the filter"},
+				})),
+			d.proc<SourceFilterEnableStateChangedEvent>(
+				{.description = "A source filter's enable state has changed.", .complexity = 3},
+				rfl::data_fields({
+					{"sourceName", "Name of the source the filter is on"},
+					{"filterName", "Name of the filter"},
+					{"filterEnabled", "Whether the filter is enabled"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

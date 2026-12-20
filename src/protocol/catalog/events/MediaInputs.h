@@ -24,47 +24,30 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<MediaInputPlaybackStartedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<MediaInputPlaybackEndedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<MediaInputActionTriggeredEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "mediaAction", .description = "Action performed on the input. See `ObsMediaInputAction` enum"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<MediaInputPlaybackStartedEvent>)
-{
-	return {.description = "A media input has started playing.",
-		.category = "media inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<MediaInputPlaybackEndedEvent>)
-{
-	return {.description = "A media input has finished playing.",
-		.category = "media inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<MediaInputActionTriggeredEvent>)
-{
-	return {.description = "An action has been performed on an input.",
-		.category = "media inputs", .complexity = 2};
-}
+struct MediaInputsEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("media inputs");
+		return rfl::doc_section(
+			d.proc<MediaInputPlaybackStartedEvent>(
+				{.description = "A media input has started playing.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+				})),
+			d.proc<MediaInputPlaybackEndedEvent>(
+				{.description = "A media input has finished playing.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+				})),
+			d.proc<MediaInputActionTriggeredEvent>(
+				{.description = "An action has been performed on an input.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"mediaAction", "Action performed on the input. See `ObsMediaInputAction` enum"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

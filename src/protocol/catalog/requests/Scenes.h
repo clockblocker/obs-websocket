@@ -19,220 +19,108 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-#include <string_view>
-
 #include "../../procedures/Scenes.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetSceneListRequest>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the scenes are in"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetSceneListResponse>)
-{
-	return rfl::doc({
-		{.name = "currentProgramSceneName", .description = "Current program scene name. Can be `null` if non-main canvas or internal state desync"},
-		{.name = "currentProgramSceneUuid", .description = "Current program scene UUID. Can be `null` if non-main canvas or internal state desync"},
-		{.name = "currentPreviewSceneName", .description = "Current preview scene name. `null` if not in studio mode or non-main canvas"},
-		{.name = "currentPreviewSceneUuid", .description = "Current preview scene UUID. `null` if not in studio mode or non-main canvas"},
-		{.name = "scenes", .description = "Array of scenes"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetGroupListRequest>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the groups are in"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetGroupListResponse>)
-{
-	return rfl::doc({
-		{.name = "groups", .description = "Array of group names"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetCurrentProgramSceneResponse>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Current program scene name"},
-		{.name = "sceneUuid", .description = "Current program scene UUID"},
-		{.name = "currentProgramSceneName", .description = "Current program scene name (Deprecated)"},
-		{.name = "currentProgramSceneUuid", .description = "Current program scene UUID (Deprecated)"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetCurrentPreviewSceneResponse>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Current preview scene name"},
-		{.name = "sceneUuid", .description = "Current preview scene UUID"},
-		{.name = "currentPreviewSceneName", .description = "Current preview scene name"},
-		{.name = "currentPreviewSceneUuid", .description = "Current preview scene UUID"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CreateSceneRequest>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas to create the new scene in. Leave default to assume main canvas"},
-		{.name = "sceneName", .description = "Name for the new scene"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CreateSceneResponse>)
-{
-	return rfl::doc({
-		{.name = "sceneUuid", .description = "UUID of the created scene"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SetSceneNameRequest>)
-{
-	return rfl::doc({
-		{.name = "sceneName", .description = "Name of the scene to be renamed"},
-		{.name = "sceneUuid", .description = "UUID of the scene to be renamed"},
-		{.name = "newSceneName", .description = "New name for the scene"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetSceneSceneTransitionOverrideResponse>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Name of the overridden scene transition, else `null`"},
-		{.name = "transitionDuration", .description = "Duration of the overridden scene transition, else `null`"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SetSceneSceneTransitionOverrideRequest>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Name of the scene transition to use as override. Specify `null` to remove"},
-		{.name = "transitionDuration", .description = "Duration to use for any overridden transition. Specify `null` to remove"},
-	});
-}
-
-template <>
-struct RequestFieldDocOverrides<SetCurrentProgramSceneProc> {
-	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
-		{.name = "sceneName", .description = "Scene name to set as the current program scene"},
-		{.name = "sceneUuid", .description = "Scene UUID to set as the current program scene"},
-	}};
+struct ScenesRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("scenes");
+		return rfl::doc_section(
+			d.proc<GetSceneListProc>(
+				{.description = "Gets an array of scenes in OBS.", .complexity = 2},
+				rfl::req_fields({
+					{"canvasUuid", "UUID of the canvas the scenes are in"},
+				}),
+				rfl::resp_fields({
+					{"currentProgramSceneName", "Current program scene name. Can be `null` if non-main canvas or internal state desync"},
+					{"currentProgramSceneUuid", "Current program scene UUID. Can be `null` if non-main canvas or internal state desync"},
+					{"currentPreviewSceneName", "Current preview scene name. `null` if not in studio mode or non-main canvas"},
+					{"currentPreviewSceneUuid", "Current preview scene UUID. `null` if not in studio mode or non-main canvas"},
+					{"scenes", "Array of scenes"},
+				})),
+			d.proc<GetGroupListProc>(
+				{.description = "Gets an array of all groups in OBS.\n\nGroups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.", .complexity = 2},
+				rfl::req_fields({
+					{"canvasUuid", "UUID of the canvas the groups are in"},
+				}),
+				rfl::resp_fields({
+					{"groups", "Array of group names"},
+				}),
+				d.req_extras({
+					{.wireName = "canvasUuid", .hiddenFromCatalog = true},
+				})),
+			d.proc<GetCurrentProgramSceneProc>(
+				{.description = "Gets the current program scene.\n\nNote 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.\n\nNote 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases."},
+				rfl::resp_fields({
+					{"sceneName", "Current program scene name"},
+					{"sceneUuid", "Current program scene UUID"},
+					{"currentProgramSceneName", "Current program scene name (Deprecated)"},
+					{"currentProgramSceneUuid", "Current program scene UUID (Deprecated)"},
+				})),
+			d.proc<SetCurrentProgramSceneProc>(
+				{.description = "Sets the current program scene."},
+				rfl::req_overrides({
+					{"sceneName", "Scene name to set as the current program scene"},
+					{"sceneUuid", "Scene UUID to set as the current program scene"},
+				}),
+				rfl::hidden_req_fields({"canvasUuid"})),
+			d.proc<GetCurrentPreviewSceneProc>(
+				{.description = "Gets the current preview scene.\n\nOnly available when studio mode is enabled.\n\nNote: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version."},
+				rfl::resp_fields({
+					{"sceneName", "Current preview scene name"},
+					{"sceneUuid", "Current preview scene UUID"},
+					{"currentPreviewSceneName", "Current preview scene name"},
+					{"currentPreviewSceneUuid", "Current preview scene UUID"},
+				})),
+			d.proc<SetCurrentPreviewSceneProc>(
+				{.description = "Sets the current preview scene.\n\nOnly available when studio mode is enabled."},
+				rfl::req_overrides({
+					{"sceneName", "Scene name to set as the current preview scene"},
+					{"sceneUuid", "Scene UUID to set as the current preview scene"},
+				}),
+				rfl::hidden_req_fields({"canvasUuid"})),
+			d.proc<CreateSceneProc>(
+				{.description = "Creates a new scene in OBS.", .complexity = 2},
+				rfl::req_fields({
+					{"canvasUuid", "UUID of the canvas to create the new scene in. Leave default to assume main canvas"},
+					{"sceneName", "Name for the new scene"},
+				}),
+				rfl::resp_fields({
+					{"sceneUuid", "UUID of the created scene"},
+				})),
+			d.proc<RemoveSceneProc>(
+				{.description = "Removes a scene from OBS.", .complexity = 2},
+				rfl::req_overrides({
+					{"sceneName", "Name of the scene to remove"},
+					{"sceneUuid", "UUID of the scene to remove"},
+				})),
+			d.proc<SetSceneNameProc>(
+				{.description = "Sets the name of a scene (rename).", .complexity = 2},
+				rfl::req_fields({
+					{"sceneName", "Name of the scene to be renamed"},
+					{"sceneUuid", "UUID of the scene to be renamed"},
+					{"newSceneName", "New name for the scene"},
+				})),
+			d.proc<GetSceneSceneTransitionOverrideProc>(
+				{.description = "Gets the scene transition overridden for a scene.\n\nNote: A transition UUID response field is not currently able to be implemented as of 2024-1-18.", .complexity = 2},
+				rfl::resp_fields({
+					{"transitionName", "Name of the overridden scene transition, else `null`"},
+					{"transitionDuration", "Duration of the overridden scene transition, else `null`"},
+				})),
+			d.proc<SetSceneSceneTransitionOverrideProc>(
+				{.description = "Sets the scene transition overridden for a scene.", .complexity = 2},
+				rfl::req_fields({
+					{"transitionName", "Name of the scene transition to use as override. Specify `null` to remove"},
+					{"transitionDuration", "Duration to use for any overridden transition. Specify `null` to remove"},
+				}),
+				d.req_extras({
+					{.wireName = "transitionName", .optionalBehavior = "Unchanged"},
+					{.wireName = "transitionDuration", .optionalBehavior = "Unchanged"},
+				})));
+	}();
 };
-
-template <>
-struct RequestHiddenFields<SetCurrentProgramSceneProc> {
-	static constexpr std::array<std::string_view, 1> fields = {{"canvasUuid"}};
-};
-
-template <>
-struct RequestFieldDocOverrides<SetCurrentPreviewSceneProc> {
-	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
-		{.name = "sceneName", .description = "Scene name to set as the current preview scene"},
-		{.name = "sceneUuid", .description = "Scene UUID to set as the current preview scene"},
-	}};
-};
-
-template <>
-struct RequestHiddenFields<SetCurrentPreviewSceneProc> {
-	static constexpr std::array<std::string_view, 1> fields = {{"canvasUuid"}};
-};
-
-template <>
-struct RequestFieldDocOverrides<RemoveSceneProc> {
-	static constexpr std::array<rfl::FieldDoc, 2> fields = {{
-		{.name = "sceneName", .description = "Name of the scene to remove"},
-		{.name = "sceneUuid", .description = "UUID of the scene to remove"},
-	}};
-};
-
-template <>
-struct FieldCatalogExtras<GetGroupListRequest> {
-	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
-		{.wireName = "canvasUuid", .hiddenFromCatalog = true},
-	}};
-};
-
-template <>
-struct FieldCatalogExtras<SetSceneSceneTransitionOverrideRequest> {
-	static constexpr std::array<FieldCatalogExtra, 2> entries = {{
-		{.wireName = "transitionName", .optionalBehavior = "Unchanged"},
-		{.wireName = "transitionDuration", .optionalBehavior = "Unchanged"},
-	}};
-};
-
-consteval ContractDoc Describe(DocFor<GetSceneListProc>)
-{
-	return {.description = "Gets an array of scenes in OBS.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<GetGroupListProc>)
-{
-	return {.description = "Gets an array of all groups in OBS.\n\nGroups in OBS are actually scenes, but renamed and modified. In obs-websocket, we treat them as scenes where we can.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<GetCurrentProgramSceneProc>)
-{
-	return {.description = "Gets the current program scene.\n\nNote 1: This request is slated to have the `currentProgram`-prefixed fields removed from in an upcoming RPC version.\n\nNote 2: Canvases do not have any concept of a program or preview scene, so this request does not support canvases.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<SetCurrentProgramSceneProc>)
-{
-	return {.description = "Sets the current program scene.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<GetCurrentPreviewSceneProc>)
-{
-	return {.description = "Gets the current preview scene.\n\nOnly available when studio mode is enabled.\n\nNote: This request is slated to have the `currentPreview`-prefixed fields removed from in an upcoming RPC version.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<SetCurrentPreviewSceneProc>)
-{
-	return {.description = "Sets the current preview scene.\n\nOnly available when studio mode is enabled.",
-		.category = "scenes"};
-}
-
-consteval ContractDoc Describe(DocFor<CreateSceneProc>)
-{
-	return {.description = "Creates a new scene in OBS.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<RemoveSceneProc>)
-{
-	return {.description = "Removes a scene from OBS.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SetSceneNameProc>)
-{
-	return {.description = "Sets the name of a scene (rename).",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<GetSceneSceneTransitionOverrideProc>)
-{
-	return {.description = "Gets the scene transition overridden for a scene.\n\nNote: A transition UUID response field is not currently able to be implemented as of 2024-1-18.",
-		.category = "scenes", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SetSceneSceneTransitionOverrideProc>)
-{
-	return {.description = "Sets the scene transition overridden for a scene.",
-		.category = "scenes", .complexity = 2};
-}
 
 } // namespace ObsWebSocket::Protocol

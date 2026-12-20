@@ -25,183 +25,75 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetVirtualCamStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleVirtualCamResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetReplayBufferStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleReplayBufferResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetLastReplayBufferReplayResponse>)
-{
-	return rfl::doc({
-		{.name = "savedReplayPath", .description = "File path"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetOutputListResponse>)
-{
-	return rfl::doc({
-		{.name = "outputs", .description = "Array of outputs"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetOutputStatusResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-		{.name = "outputReconnecting", .description = "Whether the output is reconnecting"},
-		{.name = "outputTimecode", .description = "Current formatted timecode string for the output"},
-		{.name = "outputDuration", .description = "Current duration in milliseconds for the output"},
-		{.name = "outputCongestion", .description = "Congestion of the output"},
-		{.name = "outputBytes", .description = "Number of bytes sent by the output"},
-		{.name = "outputSkippedFrames", .description = "Number of frames skipped by the output's process"},
-		{.name = "outputTotalFrames", .description = "Total number of frames delivered by the output's process"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ToggleOutputResponse>)
-{
-	return rfl::doc({
-		{.name = "outputActive", .description = "Whether the output is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetOutputSettingsResponse>)
-{
-	return rfl::doc({
-		{.name = "outputSettings", .description = "Output settings"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SetOutputSettingsRequest>)
-{
-	return rfl::doc({
-		{.name = "outputSettings", .description = "Output settings"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<GetVirtualCamStatusProc>)
-{
-	return {.description = "Gets the status of the virtualcam output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleVirtualCamProc>)
-{
-	return {.description = "Toggles the state of the virtualcam output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<StartVirtualCamProc>)
-{
-	return {.description = "Starts the virtualcam output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<StopVirtualCamProc>)
-{
-	return {.description = "Stops the virtualcam output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<GetReplayBufferStatusProc>)
-{
-	return {.description = "Gets the status of the replay buffer output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleReplayBufferProc>)
-{
-	return {.description = "Toggles the state of the replay buffer output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<StartReplayBufferProc>)
-{
-	return {.description = "Starts the replay buffer output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<StopReplayBufferProc>)
-{
-	return {.description = "Stops the replay buffer output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<SaveReplayBufferProc>)
-{
-	return {.description = "Saves the contents of the replay buffer output.",
-		.category = "outputs"};
-}
-
-consteval ContractDoc Describe(DocFor<GetLastReplayBufferReplayProc>)
-{
-	return {.description = "Gets the filename of the last replay buffer save file.",
-		.category = "outputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<GetOutputListProc>)
-{
-	return {.description = "Gets the list of available outputs.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<GetOutputStatusProc>)
-{
-	return {.description = "Gets the status of an output.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<ToggleOutputProc>)
-{
-	return {.description = "Toggles the status of an output.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<StartOutputProc>)
-{
-	return {.description = "Starts an output.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<StopOutputProc>)
-{
-	return {.description = "Stops an output.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<GetOutputSettingsProc>)
-{
-	return {.description = "Gets the settings of an output.",
-		.category = "outputs", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<SetOutputSettingsProc>)
-{
-	return {.description = "Sets the settings of an output.",
-		.category = "outputs", .complexity = 4};
-}
+struct OutputsRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("outputs");
+		return rfl::doc_section(
+			d.proc<GetVirtualCamStatusProc>(
+				{.description = "Gets the status of the virtualcam output."},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+				})),
+			d.proc<ToggleVirtualCamProc>(
+				{.description = "Toggles the state of the virtualcam output."},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+				})),
+			d.proc<StartVirtualCamProc>({.description = "Starts the virtualcam output."}),
+			d.proc<StopVirtualCamProc>({.description = "Stops the virtualcam output."}),
+			d.proc<GetReplayBufferStatusProc>(
+				{.description = "Gets the status of the replay buffer output."},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+				})),
+			d.proc<ToggleReplayBufferProc>(
+				{.description = "Toggles the state of the replay buffer output."},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+				})),
+			d.proc<StartReplayBufferProc>({.description = "Starts the replay buffer output."}),
+			d.proc<StopReplayBufferProc>({.description = "Stops the replay buffer output."}),
+			d.proc<SaveReplayBufferProc>({.description = "Saves the contents of the replay buffer output."}),
+			d.proc<GetLastReplayBufferReplayProc>(
+				{.description = "Gets the filename of the last replay buffer save file.", .complexity = 2},
+				rfl::resp_fields({
+					{"savedReplayPath", "File path"},
+				})),
+			d.proc<GetOutputListProc>(
+				{.description = "Gets the list of available outputs.", .complexity = 4},
+				rfl::resp_fields({
+					{"outputs", "Array of outputs"},
+				})),
+			d.proc<GetOutputStatusProc>(
+				{.description = "Gets the status of an output.", .complexity = 4},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+					{"outputReconnecting", "Whether the output is reconnecting"},
+					{"outputTimecode", "Current formatted timecode string for the output"},
+					{"outputDuration", "Current duration in milliseconds for the output"},
+					{"outputCongestion", "Congestion of the output"},
+					{"outputBytes", "Number of bytes sent by the output"},
+					{"outputSkippedFrames", "Number of frames skipped by the output's process"},
+					{"outputTotalFrames", "Total number of frames delivered by the output's process"},
+				})),
+			d.proc<ToggleOutputProc>(
+				{.description = "Toggles the status of an output.", .complexity = 4},
+				rfl::resp_fields({
+					{"outputActive", "Whether the output is active"},
+				})),
+			d.proc<StartOutputProc>({.description = "Starts an output.", .complexity = 4}),
+			d.proc<StopOutputProc>({.description = "Stops an output.", .complexity = 4}),
+			d.proc<GetOutputSettingsProc>(
+				{.description = "Gets the settings of an output.", .complexity = 4},
+				rfl::resp_fields({
+					{"outputSettings", "Output settings"},
+				})),
+			d.proc<SetOutputSettingsProc>(
+				{.description = "Sets the settings of an output.", .complexity = 4},
+				rfl::req_fields({
+					{"outputSettings", "Output settings"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

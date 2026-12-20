@@ -61,6 +61,40 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
+/// Unified exporter-only documentation catalog composing all 27 category/shared
+/// `rfl::doc_section` tables into a single O(1)-lookup `rfl::DocCatalog`.
+struct ObsCatalog : rfl::DocCatalog<
+	SelectorProseDocs,
+	CommonProseDocs,
+	CanvasesRequestDocs,
+	ConfigRequestDocs,
+	FiltersRequestDocs,
+	GeneralRequestDocs,
+	InputsRequestDocs,
+	MediaInputsRequestDocs,
+	OutputsRequestDocs,
+	RecordRequestDocs,
+	SceneItemsRequestDocs,
+	ScenesRequestDocs,
+	SourcesRequestDocs,
+	StreamRequestDocs,
+	TransitionsRequestDocs,
+	UiRequestDocs,
+	CanvasesEventDocs,
+	ConfigEventDocs,
+	FiltersEventDocs,
+	GeneralEventDocs,
+	InputsEventDocs,
+	MediaInputsEventDocs,
+	OutputsEventDocs,
+	SceneItemsEventDocs,
+	ScenesEventDocs,
+	TransitionsEventDocs,
+	UiEventDocs
+> {};
+
+using ObsDocs = rfl::CatalogDocs<ObsCatalog>;
+
 /// Single C++ source of truth for the entire OBS WebSocket v5 protocol:
 /// - Published protocol enums
 /// - WebSocket OpCode wire envelopes
@@ -120,5 +154,11 @@ static_assert(detail::HasUniqueProcedureNames<ObsApi::AllProcedures>(),
 	      "Duplicate OBS request wire name across ObsApi::AllProcedures");
 static_assert(detail::HasUniqueProcedureNames<ObsApi::Events>(),
 	      "Duplicate OBS event wire name across ObsApi::Events");
+static_assert(ObsCatalog::validate_unique_keys(),
+	      "Duplicate procedure, DTO, or field-extra documentation key across ObsCatalog sections");
+static_assert(ObsCatalog::assert_all_procs_documented<ObsApi::Procedures>(),
+	      "Every published OBS request procedure must be documented in ObsCatalog");
+static_assert(ObsCatalog::assert_all_procs_documented<ObsApi::Events>(),
+	      "Every published OBS event must be documented in ObsCatalog");
 
 } // namespace ObsWebSocket::Protocol
