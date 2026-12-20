@@ -198,7 +198,7 @@ static RpcResult<GetSceneItemTransformResponse> Handle(Of<GetSceneItemTransformP
 // Takes RequestContext solely to inspect `ctx.raw.RequestDataRaw` via TransformObjectProbe
 // when no writable transform/crop fields were provided, distinguishing empty `{}` (403
 // RequestFieldEmpty) from non-empty objects with no writable fields (504 CannotAct).
-static RpcResult<EmptyPayload> Handle(Of<SetSceneItemTransformProc>, const SetSceneItemTransformRequest &req, RequestContext &ctx)
+static RpcResult<EmptyPayload> Handle(Of<SetSceneItemTransformProc>, const SetSceneItemTransformRequest &req, const RequestContext &ctx)
 {
 	auto sceneItem = TryAcquireSceneItem(req, OBS_WEBSOCKET_SCENE_FILTER_SCENE_OR_GROUP);
 	if (!sceneItem)

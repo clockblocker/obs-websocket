@@ -24,82 +24,41 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<CurrentSceneCollectionChangingEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneCollectionName", .description = "Name of the current scene collection"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentSceneCollectionChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneCollectionName", .description = "Name of the new scene collection"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneCollectionListChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "sceneCollections", .description = "Updated list of scene collections"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentProfileChangingEventData>)
-{
-	return rfl::doc({
-		{.name = "profileName", .description = "Name of the current profile"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentProfileChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "profileName", .description = "Name of the new profile"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ProfileListChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "profiles", .description = "Updated list of profiles"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<CurrentSceneCollectionChangingEvent>)
-{
-	return {.description = "The current scene collection has begun changing.\n\nNote: We recommend using this event to trigger a pause of all polling requests, as performing any requests during a\nscene collection change is considered undefined behavior and can cause crashes!",
-		.category = "config"};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentSceneCollectionChangedEvent>)
-{
-	return {.description = "The current scene collection has changed.\n\nNote: If polling has been paused during `CurrentSceneCollectionChanging`, this is the que to restart polling.",
-		.category = "config"};
-}
-
-consteval ContractDoc Describe(DocFor<SceneCollectionListChangedEvent>)
-{
-	return {.description = "The scene collection list has changed.",
-		.category = "config"};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentProfileChangingEvent>)
-{
-	return {.description = "The current profile has begun changing.",
-		.category = "config"};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentProfileChangedEvent>)
-{
-	return {.description = "The current profile has changed.",
-		.category = "config"};
-}
-
-consteval ContractDoc Describe(DocFor<ProfileListChangedEvent>)
-{
-	return {.description = "The profile list has changed.",
-		.category = "config"};
-}
+struct ConfigEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("config");
+		return rfl::doc_section(
+			d.proc<CurrentSceneCollectionChangingEvent>(
+				{.description = "The current scene collection has begun changing.\n\nNote: We recommend using this event to trigger a pause of all polling requests, as performing any requests during a\nscene collection change is considered undefined behavior and can cause crashes!"},
+				rfl::data_fields({
+					{"sceneCollectionName", "Name of the current scene collection"},
+				})),
+			d.proc<CurrentSceneCollectionChangedEvent>(
+				{.description = "The current scene collection has changed.\n\nNote: If polling has been paused during `CurrentSceneCollectionChanging`, this is the que to restart polling."},
+				rfl::data_fields({
+					{"sceneCollectionName", "Name of the new scene collection"},
+				})),
+			d.proc<SceneCollectionListChangedEvent>(
+				{.description = "The scene collection list has changed."},
+				rfl::data_fields({
+					{"sceneCollections", "Updated list of scene collections"},
+				})),
+			d.proc<CurrentProfileChangingEvent>(
+				{.description = "The current profile has begun changing."},
+				rfl::data_fields({
+					{"profileName", "Name of the current profile"},
+				})),
+			d.proc<CurrentProfileChangedEvent>(
+				{.description = "The current profile has changed."},
+				rfl::data_fields({
+					{"profileName", "Name of the new profile"},
+				})),
+			d.proc<ProfileListChangedEvent>(
+				{.description = "The profile list has changed."},
+				rfl::data_fields({
+					{"profiles", "Updated list of profiles"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

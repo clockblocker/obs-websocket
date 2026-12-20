@@ -6,7 +6,7 @@ The C++ protocol DTOs and procedure declarations under `src/protocol/` are the s
 
 - `src/protocol/types/*.h` — Shared domain DTOs, validators, and `rfl::WireMetadata` wire traits (zero catalog prose).
 - `src/protocol/procedures/<Category>.h` — Category-private request/response DTOs, `rfl::rpc::Procedure<"WireName", Req, Resp>` bindings, and `<Category>RequestProcedures` group (zero catalog prose).
-- `src/protocol/catalog/requests/<Category>.h` — Exporter-only `consteval auto DescribeFields(DocFor<Dto>)`, `FieldCatalogExtras`, and `consteval ContractDoc Describe(DocFor<Proc>)` metadata (zero `template<>` specializations for ordinary DTOs or procedures; plain structs derive unqualified schema names via `rfl::UnqualifiedSchemaNames`). Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
+- `src/protocol/catalog/requests/<Category>.h` — Exporter-only `rfl::doc_section` (`<Category>RequestDocs`) using `ObsCategoryBuilder("<category>")` with declaration-site-checked `rfl::req_fields`, `rfl::resp_fields`, `rfl::req_overrides`, `rfl::hidden_req_fields`, and `FieldCatalogExtra` (zero per-DTO `DescribeFields` or per-procedure `Describe` boilerplate; plain structs derive unqualified schema names via `rfl::UnqualifiedSchemaNames`). Editing prose here rebuilds only the exporter and its category test TU — zero runtime plugin TUs.
 - `src/requesthandler/RequestHandler_<Category>.cpp` — Business logic handlers bound automatically via `OBS_BIND_CATEGORY(<Category>, <Category>RequestProcedures)`. No edits to `RequestHandler.h`, `RequestHandler.cpp`, `Catalog.h`, or `Requests.h` are needed when adding a request to an existing category.
 
 ## Adding a Request
@@ -44,26 +44,20 @@ using GetInputMuteProc = rfl::rpc::Procedure<"GetInputMute", GetInputMuteRequest
 
 ### 2. Exporter-Only Documentation (`src/protocol/catalog/requests/<Category>.h`)
 
-Add `consteval auto DescribeFields(DocFor<Dto>)` returning `rfl::doc({...})` for any new DTO with fields (flattened `rfl::Flatten<*Selector>` fields inherit shared selector prose automatically via `rfl::constexpr_field_doc`, and unknown/duplicate field names are rejected at compile time) plus a `consteval ContractDoc Describe(DocFor<Proc>)` overload for the procedure (omitting default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged; for events, `EventContract` automatically derives `eventType`, `subscription`, and `eventSubscriptionName` from `EventProcedure` + `EnumNames`). Plain structs do **not** need `rfl::SchemaName<T>` (the 5 explicit `rfl::SchemaName<T>` overrides for projected `rfl::NamedTuple` aliases and published string enums are co-located with their declarations / `EnumWireNames.h`, so standalone `Requests.h` / `Events.h` and `Catalog.h` emit identical schema names with zero `namespace rfl` specializations in `src/protocol/catalog/`):
+Append a single `d.proc<Proc>(...)` entry to `<Category>RequestDocs::entries` inside `rfl::doc_section(...)` (the category name is injected automatically by `ObsCategoryBuilder("<category>")`; omit default `.complexity = 1`, `.initialVersion = "5.0.0"`, `.rpcVersion = -1` when unchanged). Pass `rfl::req_fields({...})` / `rfl::resp_fields({...})` for procedure-owned DTOs (flattened `rfl::Flatten<*Selector>` fields inherit shared selector prose automatically, and unknown/duplicate field names are rejected at compile time), or `rfl::req_overrides({...})` when aliasing a shared selector DTO. Plain structs do **not** need `rfl::SchemaName<T>` (the 5 explicit `rfl::SchemaName<T>` overrides for projected `rfl::NamedTuple` aliases and published string enums are co-located with their declarations / `EnumWireNames.h`, so standalone `Requests.h` / `Events.h` and `Catalog.h` emit identical schema names with zero `namespace rfl` specializations in `src/protocol/catalog/`):
 
 ```cpp
-consteval auto DescribeFields(DocFor<GetInputMuteResponse>)
-{
-    return rfl::doc({
-        {.name = "inputMuted", .description = "Whether the input is muted"},
-    });
-}
-
-consteval ContractDoc Describe(DocFor<SplitRecordFileProc>)
-{
-    return {.description = "Splits the current file being recorded into a new file.",
-        .category = "record", .complexity = 2, .initialVersion = "5.5.0"};
-}
+d.proc<SplitRecordFileProc>({.description = "Splits the current file being recorded into a new file.",
+                             .complexity = 2, .initialVersion = "5.5.0"}),
+d.proc<GetInputMuteProc>({.description = "Gets the audio mute state of an input.", .complexity = 2},
+                         rfl::resp_fields({
+                             {"inputMuted", "Whether the input is muted"},
+                         })),
 ```
 
 ### 3. Typed Business Handler (`src/requesthandler/RequestHandler_<Category>.cpp`)
 
-Write a `static` `Handle(Of<Proc>, ...)` returning `RpcResult<Proc::Success>` (add an optional trailing `RequestContext &` only if you need the session or execution type):
+Write a `static` `Handle(Of<Proc>, ...)` returning `RpcResult<Proc::Success>` or infallible `Proc::Success` directly (add an optional trailing `const RequestContext &` if reading session/raw request metadata, or `Handle(PrecheckOf<Proc>)` for OBS state guards that must run before payload parsing):
 
 ```cpp
 // Zero-payload handler:

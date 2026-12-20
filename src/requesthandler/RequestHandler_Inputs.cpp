@@ -370,7 +370,7 @@ static RpcResult<GetInputAudioTracksResponse> Handle(Of<GetInputAudioTracksProc>
 // Takes RequestContext solely to inspect `ctx.raw.RequestDataRaw` via AudioTracksObjectProbe
 // when no known track keys ("1".."6") are specified, preserving OBS v5's distinction between
 // empty `{}` (403 RequestFieldEmpty) and non-empty unknown-key objects (100 Success).
-static RpcResult<EmptyPayload> Handle(Of<SetInputAudioTracksProc>, const SetInputAudioTracksRequest &req, RequestContext &ctx)
+static RpcResult<EmptyPayload> Handle(Of<SetInputAudioTracksProc>, const SetInputAudioTracksRequest &req, const RequestContext &ctx)
 {
 	auto input = TryAcquireAudioInput(req);
 	if (!input)

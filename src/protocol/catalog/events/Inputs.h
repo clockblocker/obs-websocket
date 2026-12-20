@@ -24,201 +24,104 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<InputCreatedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputKind", .description = "The kind of the input"},
-		{.name = "unversionedInputKind", .description = "The unversioned kind of input (aka no `_v2` stuff)"},
-		{.name = "inputKindCaps", .description = "Bitflag value for the caps that an input supports. See obs_source_info.output_flags in the libobs docs"},
-		{.name = "inputSettings", .description = "The settings configured to the input when it was created"},
-		{.name = "defaultInputSettings", .description = "The default settings for the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputRemovedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputNameChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "oldInputName", .description = "Old name of the input"},
-		{.name = "inputName", .description = "New name of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputSettingsChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputSettings", .description = "New settings object of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputActiveStateChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "videoActive", .description = "Whether the input is active"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputShowStateChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "videoShowing", .description = "Whether the input is showing"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputMuteStateChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputMuted", .description = "Whether the input is muted"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputVolumeChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputVolumeMul", .description = "New volume level multiplier"},
-		{.name = "inputVolumeDb", .description = "New volume level in dB"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputAudioBalanceChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputAudioBalance", .description = "New audio balance value of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputAudioSyncOffsetChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputAudioSyncOffset", .description = "New sync offset in milliseconds"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputAudioTracksChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "inputAudioTracks", .description = "Object of audio tracks along with their associated enable states"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputAudioMonitorTypeChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-		{.name = "monitorType", .description = "New monitor type of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<InputVolumeMetersEventData>)
-{
-	return rfl::doc({
-		{.name = "inputs", .description = "Array of active inputs with their associated volume levels"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<InputCreatedEvent>)
-{
-	return {.description = "An input has been created.",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputRemovedEvent>)
-{
-	return {.description = "An input has been removed.",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputNameChangedEvent>)
-{
-	return {.description = "The name of an input has changed.",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputSettingsChangedEvent>)
-{
-	return {.description = "An input's settings have changed (been updated).\n\nNote: On some inputs, changing values in the properties dialog will cause an immediate update. Pressing the \"Cancel\" button will revert the settings, resulting in another event being fired.",
-		.category = "inputs", .complexity = 3, .initialVersion = "5.4.0"};
-}
-
-consteval ContractDoc Describe(DocFor<InputActiveStateChangedEvent>)
-{
-	return {.description = "An input's active state has changed.\n\nWhen an input is active, it means it's being shown by the program feed.",
-		.category = "inputs", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<InputShowStateChangedEvent>)
-{
-	return {.description = "An input's show state has changed.\n\nWhen an input is showing, it means it's being shown by the preview or a dialog.",
-		.category = "inputs", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<InputMuteStateChangedEvent>)
-{
-	return {.description = "An input's mute state has changed.",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputVolumeChangedEvent>)
-{
-	return {.description = "An input's volume level has changed.",
-		.category = "inputs", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<InputAudioBalanceChangedEvent>)
-{
-	return {.description = "The audio balance value of an input has changed.",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputAudioSyncOffsetChangedEvent>)
-{
-	return {.description = "The sync offset of an input has changed.",
-		.category = "inputs", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<InputAudioTracksChangedEvent>)
-{
-	return {.description = "The audio tracks of an input have changed.",
-		.category = "inputs", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<InputAudioMonitorTypeChangedEvent>)
-{
-	return {.description = "The monitor type of an input has changed.\n\nAvailable types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`",
-		.category = "inputs", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<InputVolumeMetersEvent>)
-{
-	return {.description = "A high-volume event providing volume levels of all active inputs every 50 milliseconds.",
-		.category = "inputs", .complexity = 4};
-}
+struct InputsEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("inputs");
+		return rfl::doc_section(
+			d.proc<InputCreatedEvent>(
+				{.description = "An input has been created.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputKind", "The kind of the input"},
+					{"unversionedInputKind", "The unversioned kind of input (aka no `_v2` stuff)"},
+					{"inputKindCaps", "Bitflag value for the caps that an input supports. See obs_source_info.output_flags in the libobs docs"},
+					{"inputSettings", "The settings configured to the input when it was created"},
+					{"defaultInputSettings", "The default settings for the input"},
+				})),
+			d.proc<InputRemovedEvent>(
+				{.description = "An input has been removed.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+				})),
+			d.proc<InputNameChangedEvent>(
+				{.description = "The name of an input has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"inputUuid", "UUID of the input"},
+					{"oldInputName", "Old name of the input"},
+					{"inputName", "New name of the input"},
+				})),
+			d.proc<InputSettingsChangedEvent>(
+				{.description = "An input's settings have changed (been updated).\n\nNote: On some inputs, changing values in the properties dialog will cause an immediate update. Pressing the \"Cancel\" button will revert the settings, resulting in another event being fired.", .complexity = 3, .initialVersion = "5.4.0"},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputSettings", "New settings object of the input"},
+				})),
+			d.proc<InputActiveStateChangedEvent>(
+				{.description = "An input's active state has changed.\n\nWhen an input is active, it means it's being shown by the program feed.", .complexity = 3},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"videoActive", "Whether the input is active"},
+				})),
+			d.proc<InputShowStateChangedEvent>(
+				{.description = "An input's show state has changed.\n\nWhen an input is showing, it means it's being shown by the preview or a dialog.", .complexity = 3},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"videoShowing", "Whether the input is showing"},
+				})),
+			d.proc<InputMuteStateChangedEvent>(
+				{.description = "An input's mute state has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputMuted", "Whether the input is muted"},
+				})),
+			d.proc<InputVolumeChangedEvent>(
+				{.description = "An input's volume level has changed.", .complexity = 3},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputVolumeMul", "New volume level multiplier"},
+					{"inputVolumeDb", "New volume level in dB"},
+				})),
+			d.proc<InputAudioBalanceChangedEvent>(
+				{.description = "The audio balance value of an input has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputAudioBalance", "New audio balance value of the input"},
+				})),
+			d.proc<InputAudioSyncOffsetChangedEvent>(
+				{.description = "The sync offset of an input has changed.", .complexity = 3},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputAudioSyncOffset", "New sync offset in milliseconds"},
+				})),
+			d.proc<InputAudioTracksChangedEvent>(
+				{.description = "The audio tracks of an input have changed.", .complexity = 3},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"inputAudioTracks", "Object of audio tracks along with their associated enable states"},
+				})),
+			d.proc<InputAudioMonitorTypeChangedEvent>(
+				{.description = "The monitor type of an input has changed.\n\nAvailable types are:\n\n- `OBS_MONITORING_TYPE_NONE`\n- `OBS_MONITORING_TYPE_MONITOR_ONLY`\n- `OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT`", .complexity = 2},
+				rfl::data_fields({
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+					{"monitorType", "New monitor type of the input"},
+				})),
+			d.proc<InputVolumeMetersEvent>(
+				{.description = "A high-volume event providing volume levels of all active inputs every 50 milliseconds.", .complexity = 4},
+				rfl::data_fields({
+					{"inputs", "Array of active inputs with their associated volume levels"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

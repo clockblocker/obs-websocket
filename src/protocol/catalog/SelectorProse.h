@@ -19,93 +19,63 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-
 #include "../types/Selectors.h"
 #include "CatalogMeta.h"
 
 namespace ObsWebSocket::Protocol {
 
 // ============================================================================
-// Exporter-only shared selector prose and schema names inherited by direct
-// selector aliases and `rfl::Flatten<*Selector>` composite requests.
+// Exporter-only shared selector prose inherited by direct selector aliases and
+// `rfl::Flatten<*Selector>` composite requests. Runtime `AcquireInput` honors
+// optional `canvasUuid` on name lookups (matching upstream OBS), while
+// `docs/generated/protocol.json` omits it on input requests.
 // ============================================================================
 
-consteval auto DescribeFields(DocFor<InputSelector>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the input is in, if using the inputName field"},
-		{.name = "inputName", .description = "Name of the input"},
-		{.name = "inputUuid", .description = "UUID of the input"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneSelector>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene"},
-		{.name = "sceneUuid", .description = "UUID of the scene"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneItemSelector>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the scene is in, if using the sceneName field"},
-		{.name = "sceneName", .description = "Name of the scene the item is in"},
-		{.name = "sceneUuid", .description = "UUID of the scene the item is in"},
-		{.name = "sceneItemId", .description = "Numeric ID of the scene item"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceSelector>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
-		{.name = "sourceName", .description = "Name of the source"},
-		{.name = "sourceUuid", .description = "UUID of the source"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SourceFilterSelector>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using the sourceName field"},
-		{.name = "sourceName", .description = "Name of the source the filter is on"},
-		{.name = "sourceUuid", .description = "UUID of the source the filter is on"},
-		{.name = "filterName", .description = "Name of the filter"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<OutputSelector>)
-{
-	return rfl::doc({
-		{.name = "outputName", .description = "Output name"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<ProfileSelector>)
-{
-	return rfl::doc({
-		{.name = "profileName", .description = "Name of the profile"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneCollectionSelector>)
-{
-	return rfl::doc({
-		{.name = "sceneCollectionName", .description = "Name of the scene collection"},
-	});
-}
-
-// Runtime `AcquireInput` honors optional `canvasUuid` on name lookups (matching
-// upstream OBS), while `docs/generated/protocol.json` omits it on input requests.
-template <>
-struct FieldCatalogExtras<InputSelector> {
-	static constexpr std::array<FieldCatalogExtra, 1> entries = {{
-		{.wireName = "canvasUuid", .hiddenFromCatalog = true},
-	}};
+struct SelectorProseDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsTypeBuilder();
+		return rfl::doc_section(
+			d.type<InputSelector>(
+				rfl::fields({
+					{"canvasUuid", "UUID of the canvas the input is in, if using the inputName field"},
+					{"inputName", "Name of the input"},
+					{"inputUuid", "UUID of the input"},
+				}),
+				d.extras({
+					{.wireName = "canvasUuid", .hiddenFromCatalog = true},
+				})),
+			d.type<SceneSelector>(rfl::fields({
+				{"canvasUuid", "UUID of the canvas the scene is in, if using the sceneName field"},
+				{"sceneName", "Name of the scene"},
+				{"sceneUuid", "UUID of the scene"},
+			})),
+			d.type<SceneItemSelector>(rfl::fields({
+				{"canvasUuid", "UUID of the canvas the scene is in, if using the sceneName field"},
+				{"sceneName", "Name of the scene the item is in"},
+				{"sceneUuid", "UUID of the scene the item is in"},
+				{"sceneItemId", "Numeric ID of the scene item"},
+			})),
+			d.type<SourceSelector>(rfl::fields({
+				{"canvasUuid", "UUID of the canvas the source is in, if using the sourceName field"},
+				{"sourceName", "Name of the source"},
+				{"sourceUuid", "UUID of the source"},
+			})),
+			d.type<SourceFilterSelector>(rfl::fields({
+				{"canvasUuid", "UUID of the canvas the source is in, if using the sourceName field"},
+				{"sourceName", "Name of the source the filter is on"},
+				{"sourceUuid", "UUID of the source the filter is on"},
+				{"filterName", "Name of the filter"},
+			})),
+			d.type<OutputSelector>(rfl::fields({
+				{"outputName", "Output name"},
+			})),
+			d.type<ProfileSelector>(rfl::fields({
+				{"profileName", "Name of the profile"},
+			})),
+			d.type<SceneCollectionSelector>(rfl::fields({
+				{"sceneCollectionName", "Name of the scene collection"},
+			})));
+	}();
 };
 
 } // namespace ObsWebSocket::Protocol

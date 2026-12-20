@@ -24,47 +24,30 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<CanvasCreatedEventData>)
-{
-	return rfl::doc({
-		{.name = "canvasName", .description = "Name of the new canvas"},
-		{.name = "canvasUuid", .description = "UUID of the new canvas"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CanvasRemovedEventData>)
-{
-	return rfl::doc({
-		{.name = "canvasName", .description = "Name of the removed canvas"},
-		{.name = "canvasUuid", .description = "UUID of the removed canvas"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CanvasNameChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas"},
-		{.name = "oldCanvasName", .description = "Old name of the canvas"},
-		{.name = "canvasName", .description = "New name of the canvas"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<CanvasCreatedEvent>)
-{
-	return {.description = "A new canvas has been created.",
-		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
-}
-
-consteval ContractDoc Describe(DocFor<CanvasRemovedEvent>)
-{
-	return {.description = "A canvas has been removed.",
-		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
-}
-
-consteval ContractDoc Describe(DocFor<CanvasNameChangedEvent>)
-{
-	return {.description = "The name of a canvas has changed.",
-		.category = "canvases", .complexity = 2, .initialVersion = "5.7.0"};
-}
+struct CanvasesEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("canvases");
+		return rfl::doc_section(
+			d.proc<CanvasCreatedEvent>(
+				{.description = "A new canvas has been created.", .complexity = 2, .initialVersion = "5.7.0"},
+				rfl::data_fields({
+					{"canvasName", "Name of the new canvas"},
+					{"canvasUuid", "UUID of the new canvas"},
+				})),
+			d.proc<CanvasRemovedEvent>(
+				{.description = "A canvas has been removed.", .complexity = 2, .initialVersion = "5.7.0"},
+				rfl::data_fields({
+					{"canvasName", "Name of the removed canvas"},
+					{"canvasUuid", "UUID of the removed canvas"},
+				})),
+			d.proc<CanvasNameChangedEvent>(
+				{.description = "The name of a canvas has changed.", .complexity = 2, .initialVersion = "5.7.0"},
+				rfl::data_fields({
+					{"canvasUuid", "UUID of the canvas"},
+					{"oldCanvasName", "Old name of the canvas"},
+					{"canvasName", "New name of the canvas"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

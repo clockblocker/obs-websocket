@@ -19,99 +19,64 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
-#include <array>
-
 #include "../../procedures/Sources.h"
 #include "../CatalogMeta.h"
 #include "../SelectorProse.h"
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetSourceActiveResponse>)
-{
-	return rfl::doc({
-		{.name = "videoActive", .description = "Whether the source is showing in Program"},
-		{.name = "videoShowing", .description = "Whether the source is showing in the UI (Preview, Projector, Properties)"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetSourceScreenshotRequest>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
-		{.name = "sourceName", .description = "Name of the source to take a screenshot of"},
-		{.name = "sourceUuid", .description = "UUID of the source to take a screenshot of"},
-		{.name = "imageFormat", .description = "Image compression format to use. Use `GetVersion` to get compatible image formats"},
-		{.name = "imageWidth", .description = "Width to scale the screenshot to"},
-		{.name = "imageHeight", .description = "Height to scale the screenshot to"},
-		{.name = "imageCompressionQuality", .description = "Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use \"default\" (whatever that means, idk)"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetSourceScreenshotResponse>)
-{
-	return rfl::doc({
-		{.name = "imageData", .description = "Base64-encoded screenshot"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SaveSourceScreenshotRequest>)
-{
-	return rfl::doc({
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
-		{.name = "sourceName", .description = "Name of the source to take a screenshot of"},
-		{.name = "sourceUuid", .description = "UUID of the source to take a screenshot of"},
-		{.name = "imageFormat", .description = "Image compression format to use. Use `GetVersion` to get compatible image formats"},
-		{.name = "imageFilePath", .description = "Path to save the screenshot file to. Eg. `C:\\Users\\user\\Desktop\\screenshot.png`"},
-		{.name = "imageWidth", .description = "Width to scale the screenshot to"},
-		{.name = "imageHeight", .description = "Height to scale the screenshot to"},
-		{.name = "imageCompressionQuality", .description = "Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use \"default\" (whatever that means, idk)"},
-	});
-}
-
-template <>
-struct RequestFieldDocOverrides<GetSourceActiveProc> {
-	static constexpr std::array<rfl::FieldDoc, 3> fields = {{
-		{.name = "canvasUuid", .description = "UUID of the canvas the source is in, if using sourceName field"},
-		{.name = "sourceName", .description = "Name of the source to get the active state of"},
-		{.name = "sourceUuid", .description = "UUID of the source to get the active state of"},
-	}};
+struct SourcesRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("sources");
+		return rfl::doc_section(
+			d.proc<GetSourceActiveProc>(
+				{.description = "Gets the active and show state of a source.\n\n**Compatible with inputs and scenes.**", .complexity = 2},
+				rfl::resp_fields({
+					{"videoActive", "Whether the source is showing in Program"},
+					{"videoShowing", "Whether the source is showing in the UI (Preview, Projector, Properties)"},
+				}),
+				rfl::req_overrides({
+					{"canvasUuid", "UUID of the canvas the source is in, if using sourceName field"},
+					{"sourceName", "Name of the source to get the active state of"},
+					{"sourceUuid", "UUID of the source to get the active state of"},
+				})),
+			d.proc<GetSourceScreenshotProc>(
+				{.description = "Gets a Base64-encoded screenshot of a source.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**", .complexity = 4},
+				rfl::req_fields({
+					{"canvasUuid", "UUID of the canvas the source is in, if using sourceName field"},
+					{"sourceName", "Name of the source to take a screenshot of"},
+					{"sourceUuid", "UUID of the source to take a screenshot of"},
+					{"imageFormat", "Image compression format to use. Use `GetVersion` to get compatible image formats"},
+					{"imageWidth", "Width to scale the screenshot to"},
+					{"imageHeight", "Height to scale the screenshot to"},
+					{"imageCompressionQuality", "Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use \"default\" (whatever that means, idk)"},
+				}),
+				rfl::resp_fields({
+					{"imageData", "Base64-encoded screenshot"},
+				}),
+				d.req_extras({
+					{.wireName = "imageWidth", .optionalBehavior = "Source value is used"},
+					{.wireName = "imageHeight", .optionalBehavior = "Source value is used"},
+					{.wireName = "imageCompressionQuality", .optionalBehavior = "-1"},
+				})),
+			d.proc<SaveSourceScreenshotProc>(
+				{.description = "Saves a screenshot of a source to the filesystem.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**", .complexity = 3},
+				rfl::req_fields({
+					{"canvasUuid", "UUID of the canvas the source is in, if using sourceName field"},
+					{"sourceName", "Name of the source to take a screenshot of"},
+					{"sourceUuid", "UUID of the source to take a screenshot of"},
+					{"imageFormat", "Image compression format to use. Use `GetVersion` to get compatible image formats"},
+					{"imageFilePath", "Path to save the screenshot file to. Eg. `C:\\Users\\user\\Desktop\\screenshot.png`"},
+					{"imageWidth", "Width to scale the screenshot to"},
+					{"imageHeight", "Height to scale the screenshot to"},
+					{"imageCompressionQuality", "Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use \"default\" (whatever that means, idk)"},
+				}),
+				d.req_extras({
+					{.wireName = "imageWidth", .optionalBehavior = "Source value is used"},
+					{.wireName = "imageHeight", .optionalBehavior = "Source value is used"},
+					{.wireName = "imageCompressionQuality", .optionalBehavior = "-1"},
+				})));
+	}();
 };
-
-template <>
-struct FieldCatalogExtras<GetSourceScreenshotRequest> {
-	static constexpr std::array<FieldCatalogExtra, 3> entries = {{
-		{.wireName = "imageWidth", .optionalBehavior = "Source value is used"},
-		{.wireName = "imageHeight", .optionalBehavior = "Source value is used"},
-		{.wireName = "imageCompressionQuality", .optionalBehavior = "-1"},
-	}};
-};
-
-template <>
-struct FieldCatalogExtras<SaveSourceScreenshotRequest> {
-	static constexpr std::array<FieldCatalogExtra, 3> entries = {{
-		{.wireName = "imageWidth", .optionalBehavior = "Source value is used"},
-		{.wireName = "imageHeight", .optionalBehavior = "Source value is used"},
-		{.wireName = "imageCompressionQuality", .optionalBehavior = "-1"},
-	}};
-};
-
-consteval ContractDoc Describe(DocFor<GetSourceActiveProc>)
-{
-	return {.description = "Gets the active and show state of a source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<GetSourceScreenshotProc>)
-{
-	return {.description = "Gets a Base64-encoded screenshot of a source.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources", .complexity = 4};
-}
-
-consteval ContractDoc Describe(DocFor<SaveSourceScreenshotProc>)
-{
-	return {.description = "Saves a screenshot of a source to the filesystem.\n\nThe `imageWidth` and `imageHeight` parameters are treated as \"scale to inner\", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.\nIf `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.\n\n**Compatible with inputs and scenes.**",
-		.category = "sources", .complexity = 3};
-}
 
 } // namespace ObsWebSocket::Protocol

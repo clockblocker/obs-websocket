@@ -24,73 +24,40 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<CurrentSceneTransitionChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Name of the new transition"},
-		{.name = "transitionUuid", .description = "UUID of the new transition"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CurrentSceneTransitionDurationChangedEventData>)
-{
-	return rfl::doc({
-		{.name = "transitionDuration", .description = "Transition duration in milliseconds"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneTransitionStartedEventData>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Scene transition name"},
-		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneTransitionEndedEventData>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Scene transition name"},
-		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<SceneTransitionVideoEndedEventData>)
-{
-	return rfl::doc({
-		{.name = "transitionName", .description = "Scene transition name"},
-		{.name = "transitionUuid", .description = "Scene transition UUID"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<CurrentSceneTransitionChangedEvent>)
-{
-	return {.description = "The current scene transition has changed.",
-		.category = "transitions", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<CurrentSceneTransitionDurationChangedEvent>)
-{
-	return {.description = "The current scene transition duration has changed.",
-		.category = "transitions", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SceneTransitionStartedEvent>)
-{
-	return {.description = "A scene transition has started.",
-		.category = "transitions", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SceneTransitionEndedEvent>)
-{
-	return {.description = "A scene transition has completed fully.\n\nNote: Does not appear to trigger when the transition is interrupted by the user.",
-		.category = "transitions", .complexity = 2};
-}
-
-consteval ContractDoc Describe(DocFor<SceneTransitionVideoEndedEvent>)
-{
-	return {.description = "A scene transition's video has completed fully.\n\nUseful for stinger transitions to tell when the video *actually* ends.\n`SceneTransitionEnded` only signifies the cut point, not the completion of transition playback.\n\nNote: Appears to be called by every transition, regardless of relevance.",
-		.category = "transitions", .complexity = 2};
-}
+struct TransitionsEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("transitions");
+		return rfl::doc_section(
+			d.proc<CurrentSceneTransitionChangedEvent>(
+				{.description = "The current scene transition has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"transitionName", "Name of the new transition"},
+					{"transitionUuid", "UUID of the new transition"},
+				})),
+			d.proc<CurrentSceneTransitionDurationChangedEvent>(
+				{.description = "The current scene transition duration has changed.", .complexity = 2},
+				rfl::data_fields({
+					{"transitionDuration", "Transition duration in milliseconds"},
+				})),
+			d.proc<SceneTransitionStartedEvent>(
+				{.description = "A scene transition has started.", .complexity = 2},
+				rfl::data_fields({
+					{"transitionName", "Scene transition name"},
+					{"transitionUuid", "Scene transition UUID"},
+				})),
+			d.proc<SceneTransitionEndedEvent>(
+				{.description = "A scene transition has completed fully.\n\nNote: Does not appear to trigger when the transition is interrupted by the user.", .complexity = 2},
+				rfl::data_fields({
+					{"transitionName", "Scene transition name"},
+					{"transitionUuid", "Scene transition UUID"},
+				})),
+			d.proc<SceneTransitionVideoEndedEvent>(
+				{.description = "A scene transition's video has completed fully.\n\nUseful for stinger transitions to tell when the video *actually* ends.\n`SceneTransitionEnded` only signifies the cut point, not the completion of transition playback.\n\nNote: Appears to be called by every transition, regardless of relevance.", .complexity = 2},
+				rfl::data_fields({
+					{"transitionName", "Scene transition name"},
+					{"transitionUuid", "Scene transition UUID"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

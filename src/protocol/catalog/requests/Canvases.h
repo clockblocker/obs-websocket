@@ -24,17 +24,16 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<GetCanvasListResponse>)
-{
-	return rfl::doc({
-		{.name = "canvases", .description = "Array of canvases"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<GetCanvasListProc>)
-{
-	return {.description = "Gets an array of canvases in OBS.",
-		.category = "canvases", .complexity = 3, .initialVersion = "5.7.0"};
-}
+struct CanvasesRequestDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("canvases");
+		return rfl::doc_section(
+			d.proc<GetCanvasListProc>(
+				{.description = "Gets an array of canvases in OBS.", .complexity = 3, .initialVersion = "5.7.0"},
+				rfl::resp_fields({
+					{"canvases", "Array of canvases"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol

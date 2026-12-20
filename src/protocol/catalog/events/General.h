@@ -24,38 +24,24 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace ObsWebSocket::Protocol {
 
-consteval auto DescribeFields(DocFor<VendorEventEventData>)
-{
-	return rfl::doc({
-		{.name = "vendorName", .description = "Name of the vendor emitting the event"},
-		{.name = "eventType", .description = "Vendor-provided event typedef"},
-		{.name = "eventData", .description = "Vendor-provided event data. {} if event does not provide any data"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<CustomEventEventData>)
-{
-	return rfl::doc({
-		{.name = "eventData", .description = "Custom event data"},
-	});
-}
-
-consteval ContractDoc Describe(DocFor<ExitStartedEvent>)
-{
-	return {.description = "OBS has begun the shutdown process.",
-		.category = "general"};
-}
-
-consteval ContractDoc Describe(DocFor<VendorEventEvent>)
-{
-	return {.description = "An event has been emitted from a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.",
-		.category = "general", .complexity = 3};
-}
-
-consteval ContractDoc Describe(DocFor<CustomEventEvent>)
-{
-	return {.description = "Custom event emitted by `BroadcastCustomEvent`.",
-		.category = "general"};
-}
+struct GeneralEventDocs {
+	static constexpr auto entries = []() consteval {
+		constexpr auto d = ObsCategoryBuilder("general");
+		return rfl::doc_section(
+			d.proc<ExitStartedEvent>({.description = "OBS has begun the shutdown process."}),
+			d.proc<VendorEventEvent>(
+				{.description = "An event has been emitted from a vendor.\n\nA vendor is a unique name registered by a third-party plugin or script, which allows for custom requests and events to be added to obs-websocket.\nIf a plugin or script implements vendor requests or events, documentation is expected to be provided with them.", .complexity = 3},
+				rfl::data_fields({
+					{"vendorName", "Name of the vendor emitting the event"},
+					{"eventType", "Vendor-provided event typedef"},
+					{"eventData", "Vendor-provided event data. {} if event does not provide any data"},
+				})),
+			d.proc<CustomEventEvent>(
+				{.description = "Custom event emitted by `BroadcastCustomEvent`."},
+				rfl::data_fields({
+					{"eventData", "Custom event data"},
+				})));
+	}();
+};
 
 } // namespace ObsWebSocket::Protocol
