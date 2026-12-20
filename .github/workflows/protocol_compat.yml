@@ -1,0 +1,50 @@
+name: 'Protocol Compatibility'
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol-compat:
+    name: 'Check OBS v5 protocol compatibility'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout PR head with base history'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: 'Run protocol_compat unit tests'
+        run: python3 -B -m unittest discover -s tests/protocol -p 'test_protocol_compat.py' -v
+
+      - name: 'Extract immutable base protocol.json'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "${BASE_SHA}:docs/generated/protocol.json" > "${RUNNER_TEMP}/base_protocol.json"
+
+      - name: 'Build C++ protocol exporter and export fresh candidate catalog'
+        run: |
+          RPC_VERSION="$(python3 -B -c "import json; print(json.load(open('docs/versions.json'))['rpcVersion'])")"
+          cmake -S tests/protocol -B "${RUNNER_TEMP}/build-protocol" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOBS_WS_BUILD_PLUGIN_SMOKE=OFF
+          cmake --build "${RUNNER_TEMP}/build-protocol" --target obs-ws-protocol-export -j2
+          "${RUNNER_TEMP}/build-protocol/obs-ws-protocol-export" \
+            --rpc-version "${RPC_VERSION}" \
+            -o "${RUNNER_TEMP}/candidate_protocol.json"
+
+      - name: 'Check backward compatibility against immutable base catalog'
+        run: |
+          python3 -B tests/protocol/protocol_compat.py \
+            "${RUNNER_TEMP}/base_protocol.json" \
+            "${RUNNER_TEMP}/candidate_protocol.json"
+
+      - name: 'Build and run C++ protocol smoke and wire regression tests'
+        run: |
+          cmake --build "${RUNNER_TEMP}/build-protocol" \
+            --target obs-ws-protocol-smoke obs-ws-protocol-test -j2
+          ctest --test-dir "${RUNNER_TEMP}/build-protocol" \
+            --output-on-failure --no-tests=error

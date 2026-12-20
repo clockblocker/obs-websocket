@@ -1,0 +1,6 @@
+#pragma once
+
+class QSystemTrayIcon {
+public:
+	enum MessageIcon { NoIcon, Information, Warning, Critical };
+};
