@@ -23,6 +23,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "../../procedures/Config.h"
 #include "../CatalogMeta.h"
+#include "../CommonProse.h"
 #include "../SelectorProse.h"
 
 namespace ObsWebSocket::Protocol {
@@ -89,18 +90,6 @@ consteval auto DescribeFields(DocFor<SetProfileParameterRequest>)
 		{.name = "parameterCategory", .description = "Category of the parameter to set"},
 		{.name = "parameterName", .description = "Name of the parameter to set"},
 		{.name = "parameterValue", .description = "Value of the parameter to set. Use `null` to delete"},
-	});
-}
-
-consteval auto DescribeFields(DocFor<GetVideoSettingsResponse>)
-{
-	return rfl::doc({
-		{.name = "fpsNumerator", .description = "Numerator of the fractional FPS value"},
-		{.name = "fpsDenominator", .description = "Denominator of the fractional FPS value"},
-		{.name = "baseWidth", .description = "Width of the base (canvas) resolution in pixels"},
-		{.name = "baseHeight", .description = "Height of the base (canvas) resolution in pixels"},
-		{.name = "outputWidth", .description = "Width of the output resolution in pixels"},
-		{.name = "outputHeight", .description = "Height of the output resolution in pixels"},
 	});
 }
 

@@ -32,6 +32,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "../types/EmptyPayload.h"
 #include "../types/Selectors.h"
 #include "../types/Validation.h"
+#include "../types/Video.h"
 
 namespace ObsWebSocket::Protocol {
 
@@ -86,14 +87,7 @@ struct SetProfileParameterRequest {
 	std::optional<std::string> parameterValue;
 };
 
-struct GetVideoSettingsResponse {
-	uint32_t fpsNumerator = 0;
-	uint32_t fpsDenominator = 0;
-	uint32_t baseWidth = 0;
-	uint32_t baseHeight = 0;
-	uint32_t outputWidth = 0;
-	uint32_t outputHeight = 0;
-};
+using GetVideoSettingsResponse = CanvasVideoSettings;
 
 struct SetVideoSettingsRequest {
 	std::optional<VideoFpsComponent> fpsNumerator;
