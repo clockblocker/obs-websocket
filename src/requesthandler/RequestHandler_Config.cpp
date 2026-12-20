@@ -24,9 +24,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Config.h"
-#include "../protocol/types/Video.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
 #include "../utils/Obs_ObjectHelper.h"
@@ -37,91 +35,65 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetPersistentDataProc>, const Request &request)
+static RpcResult<std::string> ResolvePersistentDataPath(const std::string &realm)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetPersistentDataRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &realm = req->realm.value();
-	const std::string &slotName = req->slotName.value();
-
-	std::string persistentDataPath;
 	if (realm == "OBS_WEBSOCKET_DATA_REALM_GLOBAL")
-		persistentDataPath = Utils::Obs::StringHelper::GetModuleConfigPath(GLOBAL_PERSISTENT_DATA_FILE_NAME);
-	else if (realm == "OBS_WEBSOCKET_DATA_REALM_PROFILE")
-		persistentDataPath = Utils::Obs::StringHelper::GetCurrentProfilePath() + "/obsWebSocketPersistentData.json";
-	else
-		return RequestResult::Error(RequestStatus::ResourceNotFound,
-					    "You have specified an invalid persistent data realm.");
-
-	GetPersistentDataResponse resp;
-	std::map<std::string, rfl::json::Raw> persistentData;
-	if (Utils::Json::GetJsonFileContent(persistentDataPath, persistentData)) {
-		if (const auto it = persistentData.find(slotName); it != persistentData.end())
-			resp.slotValue = std::move(it->second);
-	}
-
-	return MakeResponse(resp);
+		return Utils::Obs::StringHelper::GetModuleConfigPath(GLOBAL_PERSISTENT_DATA_FILE_NAME);
+	if (realm == "OBS_WEBSOCKET_DATA_REALM_PROFILE")
+		return Utils::Obs::StringHelper::GetCurrentProfilePath() + "/obsWebSocketPersistentData.json";
+	return RpcError{RequestStatus::ResourceNotFound, "You have specified an invalid persistent data realm."};
 }
 
-static RequestResult Handle(Of<SetPersistentDataProc>, const Request &request)
+static RpcResult<GetPersistentDataResponse> Handle(Of<GetPersistentDataProc>, const GetPersistentDataRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetPersistentDataRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	auto persistentDataPath = ResolvePersistentDataPath(req.realm.value());
+	if (!persistentDataPath)
+		return std::move(persistentDataPath).error();
 
-	const std::string &realm = req->realm.value();
-	const std::string &slotName = req->slotName.value();
+	RpcResult<GetPersistentDataResponse> result(std::in_place);
+	std::map<std::string, rfl::json::Raw> persistentData;
+	if (Utils::Json::GetJsonFileContent(*persistentDataPath, persistentData)) {
+		if (const auto it = persistentData.find(req.slotName.value()); it != persistentData.end())
+			result->slotValue = std::move(it->second);
+	}
 
-	std::string persistentDataPath;
-	if (realm == "OBS_WEBSOCKET_DATA_REALM_GLOBAL")
-		persistentDataPath = Utils::Obs::StringHelper::GetModuleConfigPath(GLOBAL_PERSISTENT_DATA_FILE_NAME);
-	else if (realm == "OBS_WEBSOCKET_DATA_REALM_PROFILE")
-		persistentDataPath = Utils::Obs::StringHelper::GetCurrentProfilePath() + "/obsWebSocketPersistentData.json";
-	else
-		return RequestResult::Error(RequestStatus::ResourceNotFound,
-					    "You have specified an invalid persistent data realm.");
+	return result;
+}
+
+static RpcResult<EmptyPayload> Handle(Of<SetPersistentDataProc>, const SetPersistentDataRequest &req)
+{
+	auto persistentDataPath = ResolvePersistentDataPath(req.realm.value());
+	if (!persistentDataPath)
+		return std::move(persistentDataPath).error();
 
 	std::map<std::string, rfl::json::Raw> persistentData;
 	bool fileMissing = false;
-	if (!Utils::Json::GetJsonFileContent(persistentDataPath, persistentData, &fileMissing) && !fileMissing)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Unable to read existing persistent data file.");
-	persistentData.insert_or_assign(slotName, req->slotValue.value());
-	if (!Utils::Json::SetJsonFileContent(persistentDataPath, persistentData))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Unable to write persistent data. No permissions?");
+	if (!Utils::Json::GetJsonFileContent(*persistentDataPath, persistentData, &fileMissing) && !fileMissing)
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Unable to read existing persistent data file."};
+	persistentData.insert_or_assign(req.slotName.value(), req.slotValue.value());
+	if (!Utils::Json::SetJsonFileContent(*persistentDataPath, persistentData))
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Unable to write persistent data. No permissions?"};
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetSceneCollectionListProc>, const Request &)
+static GetSceneCollectionListResponse Handle(Of<GetSceneCollectionListProc>)
 {
-	GetSceneCollectionListResponse resp{
+	return GetSceneCollectionListResponse{
 		.currentSceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection(),
 		.sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetCurrentSceneCollectionProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetCurrentSceneCollectionProc>, const SetCurrentSceneCollectionRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetCurrentSceneCollectionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &sceneCollectionName = req->sceneCollectionName.value();
+	const std::string &sceneCollectionName = req.sceneCollectionName.value();
 
 	auto sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList();
 	if (std::find(sceneCollections.begin(), sceneCollections.end(), sceneCollectionName) == sceneCollections.end())
-		return RequestResult::Error(RequestStatus::ResourceNotFound);
+		return RpcError{RequestStatus::ResourceNotFound};
 
 	std::string currentSceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection();
 	// Avoid queueing tasks if nothing will change
@@ -132,52 +104,39 @@ static RequestResult Handle(Of<SetCurrentSceneCollectionProc>, const Request &re
 			(void *)sceneCollectionName.c_str(), true);
 	}
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<CreateSceneCollectionProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<CreateSceneCollectionProc>, const CreateSceneCollectionRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CreateSceneCollectionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &sceneCollectionName = req->sceneCollectionName.value();
+	const std::string &sceneCollectionName = req.sceneCollectionName.value();
 
 	auto sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList();
 	if (std::find(sceneCollections.begin(), sceneCollections.end(), sceneCollectionName) != sceneCollections.end())
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists);
+		return RpcError{RequestStatus::ResourceAlreadyExists};
 
 	bool success = obs_frontend_add_scene_collection(sceneCollectionName.c_str());
 	if (!success)
-		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Failed to create the scene collection.");
+		return RpcError{RequestStatus::ResourceCreationFailed, "Failed to create the scene collection."};
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetProfileListProc>, const Request &)
+static GetProfileListResponse Handle(Of<GetProfileListProc>)
 {
-	GetProfileListResponse resp{
+	return GetProfileListResponse{
 		.currentProfileName = Utils::Obs::StringHelper::GetCurrentProfile(),
 		.profiles = Utils::Obs::ArrayHelper::GetProfileList(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetCurrentProfileProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetCurrentProfileProc>, const SetCurrentProfileRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetCurrentProfileRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &profileName = req->profileName.value();
+	const std::string &profileName = req.profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) == profiles.end())
-		return RequestResult::Error(RequestStatus::ResourceNotFound);
+		return RpcError{RequestStatus::ResourceNotFound};
 
 	std::string currentProfileName = Utils::Obs::StringHelper::GetCurrentProfile();
 	// Avoid queueing tasks if nothing will change
@@ -187,60 +146,42 @@ static RequestResult Handle(Of<SetCurrentProfileProc>, const Request &request)
 			(void *)profileName.c_str(), true);
 	}
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<CreateProfileProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<CreateProfileProc>, const CreateProfileRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CreateProfileRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &profileName = req->profileName.value();
+	const std::string &profileName = req.profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) != profiles.end())
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists);
+		return RpcError{RequestStatus::ResourceAlreadyExists};
 
 	obs_frontend_create_profile(profileName.c_str());
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<RemoveProfileProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<RemoveProfileProc>, const RemoveProfileRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<RemoveProfileRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &profileName = req->profileName.value();
+	const std::string &profileName = req.profileName.value();
 
 	auto profiles = Utils::Obs::ArrayHelper::GetProfileList();
 	if (std::find(profiles.begin(), profiles.end(), profileName) == profiles.end())
-		return RequestResult::Error(RequestStatus::ResourceNotFound);
+		return RpcError{RequestStatus::ResourceNotFound};
 
 	if (profiles.size() < 2)
-		return RequestResult::Error(RequestStatus::NotEnoughResources);
+		return RpcError{RequestStatus::NotEnoughResources};
 
 	obs_frontend_delete_profile(profileName.c_str());
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetProfileParameterProc>, const Request &request)
+static GetProfileParameterResponse Handle(Of<GetProfileParameterProc>, const GetProfileParameterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetProfileParameterRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &parameterCategory = req->parameterCategory.value();
-	const std::string &parameterName = req->parameterName.value();
+	const std::string &parameterCategory = req.parameterCategory.value();
+	const std::string &parameterName = req.parameterName.value();
 
 	config_t *profile = obs_frontend_get_profile_config();
 	if (!profile)
@@ -261,116 +202,105 @@ static RequestResult Handle(Of<GetProfileParameterProc>, const Request &request)
 		resp.defaultParameterValue = std::nullopt;
 	}
 
-	return MakeResponse(resp);
+	return resp;
 }
 
-static RequestResult Handle(Of<SetProfileParameterProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetProfileParameterProc>, const SetProfileParameterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetProfileParameterRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &parameterCategory = req->parameterCategory.value();
-	const std::string &parameterName = req->parameterName.value();
+	const std::string &parameterCategory = req.parameterCategory.value();
+	const std::string &parameterName = req.parameterName.value();
 
 	config_t *profile = obs_frontend_get_profile_config();
 
-	if (!req->parameterValue.has_value()) {
+	if (!req.parameterValue.has_value()) {
 		if (!config_remove_value(profile, parameterCategory.c_str(), parameterName.c_str()))
-			return RequestResult::Error(RequestStatus::ResourceNotFound,
-						    "There are no existing instances of that profile parameter.");
+			return RpcError{RequestStatus::ResourceNotFound,
+					"There are no existing instances of that profile parameter."};
 	} else {
-		config_set_string(profile, parameterCategory.c_str(), parameterName.c_str(), req->parameterValue->c_str());
+		config_set_string(profile, parameterCategory.c_str(), parameterName.c_str(), req.parameterValue->c_str());
 	}
 
 	config_save(profile);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetVideoSettingsProc>, const Request &)
+static RpcResult<GetVideoSettingsResponse> Handle(Of<GetVideoSettingsProc>)
 {
 	OBSCanvasAutoRelease mainCanvas = obs_get_main_canvas();
 	if (!mainCanvas)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Unable to get internal main OBS canvas.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Unable to get internal main OBS canvas."};
 
-	return MakeResponse(Utils::Obs::ObjectHelper::GetCanvasVideoSettings(mainCanvas));
+	return Utils::Obs::ObjectHelper::GetCanvasVideoSettings(mainCanvas);
 }
 
-static RequestResult Handle(Of<SetVideoSettingsProc>, const Request &request)
+static std::optional<RpcError> Handle(PrecheckOf<SetVideoSettingsProc>)
 {
 	if (obs_video_active())
-		return RequestResult::Error(RequestStatus::OutputRunning,
-					    "Video settings cannot be changed while an output is active.");
+		return RpcError{RequestStatus::OutputRunning,
+				"Video settings cannot be changed while an output is active."};
+	return std::nullopt;
+}
 
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetVideoSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const bool changeFps = req->fpsNumerator.has_value() && req->fpsDenominator.has_value();
-	const bool changeBaseRes = req->baseWidth.has_value() && req->baseHeight.has_value();
-	const bool changeOutputRes = req->outputWidth.has_value() && req->outputHeight.has_value();
+static RpcResult<EmptyPayload> Handle(Of<SetVideoSettingsProc>, const SetVideoSettingsRequest &req)
+{
+	const bool changeFps = req.fpsNumerator.has_value() && req.fpsDenominator.has_value();
+	const bool changeBaseRes = req.baseWidth.has_value() && req.baseHeight.has_value();
+	const bool changeOutputRes = req.outputWidth.has_value() && req.outputHeight.has_value();
 
 	config_t *config = obs_frontend_get_profile_config();
 
 	if (changeFps) {
 		config_set_uint(config, "Video", "FPSType", 2);
-		config_set_uint(config, "Video", "FPSNum", req->fpsNumerator->value());
-		config_set_uint(config, "Video", "FPSDen", req->fpsDenominator->value());
+		config_set_uint(config, "Video", "FPSNum", req.fpsNumerator->value());
+		config_set_uint(config, "Video", "FPSDen", req.fpsDenominator->value());
 	}
 
 	if (changeBaseRes) {
-		config_set_uint(config, "Video", "BaseCX", req->baseWidth->value());
-		config_set_uint(config, "Video", "BaseCY", req->baseHeight->value());
+		config_set_uint(config, "Video", "BaseCX", req.baseWidth->value());
+		config_set_uint(config, "Video", "BaseCY", req.baseHeight->value());
 	}
 
 	if (changeOutputRes) {
-		config_set_uint(config, "Video", "OutputCX", req->outputWidth->value());
-		config_set_uint(config, "Video", "OutputCY", req->outputHeight->value());
+		config_set_uint(config, "Video", "OutputCX", req.outputWidth->value());
+		config_set_uint(config, "Video", "OutputCY", req.outputHeight->value());
 	}
 
 	if (changeFps || changeBaseRes || changeOutputRes) {
 		config_save_safe(config, "tmp", nullptr);
 		obs_frontend_reset_video();
-		return RequestResult::Success();
+		return {};
 	}
 
-	return RequestResult::Error(RequestStatus::MissingRequestField, "You must specify at least one video-changing pair.");
+	return RpcError{RequestStatus::MissingRequestField, "You must specify at least one video-changing pair."};
 }
 
-static RequestResult Handle(Of<GetStreamServiceSettingsProc>, const Request &)
+static GetStreamServiceSettingsResponse Handle(Of<GetStreamServiceSettingsProc>)
 {
 	OBSService service = obs_frontend_get_streaming_service();
 	OBSDataAutoRelease serviceSettings = obs_service_get_settings(service);
 
-	GetStreamServiceSettingsResponse resp{
+	return GetStreamServiceSettingsResponse{
 		.streamServiceType = obs_service_get_type(service),
 		.streamServiceSettings = Utils::Json::ObsDataToRawJson(serviceSettings, true),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetStreamServiceSettingsProc>, const Request &request)
+static std::optional<RpcError> Handle(PrecheckOf<SetStreamServiceSettingsProc>)
 {
 	if (obs_frontend_streaming_active())
-		return RequestResult::Error(RequestStatus::OutputRunning,
-					    "You cannot change stream service settings while streaming.");
+		return RpcError{RequestStatus::OutputRunning,
+				"You cannot change stream service settings while streaming."};
+	return std::nullopt;
+}
 
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetStreamServiceSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
+static RpcResult<EmptyPayload> Handle(Of<SetStreamServiceSettingsProc>, const SetStreamServiceSettingsRequest &req)
+{
 	OBSService currentStreamService = obs_frontend_get_streaming_service();
 
 	std::string streamServiceType = obs_service_get_type(currentStreamService);
-	const std::string &requestedStreamServiceType = req->streamServiceType.value();
-	OBSDataAutoRelease requestedStreamServiceSettings = Utils::Json::RawJsonToObsData(req->streamServiceSettings);
+	const std::string &requestedStreamServiceType = req.streamServiceType.value();
+	OBSDataAutoRelease requestedStreamServiceSettings = Utils::Json::RawJsonToObsData(req.streamServiceSettings);
 
 	// Don't create a new service if the current service is the same type.
 	if (streamServiceType == requestedStreamServiceType) {
@@ -388,45 +318,42 @@ static RequestResult Handle(Of<SetStreamServiceSettingsProc>, const Request &req
 									    requestedStreamServiceSettings, nullptr);
 		// TODO: Check service type here, instead of relying on service creation to fail.
 		if (!newStreamService)
-			return RequestResult::Error(
+			return RpcError{
 				RequestStatus::ResourceCreationFailed,
-				"Failed to create the stream service with the requested streamServiceType. It may be an invalid type.");
+				"Failed to create the stream service with the requested streamServiceType. It may be an invalid type."};
 
 		obs_frontend_set_streaming_service(newStreamService);
 	}
 
 	obs_frontend_save_streaming_service();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetRecordDirectoryProc>, const Request &)
+static GetRecordDirectoryResponse Handle(Of<GetRecordDirectoryProc>)
 {
-	GetRecordDirectoryResponse resp{
+	return GetRecordDirectoryResponse{
 		.recordDirectory = Utils::Obs::StringHelper::GetCurrentRecordOutputPath(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetRecordDirectoryProc>, const Request &request)
+static std::optional<RpcError> Handle(PrecheckOf<SetRecordDirectoryProc>)
 {
 	if (obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
+	return std::nullopt;
+}
 
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetRecordDirectoryRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	const std::string &recordDirectory = req->recordDirectory.value();
+static EmptyPayload Handle(Of<SetRecordDirectoryProc>, const SetRecordDirectoryRequest &req)
+{
+	const std::string &recordDirectory = req.recordDirectory.value();
 
 	config_t *config = obs_frontend_get_profile_config();
 	config_set_string(config, "AdvOut", "RecFilePath", recordDirectory.c_str());
 	config_set_string(config, "SimpleOutput", "FilePath", recordDirectory.c_str());
 	config_save(config);
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Config, ConfigRequestProcedures)

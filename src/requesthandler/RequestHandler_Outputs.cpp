@@ -19,7 +19,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Outputs.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -41,21 +40,20 @@ static bool ReplayBufferAvailable()
 	return output != nullptr;
 }
 
-static RequestResult Handle(Of<GetVirtualCamStatusProc>, const Request &)
+static RpcResult<GetVirtualCamStatusResponse> Handle(Of<GetVirtualCamStatusProc>)
 {
 	if (!VirtualCamAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "VirtualCam is not available."};
 
-	GetVirtualCamStatusResponse resp{
+	return GetVirtualCamStatusResponse{
 		.outputActive = obs_frontend_virtualcam_active(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleVirtualCamProc>, const Request &)
+static RpcResult<ToggleVirtualCamResponse> Handle(Of<ToggleVirtualCamProc>)
 {
 	if (!VirtualCamAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "VirtualCam is not available."};
 
 	bool outputActive = obs_frontend_virtualcam_active();
 	if (outputActive)
@@ -63,53 +61,51 @@ static RequestResult Handle(Of<ToggleVirtualCamProc>, const Request &)
 	else
 		obs_frontend_start_virtualcam();
 
-	ToggleVirtualCamResponse resp{
+	return ToggleVirtualCamResponse{
 		.outputActive = !outputActive,
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<StartVirtualCamProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StartVirtualCamProc>)
 {
 	if (!VirtualCamAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "VirtualCam is not available."};
 
 	if (obs_frontend_virtualcam_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
 
 	obs_frontend_start_virtualcam();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<StopVirtualCamProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StopVirtualCamProc>)
 {
 	if (!VirtualCamAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "VirtualCam is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "VirtualCam is not available."};
 
 	if (!obs_frontend_virtualcam_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	obs_frontend_stop_virtualcam();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetReplayBufferStatusProc>, const Request &)
+static RpcResult<GetReplayBufferStatusResponse> Handle(Of<GetReplayBufferStatusProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
-	GetReplayBufferStatusResponse resp{
+	return GetReplayBufferStatusResponse{
 		.outputActive = obs_frontend_replay_buffer_active(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleReplayBufferProc>, const Request &)
+static RpcResult<ToggleReplayBufferResponse> Handle(Of<ToggleReplayBufferProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
 	bool outputActive = obs_frontend_replay_buffer_active();
 	if (outputActive)
@@ -117,204 +113,162 @@ static RequestResult Handle(Of<ToggleReplayBufferProc>, const Request &)
 	else
 		obs_frontend_replay_buffer_start();
 
-	ToggleReplayBufferResponse resp{
+	return ToggleReplayBufferResponse{
 		.outputActive = !outputActive,
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<StartReplayBufferProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StartReplayBufferProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
 	if (obs_frontend_replay_buffer_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
 
 	obs_frontend_replay_buffer_start();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<StopReplayBufferProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StopReplayBufferProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
 	if (!obs_frontend_replay_buffer_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	obs_frontend_replay_buffer_stop();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SaveReplayBufferProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<SaveReplayBufferProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
 	if (!obs_frontend_replay_buffer_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	obs_frontend_replay_buffer_save();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetLastReplayBufferReplayProc>, const Request &)
+static RpcResult<GetLastReplayBufferReplayResponse> Handle(Of<GetLastReplayBufferReplayProc>)
 {
 	if (!ReplayBufferAvailable())
-		return RequestResult::Error(RequestStatus::InvalidResourceState, "Replay buffer is not available.");
+		return RpcError{RequestStatus::InvalidResourceState, "Replay buffer is not available."};
 
 	if (!obs_frontend_replay_buffer_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
-	GetLastReplayBufferReplayResponse resp{
+	return GetLastReplayBufferReplayResponse{
 		.savedReplayPath = Utils::Obs::StringHelper::GetLastReplayBufferFileName(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetOutputListProc>, const Request &)
+static GetOutputListResponse Handle(Of<GetOutputListProc>)
 {
-	GetOutputListResponse resp{
+	return GetOutputListResponse{
 		.outputs = Utils::Obs::ArrayHelper::GetOutputList(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetOutputStatusProc>, const Request &request)
+static RpcResult<GetOutputStatusResponse> Handle(Of<GetOutputStatusProc>, const GetOutputStatusRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetOutputStatusRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	uint64_t outputDuration = Utils::Obs::NumberHelper::GetOutputDuration(output);
+	uint64_t outputDuration = Utils::Obs::NumberHelper::GetOutputDuration(*output);
 
-	GetOutputStatusResponse resp{
-		.outputActive = obs_output_active(output),
-		.outputReconnecting = obs_output_reconnecting(output),
+	return GetOutputStatusResponse{
+		.outputActive = obs_output_active(*output),
+		.outputReconnecting = obs_output_reconnecting(*output),
 		.outputTimecode = Utils::Obs::StringHelper::DurationToTimecode(outputDuration),
 		.outputDuration = outputDuration,
-		.outputCongestion = obs_output_get_congestion(output),
-		.outputBytes = static_cast<uint64_t>(obs_output_get_total_bytes(output)),
-		.outputSkippedFrames = obs_output_get_frames_dropped(output),
-		.outputTotalFrames = obs_output_get_total_frames(output),
+		.outputCongestion = obs_output_get_congestion(*output),
+		.outputBytes = static_cast<uint64_t>(obs_output_get_total_bytes(*output)),
+		.outputSkippedFrames = obs_output_get_frames_dropped(*output),
+		.outputTotalFrames = obs_output_get_total_frames(*output),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleOutputProc>, const Request &request)
+static RpcResult<ToggleOutputResponse> Handle(Of<ToggleOutputProc>, const ToggleOutputRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<ToggleOutputRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	bool outputActive = obs_output_active(output);
+	bool outputActive = obs_output_active(*output);
 	if (outputActive)
-		obs_output_stop(output);
+		obs_output_stop(*output);
 	else
-		obs_output_start(output);
+		obs_output_start(*output);
 
-	ToggleOutputResponse resp{
+	return ToggleOutputResponse{
 		.outputActive = !outputActive,
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<StartOutputProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<StartOutputProc>, const StartOutputRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<StartOutputRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	if (obs_output_active(output))
-		return RequestResult::Error(RequestStatus::OutputRunning);
+	if (obs_output_active(*output))
+		return RpcError{RequestStatus::OutputRunning};
 
-	obs_output_start(output);
+	obs_output_start(*output);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<StopOutputProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<StopOutputProc>, const StopOutputRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<StopOutputRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	if (!obs_output_active(output))
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+	if (!obs_output_active(*output))
+		return RpcError{RequestStatus::OutputNotRunning};
 
-	obs_output_stop(output);
+	obs_output_stop(*output);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetOutputSettingsProc>, const Request &request)
+static RpcResult<GetOutputSettingsResponse> Handle(Of<GetOutputSettingsProc>, const GetOutputSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<GetOutputSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	OBSDataAutoRelease outputSettings = obs_output_get_settings(output);
+	OBSDataAutoRelease outputSettings = obs_output_get_settings(*output);
 
-	GetOutputSettingsResponse resp{
+	return GetOutputSettingsResponse{
 		.outputSettings = Utils::Json::ObsDataToRawJson(outputSettings),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetOutputSettingsProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetOutputSettingsProc>, const SetOutputSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetOutputSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSOutputAutoRelease output = AcquireOutput(*req, statusCode, comment);
+	auto output = TryAcquireOutput(req);
 	if (!output)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(output).error();
 
-	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->outputSettings);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req.outputSettings);
 	if (!newSettings)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "An internal data conversion operation failed. Please report this!");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"An internal data conversion operation failed. Please report this!"};
 
-	obs_output_update(output, newSettings);
+	obs_output_update(*output, newSettings);
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Outputs, OutputsRequestProcedures)
