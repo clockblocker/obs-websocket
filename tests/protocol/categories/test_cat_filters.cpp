@@ -13,7 +13,7 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Filters(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<FiltersRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<FiltersRequestProcedures, TestDocCatalog<FiltersRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		SourceFilterListReindexedEvent,
 		SourceFilterCreatedEvent,
@@ -21,7 +21,7 @@ void RunCategoryTests_Filters(CategoryCoverage &cov)
 		SourceFilterNameChangedEvent,
 		SourceFilterSettingsChangedEvent,
 		SourceFilterEnableStateChangedEvent
-	>>(cov);
+	>, TestDocCatalog<FiltersEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

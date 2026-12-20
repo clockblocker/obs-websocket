@@ -19,7 +19,7 @@ void RunEventTests_SceneItems(CategoryCoverage &cov)
 		SceneItemLockStateChangedEvent,
 		SceneItemSelectedEvent,
 		SceneItemTransformChangedEvent
-	>>(cov);
+	>, TestDocCatalog<SceneItemsEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

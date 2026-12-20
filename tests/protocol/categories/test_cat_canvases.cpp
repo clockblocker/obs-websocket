@@ -13,12 +13,12 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Canvases(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<CanvasesRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<CanvasesRequestProcedures, TestDocCatalog<CanvasesRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		CanvasCreatedEvent,
 		CanvasRemovedEvent,
 		CanvasNameChangedEvent
-	>>(cov);
+	>, TestDocCatalog<CanvasesEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

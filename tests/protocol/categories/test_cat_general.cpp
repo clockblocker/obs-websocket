@@ -13,12 +13,12 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_General(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<GeneralRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<GeneralRequestProcedures, TestDocCatalog<GeneralRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		ExitStartedEvent,
 		VendorEventEvent,
 		CustomEventEvent
-	>>(cov);
+	>, TestDocCatalog<GeneralEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

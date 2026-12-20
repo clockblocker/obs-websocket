@@ -14,14 +14,15 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Scenes(CategoryCoverage &cov)
 {
+	using ScenesCatalog = TestDocCatalog<ScenesRequestDocs, ScenesEventDocs>;
 	static_assert(std::is_same_v<SetCurrentProgramSceneRequest, SceneSelector>);
 	static_assert(std::is_same_v<SetCurrentPreviewSceneRequest, SceneSelector>);
 	static_assert(std::is_same_v<RemoveSceneRequest, SceneSelector>);
-	static_assert(RequestHiddenFields<SetCurrentProgramSceneProc>::fields.size() == 1);
-	static_assert(RequestHiddenFields<SetCurrentPreviewSceneProc>::fields.size() == 1);
-	static_assert(RequestHiddenFields<RemoveSceneProc>::fields.empty());
+	static_assert(ScenesCatalog::hidden_req_fields<SetCurrentProgramSceneProc>().size() == 1);
+	static_assert(ScenesCatalog::hidden_req_fields<SetCurrentPreviewSceneProc>().size() == 1);
+	static_assert(ScenesCatalog::hidden_req_fields<RemoveSceneProc>().empty());
 
-	VerifyPublishedRequestGroup<ScenesRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<ScenesRequestProcedures, ScenesCatalog>(cov);
 	VerifyEventTuple<std::tuple<
 		SceneCreatedEvent,
 		SceneRemovedEvent,
@@ -29,7 +30,7 @@ void RunCategoryTests_Scenes(CategoryCoverage &cov)
 		CurrentProgramSceneChangedEvent,
 		CurrentPreviewSceneChangedEvent,
 		SceneListChangedEvent
-	>>(cov);
+	>, ScenesCatalog>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

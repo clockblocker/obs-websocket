@@ -13,11 +13,11 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Ui(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<UiRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<UiRequestProcedures, TestDocCatalog<UiRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		StudioModeStateChangedEvent,
 		ScreenshotSavedEvent
-	>>(cov);
+	>, TestDocCatalog<UiEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

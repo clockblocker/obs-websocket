@@ -9,7 +9,7 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Sources(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<SourcesRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<SourcesRequestProcedures, TestDocCatalog<SourcesRequestDocs>>(cov);
 	VerifyPrivateRequestGroup<SourcesPrivateRequestProcedures>(cov);
 }
 

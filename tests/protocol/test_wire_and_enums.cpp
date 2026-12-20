@@ -63,15 +63,18 @@ struct WireMetadata<ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe> {
 	}};
 };
 
-template <>
-struct Documentation<ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe, ObsWebSocket::Protocol::ObsCatalog> {
-	static constexpr std::array<FieldDoc, 2> fields = {{
-		{.name = "inputName", .description = "Custom inputName override"},
-		{.name = "extraFlag", .description = "Additional test flag"},
-	}};
+} // namespace rfl
+
+namespace ObsWebSocket::ProtocolTestHelpers {
+
+struct FlattenedProbeDocs {
+	static constexpr auto entries = rfl::doc_section(rfl::type_doc<FlattenedSelectorProbe>(rfl::fields({
+		{"inputName", "Custom inputName override"},
+		{"extraFlag", "Additional test flag"},
+	})));
 };
 
-} // namespace rfl
+} // namespace ObsWebSocket::ProtocolTestHelpers
 
 namespace ObsWebSocket::ProtocolTest {
 
@@ -324,41 +327,46 @@ void TestMsgPackEdgeCasesAndErrors()
 
 void TestWireRenamesAndOpCodeProseSeparation()
 {
+	using WireCatalog = TestDocCatalog<ObsWebSocket::ProtocolTestHelpers::FlattenedProbeDocs>;
+	using WireDocs = rfl::CatalogDocs<WireCatalog>;
+	static_assert(WireCatalog::validate_unique_keys());
+
 	// 1. Verify the 4 wire-rename DTOs use rfl::WireMetadata (zero prose on runtime path)
-	//    and resolve C++ member names in rfl::Documentation<T, ObsCatalog> through WireMetadata.
+	//    and resolve C++ member names in rfl::DocCatalog through WireMetadata.
 	static_assert(rfl::has_wire_metadata_v<InputAudioTracks>);
 	static_assert(rfl::has_wire_metadata_v<InputAudioTracksPatch>);
 	static_assert(rfl::has_wire_metadata_v<OutputFlags>);
 	static_assert(rfl::has_wire_metadata_v<IncomingWireEnvelope>);
-	VerifyStructProseMatchesWireFields<InputAudioTracks>();
-	VerifyStructProseMatchesWireFields<InputAudioTracksPatch>();
-	VerifyStructProseMatchesWireFields<OutputFlags>();
-	VerifyStructProseMatchesWireFields<IncomingWireEnvelope>();
+	VerifyStructProseMatchesWireFields<InputAudioTracks, WireCatalog>();
+	VerifyStructProseMatchesWireFields<InputAudioTracksPatch, WireCatalog>();
+	VerifyStructProseMatchesWireFields<OutputFlags, WireCatalog>();
+	VerifyStructProseMatchesWireFields<IncomingWireEnvelope, WireCatalog>();
 
-	constexpr auto trackDocs = rfl::constexpr_field_docs<InputAudioTracks, ObsDocs>();
+	constexpr auto trackDocs = rfl::constexpr_field_docs<InputAudioTracks, WireDocs>();
 	constexpr auto trackWire = rfl::wire_metadata<InputAudioTracks>();
 	const auto t1 = rfl::find_field_doc(trackDocs, "1", "track1", trackWire);
 	OBS_CHECK(t1.has_value() && t1->description == "Audio track 1 enabled");
-	const auto t6 = rfl::find_field_doc(rfl::constexpr_field_docs<InputAudioTracksPatch, ObsDocs>(), "6", "track6",
+	const auto t6 = rfl::find_field_doc(rfl::constexpr_field_docs<InputAudioTracksPatch, WireDocs>(), "6", "track6",
 					    rfl::wire_metadata<InputAudioTracksPatch>());
 	OBS_CHECK(t6.has_value() && t6->description == "Audio track 6 enabled");
-	const auto legacy = rfl::find_field_doc(rfl::constexpr_field_docs<IncomingWireEnvelope, ObsDocs>(), "request-type",
+	const auto legacy = rfl::find_field_doc(rfl::constexpr_field_docs<IncomingWireEnvelope, WireDocs>(), "request-type",
 						"requestTypeLegacy", rfl::wire_metadata<IncomingWireEnvelope>());
 	OBS_CHECK(legacy.has_value() && legacy->description == "Legacy 4.x sentinel");
-	static_assert(rfl::constexpr_struct_description<KeyModifiers, ObsDocs>() ==
+	static_assert(rfl::constexpr_struct_description<KeyModifiers, WireDocs>() ==
 		      "Object containing key modifiers to apply");
-	static_assert(rfl::constexpr_struct_description<CanvasVideoSettings, ObsDocs>() ==
+	static_assert(rfl::constexpr_struct_description<CanvasVideoSettings, WireDocs>() ==
 		      "Video settings of an OBS canvas");
 
-	// 1b. Verify reflect-cpp to_schema interop with rfl::CatalogDocs<ObsCatalog> + rfl::UnqualifiedSchemaNames
+	// 1b. Verify reflect-cpp to_schema interop with rfl::CatalogDocs<rfl::DocCatalog> + rfl::UnqualifiedSchemaNames
 	const std::string helloSchemaDefault = rfl::json::to_schema<HelloData>();
-	const std::string helloSchemaCatalog = rfl::json::to_schema<HelloData, ObsDocs, rfl::UnqualifiedSchemaNames>();
+	const std::string helloSchemaCatalog = rfl::json::to_schema<HelloData, WireDocs, rfl::UnqualifiedSchemaNames>();
 	OBS_CHECK(helloSchemaDefault.find("Current OBS Studio version") == std::string::npos);
 	OBS_CHECK(helloSchemaCatalog.find("Current OBS Studio version") != std::string::npos);
 	OBS_CHECK(helloSchemaCatalog.find("\"$ref\":\"#/$defs/HelloData\"") != std::string::npos);
 	OBS_CHECK(helloSchemaCatalog.find("\"$ref\":\"#/$defs/HelloAuthentication\"") != std::string::npos);
 	OBS_CHECK(helloSchemaCatalog.find("ObsWebSocket__") == std::string::npos);
-	const std::string tracksSchemaCatalog = rfl::json::to_schema<InputAudioTracks, ObsDocs, rfl::UnqualifiedSchemaNames>();
+	const std::string tracksSchemaCatalog =
+		rfl::json::to_schema<InputAudioTracks, WireDocs, rfl::UnqualifiedSchemaNames>();
 	OBS_CHECK(tracksSchemaCatalog.find("\"1\"") != std::string::npos);
 	OBS_CHECK(tracksSchemaCatalog.find("Audio track 1 enabled") != std::string::npos);
 	OBS_CHECK(tracksSchemaCatalog.find("ObsWebSocket__") == std::string::npos);
@@ -377,11 +385,11 @@ void TestWireRenamesAndOpCodeProseSeparation()
 	//     and resolves extraFlag prose through outer WireMetadata rename ("extra-flag")
 	{
 		using Probe = ObsWebSocket::ProtocolTestHelpers::FlattenedSelectorProbe;
-		static_assert(rfl::validate_field_docs<Probe, ObsDocs>());
-		constexpr auto d0 = rfl::constexpr_field_doc<Probe, ObsDocs>(0, "canvasUuid");
-		constexpr auto d1 = rfl::constexpr_field_doc<Probe, ObsDocs>(1, "inputName");
-		constexpr auto d2 = rfl::constexpr_field_doc<Probe, ObsDocs>(2, "inputUuid");
-		constexpr auto d3 = rfl::constexpr_field_doc<Probe, ObsDocs>(3, "extra-flag", "extraFlag");
+		static_assert(rfl::validate_field_docs<Probe, WireDocs>());
+		constexpr auto d0 = rfl::constexpr_field_doc<Probe, WireDocs>(0, "canvasUuid");
+		constexpr auto d1 = rfl::constexpr_field_doc<Probe, WireDocs>(1, "inputName");
+		constexpr auto d2 = rfl::constexpr_field_doc<Probe, WireDocs>(2, "inputUuid");
+		constexpr auto d3 = rfl::constexpr_field_doc<Probe, WireDocs>(3, "extra-flag", "extraFlag");
 		static_assert(d0.has_value() && d0->description == "UUID of the canvas the input is in, if using the inputName field");
 		static_assert(d1.has_value() && d1->description == "Custom inputName override");
 		static_assert(d2.has_value() && d2->description == "UUID of the input");
@@ -391,7 +399,7 @@ void TestWireRenamesAndOpCodeProseSeparation()
 		bool seenInputName = false;
 		bool seenInputUuid = false;
 		bool seenExtraFlag = false;
-		rfl::for_each_field<Probe, ObsDocs>([&](const auto &fd) {
+		rfl::for_each_field<Probe, WireDocs>([&](const auto &fd) {
 			++probeFields;
 			if (fd.name == "canvasUuid") {
 				seenCanvasUuid = true;
@@ -411,7 +419,7 @@ void TestWireRenamesAndOpCodeProseSeparation()
 		});
 		OBS_CHECK(probeFields == 4 && seenCanvasUuid && seenInputName && seenInputUuid && seenExtraFlag);
 		const std::string probeSchemaDefault = rfl::json::to_schema<Probe>();
-		const std::string probeSchemaCatalog = rfl::json::to_schema<Probe, ObsDocs>();
+		const std::string probeSchemaCatalog = rfl::json::to_schema<Probe, WireDocs>();
 		OBS_CHECK(probeSchemaDefault.find("UUID of the input") == std::string::npos);
 		OBS_CHECK(probeSchemaDefault.find("\"extra-flag\"") != std::string::npos);
 		OBS_CHECK(probeSchemaCatalog.find("UUID of the canvas the input is in") != std::string::npos);
@@ -445,7 +453,7 @@ void TestWireRenamesAndOpCodeProseSeparation()
 	>;
 	rfl::rpc::for_each_procedure<OpCodeEnvelopes>([](auto tag) {
 		using Env = typename decltype(tag)::type;
-		VerifyStructProseMatchesWireFields<Env>();
+		VerifyStructProseMatchesWireFields<Env, WireCatalog>();
 	});
 }
 

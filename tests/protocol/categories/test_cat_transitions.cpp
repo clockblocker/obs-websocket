@@ -13,14 +13,14 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Transitions(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<TransitionsRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<TransitionsRequestProcedures, TestDocCatalog<TransitionsRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		CurrentSceneTransitionChangedEvent,
 		CurrentSceneTransitionDurationChangedEvent,
 		SceneTransitionStartedEvent,
 		SceneTransitionEndedEvent,
 		SceneTransitionVideoEndedEvent
-	>>(cov);
+	>, TestDocCatalog<TransitionsEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

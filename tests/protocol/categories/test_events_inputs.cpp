@@ -134,7 +134,7 @@ void RunEventTests_Inputs(CategoryCoverage &cov)
 		InputAudioTracksChangedEvent,
 		InputAudioMonitorTypeChangedEvent,
 		InputVolumeMetersEvent
-	>>(cov);
+	>, TestDocCatalog<InputsEventDocs>>(cov);
 	TestInputVolumeMetersGoldenWireShape();
 }
 

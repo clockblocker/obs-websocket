@@ -18,7 +18,7 @@ void RunEventTests_Outputs(CategoryCoverage &cov)
 		ReplayBufferStateChangedEvent,
 		VirtualcamStateChangedEvent,
 		ReplayBufferSavedEvent
-	>>(cov);
+	>, TestDocCatalog<OutputsEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

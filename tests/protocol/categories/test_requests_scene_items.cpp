@@ -13,7 +13,9 @@ using namespace ObsWebSocket::Protocol;
 
 void RunRequestTests_SceneItems(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<SceneItemsRequestProcedures>(cov);
+	using SceneItemsCatalog = TestDocCatalog<SceneItemsRequestDocs>;
+	using SceneItemsDocs = rfl::CatalogDocs<SceneItemsCatalog>;
+	VerifyPublishedRequestGroup<SceneItemsRequestProcedures, SceneItemsCatalog>(cov);
 	VerifyPrivateRequestGroup<SceneItemsPrivateRequestProcedures>(cov);
 
 	// Direct selector alias identity + rfl::Flatten inherited docs
@@ -21,7 +23,7 @@ void RunRequestTests_SceneItems(CategoryCoverage &cov)
 	static_assert(std::is_same_v<GetSceneItemListRequest, SceneSelector>);
 
 	size_t transformFields = 0;
-	rfl::for_each_field<SetSceneItemTransformRequest, ObsDocs>([&](const auto &fd) {
+	rfl::for_each_field<SetSceneItemTransformRequest, SceneItemsDocs>([&](const auto &fd) {
 		++transformFields;
 		if (fd.name == "sceneItemId")
 			OBS_CHECK(fd.description == "Numeric ID of the scene item");
@@ -33,7 +35,7 @@ void RunRequestTests_SceneItems(CategoryCoverage &cov)
 	OBS_CHECK(transformFields == 5);
 
 	const std::string defaultSchema = rfl::json::to_schema<SetSceneItemTransformRequest>();
-	const std::string catalogSchema = rfl::json::to_schema<SetSceneItemTransformRequest, ObsDocs>();
+	const std::string catalogSchema = rfl::json::to_schema<SetSceneItemTransformRequest, SceneItemsDocs>();
 	OBS_CHECK(defaultSchema.find("Numeric ID of the scene item") == std::string::npos);
 	OBS_CHECK(catalogSchema.find("Numeric ID of the scene item") != std::string::npos);
 	OBS_CHECK(catalogSchema.find("Object containing scene item transform info to update") != std::string::npos);

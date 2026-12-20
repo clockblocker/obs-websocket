@@ -13,12 +13,12 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_MediaInputs(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<MediaInputsRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<MediaInputsRequestProcedures, TestDocCatalog<MediaInputsRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		MediaInputPlaybackStartedEvent,
 		MediaInputPlaybackEndedEvent,
 		MediaInputActionTriggeredEvent
-	>>(cov);
+	>, TestDocCatalog<MediaInputsEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

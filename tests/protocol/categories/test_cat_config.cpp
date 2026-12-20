@@ -13,7 +13,7 @@ using namespace ObsWebSocket::Protocol;
 
 void RunCategoryTests_Config(CategoryCoverage &cov)
 {
-	VerifyPublishedRequestGroup<ConfigRequestProcedures>(cov);
+	VerifyPublishedRequestGroup<ConfigRequestProcedures, TestDocCatalog<ConfigRequestDocs>>(cov);
 	VerifyEventTuple<std::tuple<
 		CurrentSceneCollectionChangingEvent,
 		CurrentSceneCollectionChangedEvent,
@@ -21,7 +21,7 @@ void RunCategoryTests_Config(CategoryCoverage &cov)
 		CurrentProfileChangingEvent,
 		CurrentProfileChangedEvent,
 		ProfileListChangedEvent
-	>>(cov);
+	>, TestDocCatalog<ConfigEventDocs>>(cov);
 }
 
 } // namespace ObsWebSocket::ProtocolTest

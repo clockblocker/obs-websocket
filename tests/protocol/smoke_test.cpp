@@ -155,7 +155,9 @@ int main()
 	OBS_CHECK(parsedHello->authentication.has_value());
 	OBS_CHECK(parsedHello->authentication->challenge == "abc=");
 
-	// 2. Public-only reflect-cpp introspection check (zero rfl::internal) + rfl::CatalogDocs<ObsCatalog> separation
+	// 2. Public-only reflect-cpp introspection check (zero rfl::internal) + rfl::CatalogDocs<rfl::DocCatalog> separation
+	using SmokeCatalog = rfl::DocCatalog<CommonProseDocs>;
+	using SmokeDocs = rfl::CatalogDocs<SmokeCatalog>;
 	size_t runtimeFieldCount = 0;
 	rfl::for_each_field<HelloData>([&](const auto &fd) {
 		++runtimeFieldCount;
@@ -170,13 +172,13 @@ int main()
 	OBS_CHECK(runtimeFieldCount == 4);
 
 	size_t catalogFieldCount = 0;
-	rfl::for_each_field<HelloData, ObsDocs>([&](const auto &fd) {
+	rfl::for_each_field<HelloData, SmokeDocs>([&](const auto &fd) {
 		++catalogFieldCount;
 		OBS_CHECK(!fd.description.empty());
 	});
 	OBS_CHECK(catalogFieldCount == 4);
-	static_assert(rfl::constexpr_struct_description<HelloData, ObsDocs>() == "OpCode 0 Hello message payload");
-	static_assert(rfl::validate_field_docs<HelloData, ObsDocs>());
+	static_assert(rfl::constexpr_struct_description<HelloData, SmokeDocs>() == "OpCode 0 Hello message payload");
+	static_assert(rfl::validate_field_docs<HelloData, SmokeDocs>());
 	static_assert(rfl::inferred_schema_name<HelloData>() == "HelloData");
 	OBS_CHECK(rfl::schema_name<HelloData>().empty());
 	OBS_CHECK((rfl::resolved_schema_name<HelloData, rfl::UnqualifiedSchemaNames>() == "HelloData"));

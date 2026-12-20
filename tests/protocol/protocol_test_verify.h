@@ -17,12 +17,17 @@
 #include "protocol/EventRuntime.h"
 #include "protocol/RequestCodec.h"
 #include "protocol/catalog/CatalogMeta.h"
+#include "protocol/catalog/CommonProse.h"
+#include "protocol/catalog/SelectorProse.h"
 #include "protocol/types/EmptyPayload.h"
 #include "protocol_test_support.h"
 
 namespace ObsWebSocket::ProtocolTest {
 
 using namespace ObsWebSocket::Protocol;
+
+template <class... Sections>
+using TestDocCatalog = rfl::DocCatalog<SelectorProseDocs, CommonProseDocs, Sections...>;
 
 template <class T>
 struct DecodeOutcome {
@@ -57,9 +62,10 @@ DecodeOutcome<T> DecodeRequest(bool hasRequestData, std::string_view raw)
 	};
 }
 
-template <class StructT>
+template <class StructT, class CatalogT>
 void VerifyStructProseMatchesWireFields()
 {
+	using Docs = rfl::CatalogDocs<CatalogT>;
 	using U = rfl::unwrap_readonly_t<std::remove_cvref_t<StructT>>;
 	if constexpr (std::is_same_v<U, rfl::Nothing> || std::is_empty_v<U>)
 		return;
@@ -74,8 +80,8 @@ void VerifyStructProseMatchesWireFields()
 	});
 
 	// Verify catalog field docs match real fields with zero unknown or duplicate entries
-	static_assert(rfl::validate_field_docs<U, ObsDocs>());
-	constexpr auto docs = rfl::constexpr_field_docs<U, ObsDocs>();
+	static_assert(rfl::validate_field_docs<U, Docs>());
+	constexpr auto docs = rfl::constexpr_field_docs<U, Docs>();
 	constexpr auto wireMeta = rfl::wire_metadata<U>();
 	for (const auto &entry : docs) {
 		OBS_CHECK(!entry.description.empty());
@@ -93,23 +99,25 @@ void VerifyStructProseMatchesWireFields()
 		OBS_CHECK(resolved);
 	}
 
-	// Verify rfl::for_each_field<U, ObsDocs> exposes every documented description
-	rfl::for_each_field<U, ObsDocs>([&](const auto &fd) {
+	// Verify rfl::for_each_field<U, Docs> exposes every documented description
+	rfl::for_each_field<U, Docs>([&](const auto &fd) {
 		if (const auto d = rfl::find_field_doc(docs, fd.name, fd.raw_name, wireMeta); d.has_value()) {
 			OBS_CHECK(fd.description == d->description);
 		}
 	});
 }
 
-template <class GroupT>
+template <class GroupT, class CatalogT>
 void VerifyPublishedRequestGroup(CategoryCoverage &cov)
 {
+	static_assert(CatalogT::validate_unique_keys());
+	static_assert(CatalogT::template assert_all_procs_documented<GroupT>());
 	rfl::rpc::for_each_procedure<GroupT>([&](auto tag) {
 		using Proc = typename decltype(tag)::type;
 		using Traits = rfl::rpc::ProcedureTraits<Proc>;
 		using Req = typename Traits::Payload;
 		using Resp = typename Traits::Success;
-		constexpr auto &meta = RequestContract<Proc>::meta;
+		constexpr auto &meta = CatalogT::template proc_meta<Proc>();
 
 		OBS_CHECK(!Traits::name().empty());
 		OBS_CHECK(!meta.description.empty());
@@ -152,13 +160,13 @@ void VerifyPublishedRequestGroup(CategoryCoverage &cov)
 			}
 		}
 
-		VerifyStructProseMatchesWireFields<Req>();
-		VerifyStructProseMatchesWireFields<Resp>();
+		VerifyStructProseMatchesWireFields<Req, CatalogT>();
+		VerifyStructProseMatchesWireFields<Resp, CatalogT>();
 
-		// Verify any exporter-only RequestFieldDocOverrides<Proc> and RequestHiddenFields<Proc>
+		// Verify any exporter-only req_overrides and hidden_req_fields
 		// entries match real wire fields with zero duplicates
-		constexpr std::span<const rfl::FieldDoc> procOverrides = RequestFieldDocOverrides<Proc>::fields;
-		constexpr std::span<const std::string_view> procHidden = RequestHiddenFields<Proc>::fields;
+		constexpr std::span<const rfl::FieldDoc> procOverrides = CatalogT::template req_overrides<Proc>();
+		constexpr std::span<const std::string_view> procHidden = CatalogT::template hidden_req_fields<Proc>();
 		if (!procOverrides.empty() || !procHidden.empty()) {
 			std::set<std::string_view> reqWireNames;
 			rfl::for_each_field<Req>([&](const auto &fd) { reqWireNames.insert(fd.name); });
@@ -193,14 +201,16 @@ void VerifyPrivateRequestGroup(CategoryCoverage &cov)
 	});
 }
 
-template <class EventTupleT>
+template <class EventTupleT, class CatalogT>
 void VerifyEventTuple(CategoryCoverage &cov)
 {
+	static_assert(CatalogT::validate_unique_keys());
+	static_assert(CatalogT::template assert_all_procs_documented<EventTupleT>());
 	rfl::rpc::for_each_procedure<EventTupleT>([&](auto tag) {
 		using Ev = typename decltype(tag)::type;
 		using Data = typename Ev::Data;
 		constexpr auto &rt = EventRuntimeInfo<Ev>::meta;
-		constexpr auto &cat = EventContract<Ev>::meta;
+		constexpr auto &cat = EventContract<Ev, CatalogT>::meta;
 
 		OBS_CHECK(rt.eventType == cat.eventType);
 		OBS_CHECK(rt.subscription == cat.subscription);
@@ -219,7 +229,7 @@ void VerifyEventTuple(CategoryCoverage &cov)
 			OBS_CHECK(!evSchemaName.empty());
 			OBS_CHECK(evSchemaName.find("ObsWebSocket") == std::string::npos);
 		}
-		VerifyStructProseMatchesWireFields<Data>();
+		VerifyStructProseMatchesWireFields<Data, CatalogT>();
 		cov.events.emplace_back(cat.eventType);
 	});
 }
