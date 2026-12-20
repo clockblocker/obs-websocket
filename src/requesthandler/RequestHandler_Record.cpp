@@ -19,7 +19,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Record.h"
 #include "../utils/Obs_NumberHelper.h"
 #include "../utils/Obs_StringHelper.h"
@@ -27,97 +26,85 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetRecordStatusProc>, const Request &)
+static GetRecordStatusResponse Handle(Of<GetRecordStatusProc>)
 {
 	OBSOutputAutoRelease recordOutput = obs_frontend_get_recording_output();
 
 	uint64_t outputDuration = Utils::Obs::NumberHelper::GetOutputDuration(recordOutput);
 
-	GetRecordStatusResponse resp{
+	return GetRecordStatusResponse{
 		.outputActive = obs_output_active(recordOutput),
 		.outputPaused = obs_output_paused(recordOutput),
 		.outputTimecode = Utils::Obs::StringHelper::DurationToTimecode(outputDuration),
 		.outputDuration = outputDuration,
 		.outputBytes = static_cast<uint64_t>(obs_output_get_total_bytes(recordOutput)),
 	};
-
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleRecordProc>, const Request &)
+static ToggleRecordResponse Handle(Of<ToggleRecordProc>)
 {
-	ToggleRecordResponse resp;
 	if (obs_frontend_recording_active()) {
 		obs_frontend_recording_stop();
-		resp.outputActive = false;
-	} else {
-		obs_frontend_recording_start();
-		resp.outputActive = true;
+		return ToggleRecordResponse{.outputActive = false};
 	}
-
-	return MakeResponse(resp);
+	obs_frontend_recording_start();
+	return ToggleRecordResponse{.outputActive = true};
 }
 
-static RequestResult Handle(Of<StartRecordProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StartRecordProc>)
 {
 	if (obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_start();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<StopRecordProc>, const Request &)
+static RpcResult<StopRecordResponse> Handle(Of<StopRecordProc>)
 {
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_stop();
 
-	StopRecordResponse resp{
+	return StopRecordResponse{
 		.outputPath = Utils::Obs::StringHelper::GetLastRecordFileName(),
 	};
-
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleRecordPauseProc>, const Request &)
+static ToggleRecordPauseResponse Handle(Of<ToggleRecordPauseProc>)
 {
-	ToggleRecordPauseResponse resp;
 	if (obs_frontend_recording_paused()) {
 		obs_frontend_recording_pause(false);
-		resp.outputPaused = false;
-	} else {
-		obs_frontend_recording_pause(true);
-		resp.outputPaused = true;
+		return ToggleRecordPauseResponse{.outputPaused = false};
 	}
-
-	return MakeResponse(resp);
+	obs_frontend_recording_pause(true);
+	return ToggleRecordPauseResponse{.outputPaused = true};
 }
 
-static RequestResult Handle(Of<PauseRecordProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<PauseRecordProc>)
 {
 	if (obs_frontend_recording_paused())
-		return RequestResult::Error(RequestStatus::OutputPaused);
+		return RpcError{RequestStatus::OutputPaused};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_pause(true);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<ResumeRecordProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<ResumeRecordProc>)
 {
 	if (!obs_frontend_recording_paused())
-		return RequestResult::Error(RequestStatus::OutputNotPaused);
+		return RpcError{RequestStatus::OutputNotPaused};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_pause(false);
 
-	return RequestResult::Success();
+	return {};
 }
 
 static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
@@ -132,23 +119,17 @@ static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
 	return {};
 }
 
-static RequestResult Handle(Of<CreateRecordChapterProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<CreateRecordChapterProc>, const CreateRecordChapterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CreateRecordChapterRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
-	const char *chapterName = req->chapterName.has_value() ? req->chapterName->value().c_str() : nullptr;
+	const char *chapterName = req.chapterName.has_value() ? req.chapterName->value().c_str() : nullptr;
 	if (!obs_frontend_recording_add_chapter(chapterName))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Verify that the output being used supports chapter markers.");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Verify that the output being used supports chapter markers."};
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Record, RecordRequestProcedures)

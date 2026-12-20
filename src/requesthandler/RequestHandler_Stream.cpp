@@ -21,7 +21,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Stream.h"
 #include "../utils/Obs_NumberHelper.h"
 #include "../utils/Obs_StringHelper.h"
@@ -29,7 +28,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetStreamStatusProc>, const Request &)
+static GetStreamStatusResponse Handle(Of<GetStreamStatusProc>)
 {
 	OBSOutputAutoRelease streamOutput = obs_frontend_get_streaming_output();
 
@@ -39,7 +38,7 @@ static RequestResult Handle(Of<GetStreamStatusProc>, const Request &)
 	if (std::isnan(outputCongestion)) // libobs does not handle NaN, so we're handling it here
 		outputCongestion = 0.0f;
 
-	GetStreamStatusResponse resp{
+	return GetStreamStatusResponse{
 		.outputActive = obs_output_active(streamOutput),
 		.outputReconnecting = obs_output_reconnecting(streamOutput),
 		.outputTimecode = Utils::Obs::StringHelper::DurationToTimecode(outputDuration),
@@ -49,63 +48,51 @@ static RequestResult Handle(Of<GetStreamStatusProc>, const Request &)
 		.outputSkippedFrames = obs_output_get_frames_dropped(streamOutput),
 		.outputTotalFrames = obs_output_get_total_frames(streamOutput),
 	};
-
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<ToggleStreamProc>, const Request &)
+static ToggleStreamResponse Handle(Of<ToggleStreamProc>)
 {
-	ToggleStreamResponse resp;
 	if (obs_frontend_streaming_active()) {
 		obs_frontend_streaming_stop();
-		resp.outputActive = false;
-	} else {
-		obs_frontend_streaming_start();
-		resp.outputActive = true;
+		return ToggleStreamResponse{.outputActive = false};
 	}
-
-	return MakeResponse(resp);
+	obs_frontend_streaming_start();
+	return ToggleStreamResponse{.outputActive = true};
 }
 
-static RequestResult Handle(Of<StartStreamProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StartStreamProc>)
 {
 	if (obs_frontend_streaming_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_streaming_start();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<StopStreamProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StopStreamProc>)
 {
 	if (!obs_frontend_streaming_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_streaming_stop();
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SendStreamCaptionProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SendStreamCaptionProc>, const SendStreamCaptionRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SendStreamCaptionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	if (!obs_frontend_streaming_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	OBSOutputAutoRelease output = obs_frontend_get_streaming_output();
 
 	// 0.0 means no delay until the next caption can be sent
-	obs_output_output_caption_text2(output, req->captionText.c_str(), 0.0);
+	obs_output_output_caption_text2(output, req.captionText.c_str(), 0.0);
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Stream, StreamRequestProcedures)

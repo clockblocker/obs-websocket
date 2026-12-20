@@ -21,7 +21,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Transitions.h"
 #include "../utils/Json.h"
 #include "../utils/Obs_ArrayHelper.h"
@@ -30,15 +29,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetTransitionKindListProc>, const Request &)
+static GetTransitionKindListResponse Handle(Of<GetTransitionKindListProc>)
 {
-	GetTransitionKindListResponse resp{
+	return GetTransitionKindListResponse{
 		.transitionKinds = Utils::Obs::ArrayHelper::GetTransitionKindList(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetSceneTransitionListProc>, const Request &)
+static GetSceneTransitionListResponse Handle(Of<GetSceneTransitionListProc>)
 {
 	GetSceneTransitionListResponse resp;
 
@@ -51,21 +49,21 @@ static RequestResult Handle(Of<GetSceneTransitionListProc>, const Request &)
 
 	resp.transitions = Utils::Obs::ArrayHelper::GetSceneTransitionList();
 
-	return MakeResponse(resp);
+	return resp;
 }
 
-static RequestResult Handle(Of<GetCurrentSceneTransitionProc>, const Request &)
+static RpcResult<GetCurrentSceneTransitionResponse> Handle(Of<GetCurrentSceneTransitionProc>)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "OBS does not currently have a scene transition set."); // This should not happen!
+		return RpcError{RequestStatus::InvalidResourceState,
+				"OBS does not currently have a scene transition set."}; // This should not happen!
 
-	GetCurrentSceneTransitionResponse resp{
-		.transitionName = obs_source_get_name(transition),
-		.transitionUuid = obs_source_get_uuid(transition),
-		.transitionKind = obs_source_get_id(transition),
-	};
+	RpcResult<GetCurrentSceneTransitionResponse> result(std::in_place);
+	auto &resp = *result;
+	resp.transitionName = obs_source_get_name(transition);
+	resp.transitionUuid = obs_source_get_uuid(transition);
+	resp.transitionKind = obs_source_get_id(transition);
 
 	if (obs_transition_fixed(transition)) {
 		resp.transitionFixed = true;
@@ -84,62 +82,45 @@ static RequestResult Handle(Of<GetCurrentSceneTransitionProc>, const Request &)
 		resp.transitionSettings = std::nullopt;
 	}
 
-	return MakeResponse(resp);
+	return result;
 }
 
-static RequestResult Handle(Of<SetCurrentSceneTransitionProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetCurrentSceneTransitionProc>, const SetCurrentSceneTransitionRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetCurrentSceneTransitionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease transition = Utils::Obs::SearchHelper::GetSceneTransitionByName(req->transitionName.value());
+	OBSSourceAutoRelease transition = Utils::Obs::SearchHelper::GetSceneTransitionByName(req.transitionName.value());
 	if (!transition)
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "No scene transition was found by that name.");
+		return RpcError{RequestStatus::ResourceNotFound, "No scene transition was found by that name."};
 
 	obs_frontend_set_current_transition(transition);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SetCurrentSceneTransitionDurationProc>, const Request &request)
+static EmptyPayload Handle(Of<SetCurrentSceneTransitionDurationProc>, const SetCurrentSceneTransitionDurationRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetCurrentSceneTransitionDurationRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	obs_frontend_set_transition_duration(static_cast<int>(req.transitionDuration.value()));
 
-	obs_frontend_set_transition_duration(static_cast<int>(req->transitionDuration.value()));
-
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SetCurrentSceneTransitionSettingsProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetCurrentSceneTransitionSettingsProc>,
+				      const SetCurrentSceneTransitionSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetCurrentSceneTransitionSettingsRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "OBS does not currently have a scene transition set."); // This should not happen!
+		return RpcError{RequestStatus::InvalidResourceState,
+				"OBS does not currently have a scene transition set."}; // This should not happen!
 
 	if (!obs_source_configurable(transition))
-		return RequestResult::Error(RequestStatus::ResourceNotConfigurable,
-					    "The current transition does not support custom settings.");
+		return RpcError{RequestStatus::ResourceNotConfigurable,
+				"The current transition does not support custom settings."};
 
-	const bool overlay = req->overlay.value_or(true);
+	const bool overlay = req.overlay.value_or(true);
 
-	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req->transitionSettings);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req.transitionSettings);
 	if (!newSettings)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "An internal data conversion operation failed. Please report this!");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"An internal data conversion operation failed. Please report this!"};
 
 	if (overlay)
 		obs_source_update(transition, newSettings);
@@ -148,56 +129,53 @@ static RequestResult Handle(Of<SetCurrentSceneTransitionSettingsProc>, const Req
 
 	obs_source_update_properties(transition);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetCurrentSceneTransitionCursorProc>, const Request &)
+static RpcResult<GetCurrentSceneTransitionCursorResponse> Handle(Of<GetCurrentSceneTransitionCursorProc>)
 {
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "OBS does not currently have a scene transition set."); // This should not happen!
+		return RpcError{RequestStatus::InvalidResourceState,
+				"OBS does not currently have a scene transition set."}; // This should not happen!
 
-	GetCurrentSceneTransitionCursorResponse resp{
+	return GetCurrentSceneTransitionCursorResponse{
 		.transitionCursor = obs_transition_get_time(transition),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<TriggerStudioModeTransitionProc>, const Request &)
+static RpcResult<EmptyPayload> Handle(Of<TriggerStudioModeTransitionProc>)
 {
 	if (!obs_frontend_preview_program_mode_active())
-		return RequestResult::Error(RequestStatus::StudioModeNotActive);
+		return RpcError{RequestStatus::StudioModeNotActive};
 
 	OBSSourceAutoRelease previewScene = obs_frontend_get_current_preview_scene();
 
 	obs_frontend_set_current_scene(previewScene);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SetTBarPositionProc>, const Request &request)
+static std::optional<RpcError> Handle(PrecheckOf<SetTBarPositionProc>)
 {
 	if (!obs_frontend_preview_program_mode_active())
-		return RequestResult::Error(RequestStatus::StudioModeNotActive);
+		return RpcError{RequestStatus::StudioModeNotActive};
+	return std::nullopt;
+}
 
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetTBarPositionRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
+static RpcResult<EmptyPayload> Handle(Of<SetTBarPositionProc>, const SetTBarPositionRequest &req)
+{
 	OBSSourceAutoRelease transition = obs_frontend_get_current_transition();
 	if (!transition)
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "OBS does not currently have a scene transition set."); // This should not happen!
+		return RpcError{RequestStatus::InvalidResourceState,
+				"OBS does not currently have a scene transition set."}; // This should not happen!
 
-	obs_frontend_set_tbar_position(static_cast<int>(std::round(req->position.value() * 1024.0)));
+	obs_frontend_set_tbar_position(static_cast<int>(std::round(req.position.value() * 1024.0)));
 
-	if (req->release.value_or(true))
+	if (req.release.value_or(true))
 		obs_frontend_release_tbar();
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Transitions, TransitionsRequestProcedures)
