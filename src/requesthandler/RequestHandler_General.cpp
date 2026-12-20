@@ -25,7 +25,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/events/General.h"
 #include "../protocol/procedures/General.h"
 #include "../utils/Json.h"
@@ -41,7 +40,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetVersionProc>, const Request &)
+static GetVersionResponse Handle(Of<GetVersionProc>)
 {
 	QList<QByteArray> imageWriterFormats = QImageWriter::supportedImageFormats();
 	std::vector<std::string> supportedImageFormats;
@@ -50,7 +49,7 @@ static RequestResult Handle(Of<GetVersionProc>, const Request &)
 		supportedImageFormats.push_back(format.toStdString());
 	}
 
-	GetVersionResponse resp{
+	return GetVersionResponse{
 		.obsVersion = Utils::Obs::StringHelper::GetObsVersion(),
 		.obsWebSocketVersion = OBS_WEBSOCKET_VERSION,
 		.rpcVersion = OBS_WEBSOCKET_RPC_VERSION,
@@ -59,63 +58,48 @@ static RequestResult Handle(Of<GetVersionProc>, const Request &)
 		.platform = QSysInfo::productType().toStdString(),
 		.platformDescription = QSysInfo::prettyProductName().toStdString(),
 	};
-
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetStatsProc>, const Request &, const SessionPtr &_session)
+static GetStatsResponse Handle(Of<GetStatsProc>, const RequestContext &ctx)
 {
 	SessionMessageCounts sessionCounts;
-	if (_session) {
-		sessionCounts.webSocketSessionIncomingMessages = _session->IncomingMessages();
-		sessionCounts.webSocketSessionOutgoingMessages = _session->OutgoingMessages();
+	if (ctx.session) {
+		sessionCounts.webSocketSessionIncomingMessages = ctx.session->IncomingMessages();
+		sessionCounts.webSocketSessionOutgoingMessages = ctx.session->OutgoingMessages();
 	}
 
-	const GetStatsResponse resp = rfl::extend(Utils::Obs::ObjectHelper::GetStats(), sessionCounts);
-	return MakeResponse(resp);
+	return rfl::extend(Utils::Obs::ObjectHelper::GetStats(), sessionCounts);
 }
 
-static RequestResult Handle(Of<BroadcastCustomEventProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<BroadcastCustomEventProc>, const BroadcastCustomEventRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<BroadcastCustomEventRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	auto webSocketServer = GetWebSocketServer();
 	if (!webSocketServer)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Unable to send event due to internal error.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Unable to send event due to internal error."};
 
 	// OBS v5 CustomEvent emits the client's eventData object directly as
 	// OpCode 5 `d.eventData` (not double-nested under an extra `eventData` key).
 	constexpr auto &meta = EventRuntimeInfo<CustomEventEvent>::meta;
-	webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), req->eventData.value().str());
+	webSocketServer->BroadcastEvent(meta.subscription, std::string(meta.eventType), req.eventData.value().str());
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<CallVendorRequestProc>, const Request &request)
+static RpcResult<CallVendorRequestResponse> Handle(Of<CallVendorRequestProc>, const CallVendorRequestRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<CallVendorRequestRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	const std::string &vendorName = req.vendorName.value();
+	const std::string &requestType = req.requestType.value();
 
-	const std::string &vendorName = req->vendorName.value();
-	const std::string &requestType = req->requestType.value();
-
-	OBSDataAutoRelease requestData = req->requestData.has_value()
-						 ? Utils::Json::RawJsonToObsData(*req->requestData)
+	OBSDataAutoRelease requestData = req.requestData.has_value()
+						 ? Utils::Json::RawJsonToObsData(*req.requestData)
 						 : obs_data_create();
 
 	OBSDataAutoRelease obsResponseData = obs_data_create();
 
 	auto webSocketApi = GetWebSocketApi();
 	if (!webSocketApi)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Unable to call request due to internal error.");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Unable to call request due to internal error."};
 
 	auto ret = webSocketApi->PerformVendorRequest(vendorName, requestType, requestData, obsResponseData);
 	switch (ret) {
@@ -123,64 +107,49 @@ static RequestResult Handle(Of<CallVendorRequestProc>, const Request &request)
 	case WebSocketApi::RequestReturnCode::Normal:
 		break;
 	case WebSocketApi::RequestReturnCode::NoVendor:
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "No vendor was found by that name.");
+		return RpcError{RequestStatus::ResourceNotFound, "No vendor was found by that name."};
 	case WebSocketApi::RequestReturnCode::NoVendorRequest:
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "No request was found by that name.");
+		return RpcError{RequestStatus::ResourceNotFound, "No request was found by that name."};
 	}
 
-	CallVendorRequestResponse resp{
+	return CallVendorRequestResponse{
 		.vendorName = vendorName,
 		.requestType = requestType,
 		.responseData = Utils::Json::ObsDataToRawJson(obsResponseData),
 	};
-
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<GetHotkeyListProc>, const Request &)
+static GetHotkeyListResponse Handle(Of<GetHotkeyListProc>)
 {
-	GetHotkeyListResponse resp{
+	return GetHotkeyListResponse{
 		.hotkeys = Utils::Obs::ArrayHelper::GetHotkeyNameList(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<TriggerHotkeyByNameProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<TriggerHotkeyByNameProc>, const TriggerHotkeyByNameRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<TriggerHotkeyByNameRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	std::string contextName = req.contextName.has_value() ? req.contextName->value() : std::string{};
 
-	std::string contextName = req->contextName.has_value() ? req->contextName->value() : std::string{};
-
-	obs_hotkey_t *hotkey = Utils::Obs::SearchHelper::GetHotkeyByName(req->hotkeyName.value(), contextName);
+	obs_hotkey_t *hotkey = Utils::Obs::SearchHelper::GetHotkeyByName(req.hotkeyName.value(), contextName);
 	if (!hotkey)
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "No hotkeys were found by that name.");
+		return RpcError{RequestStatus::ResourceNotFound, "No hotkeys were found by that name."};
 
 	obs_hotkey_trigger_routed_callback(obs_hotkey_get_id(hotkey), true);
 	obs_hotkey_trigger_routed_callback(obs_hotkey_get_id(hotkey), false);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<TriggerHotkeyByKeySequenceProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<TriggerHotkeyByKeySequenceProc>, const TriggerHotkeyByKeySequenceRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<TriggerHotkeyByKeySequenceRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	obs_key_combination_t combo = {0};
 
-	if (req->keyId.has_value()) {
-		combo.key = obs_key_from_name(req->keyId->value().c_str());
+	if (req.keyId.has_value()) {
+		combo.key = obs_key_from_name(req.keyId->value().c_str());
 	}
 
-	if (req->keyModifiers.has_value()) {
-		const KeyModifiers &km = *req->keyModifiers;
+	if (req.keyModifiers.has_value()) {
+		const KeyModifiers &km = *req.keyModifiers;
 		uint32_t keyModifiers = 0;
 		if (km.shift.value_or(false))
 			keyModifiers |= INTERACT_SHIFT_KEY;
@@ -194,48 +163,46 @@ static RequestResult Handle(Of<TriggerHotkeyByKeySequenceProc>, const Request &r
 	}
 
 	if (!combo.modifiers && (combo.key == OBS_KEY_NONE || combo.key >= OBS_KEY_LAST_VALUE))
-		return RequestResult::Error(RequestStatus::CannotAct,
-					    "Your provided request fields cannot be used to trigger a hotkey.");
+		return RpcError{RequestStatus::CannotAct,
+				"Your provided request fields cannot be used to trigger a hotkey."};
 
 	// Apparently things break when you don't start by setting the combo to false
 	obs_hotkey_inject_event(combo, false);
 	obs_hotkey_inject_event(combo, true);
 	obs_hotkey_inject_event(combo, false);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<SleepProc>, const Request &request)
+static std::optional<RpcError> Handle(PrecheckOf<SleepProc>, const RequestContext &ctx)
 {
-	if (request.ExecutionType != RequestBatchExecutionType::SerialRealtime &&
-	    request.ExecutionType != RequestBatchExecutionType::SerialFrame) {
-		return RequestResult::Error(RequestStatus::UnsupportedRequestBatchExecutionType);
+	if (ctx.executionType != RequestBatchExecutionType::SerialRealtime &&
+	    ctx.executionType != RequestBatchExecutionType::SerialFrame) {
+		return RpcError{RequestStatus::UnsupportedRequestBatchExecutionType};
 	}
 
-	if (!request.HasRequestData)
-		return RequestResult::Error(RequestStatus::MissingRequestData,
-					    "Your request data is missing or invalid (non-object)");
+	if (!ctx.raw.HasRequestData)
+		return RpcError{RequestStatus::MissingRequestData,
+				"Your request data is missing or invalid (non-object)"};
 
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SleepRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
+	return std::nullopt;
+}
 
-	if (request.ExecutionType == RequestBatchExecutionType::SerialRealtime) {
-		if (!req->sleepMillis.has_value())
-			return RequestResult::Error(RequestStatus::MissingRequestField,
-						    "Your request is missing the `sleepMillis` field.");
-		std::this_thread::sleep_for(std::chrono::milliseconds(req->sleepMillis->value()));
-		return RequestResult::Success();
-	} else {
-		if (!req->sleepFrames.has_value())
-			return RequestResult::Error(RequestStatus::MissingRequestField,
-						    "Your request is missing the `sleepFrames` field.");
-		RequestResult ret = RequestResult::Success();
-		ret.SleepFrames = static_cast<size_t>(req->sleepFrames->value());
-		return ret;
+static RpcResult<EmptyPayload> Handle(Of<SleepProc>, const SleepRequest &req, RequestContext &ctx)
+{
+	if (ctx.executionType == RequestBatchExecutionType::SerialRealtime) {
+		if (!req.sleepMillis.has_value())
+			return RpcError{RequestStatus::MissingRequestField,
+					"Your request is missing the `sleepMillis` field."};
+		std::this_thread::sleep_for(std::chrono::milliseconds(req.sleepMillis->value()));
+		return {};
 	}
+
+	if (!req.sleepFrames.has_value())
+		return RpcError{RequestStatus::MissingRequestField,
+				"Your request is missing the `sleepFrames` field."};
+	ctx.sleepFrames = static_cast<size_t>(req.sleepFrames->value());
+	return {};
 }
 
 OBS_BIND_CATEGORY(General, GeneralRequestProcedures)

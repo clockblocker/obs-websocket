@@ -52,6 +52,8 @@ struct RequestContext {
 	const SessionPtr &session;
 	RequestBatchExecutionType::RequestBatchExecutionType executionType = RequestBatchExecutionType::None;
 	const Request &raw;
+	/// Out-of-band SerialFrame batch sleep hint populated only by mutable `RequestContext &` handlers (e.g. `Sleep`).
+	std::size_t sleepFrames = 0;
 };
 
 namespace detail {
@@ -60,8 +62,8 @@ template <class Proc>
 consteval void MissingHandler()
 {
 	static_assert(!sizeof(Proc),
-		      "Missing OBS handler: define Handle(Of<Proc>, const Request& [, const SessionPtr&]) "
-		      "or RpcResult<Proc::Success> Handle(Of<Proc>, [const Proc::Payload&], [RequestContext&])");
+		      "Missing OBS handler: define RpcResult<Proc::Success> or Proc::Success "
+		      "Handle(Of<Proc>, [const Proc::Payload&], [const RequestContext& | RequestContext&])");
 }
 
 template <class Proc, class Actual>
@@ -136,8 +138,13 @@ inline RequestResult InvokeTyped(RequestContext &context, const Args &...args)
 			return RequestResult::Error(RequestStatus::RequestProcessingFailed);
 		}
 	};
-	if constexpr (requires { Call{}(Tag{}, args..., context); }) {
-		return invokeAndEncode(args..., context);
+	if constexpr (requires { Call{}(Tag{}, args..., std::as_const(context)); }) {
+		return invokeAndEncode(args..., std::as_const(context));
+	} else if constexpr (requires { Call{}(Tag{}, args..., context); }) {
+		RequestResult res = invokeAndEncode(args..., context);
+		if (res.StatusCode == RequestStatus::Success && context.sleepFrames != 0) [[unlikely]]
+			res.SleepFrames = context.sleepFrames;
+		return res;
 	} else if constexpr (requires { Call{}(Tag{}, args...); }) {
 		return invokeAndEncode(args...);
 	} else {
@@ -150,34 +157,28 @@ template <class Category, std::size_t Index, class Call>
 RequestResult Dispatch(const Request &request, const SessionPtr &session)
 {
 	using Proc = std::tuple_element_t<Index, typename Category::Procedures>;
-	if constexpr (requires { Call{}(Of<Proc>{}, request, session); }) {
-		return Call{}(Of<Proc>{}, request, session);
-	} else if constexpr (requires { Call{}(Of<Proc>{}, request); }) {
-		return Call{}(Of<Proc>{}, request);
+	using Params = typename Proc::Payload;
+	RequestContext context{session, request.ExecutionType, request};
+	if constexpr (requires { Call{}(PrecheckOf<Proc>{}, std::as_const(context)); }) {
+		static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{}, std::as_const(context))), std::optional<RpcError>>,
+			      "OBS Handle(PrecheckOf<Proc>, const RequestContext&) must return std::optional<RpcError>");
+		if (auto err = Call{}(PrecheckOf<Proc>{}, std::as_const(context))) [[unlikely]]
+			return FinishErrorOutcome(std::move(*err));
+	} else if constexpr (requires { Call{}(PrecheckOf<Proc>{}); }) {
+		static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{})), std::optional<RpcError>>,
+			      "OBS Handle(PrecheckOf<Proc>) must return std::optional<RpcError>");
+		if (auto err = Call{}(PrecheckOf<Proc>{})) [[unlikely]]
+			return FinishErrorOutcome(std::move(*err));
+	}
+	if constexpr (std::is_same_v<Params, Protocol::EmptyPayload>) {
+		return InvokeTyped<Proc, Call>(context);
 	} else {
-		using Params = typename Proc::Payload;
-		RequestContext context{session, request.ExecutionType, request};
-		if constexpr (requires { Call{}(PrecheckOf<Proc>{}, context); }) {
-			static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{}, context)), std::optional<RpcError>>,
-				      "OBS Handle(PrecheckOf<Proc>, const RequestContext&) must return std::optional<RpcError>");
-			if (auto err = Call{}(PrecheckOf<Proc>{}, context)) [[unlikely]]
-				return FinishErrorOutcome(std::move(*err));
-		} else if constexpr (requires { Call{}(PrecheckOf<Proc>{}); }) {
-			static_assert(std::is_same_v<decltype(Call{}(PrecheckOf<Proc>{})), std::optional<RpcError>>,
-				      "OBS Handle(PrecheckOf<Proc>) must return std::optional<RpcError>");
-			if (auto err = Call{}(PrecheckOf<Proc>{})) [[unlikely]]
-				return FinishErrorOutcome(std::move(*err));
-		}
-		if constexpr (std::is_same_v<Params, Protocol::EmptyPayload>) {
-			return InvokeTyped<Proc, Call>(context);
-		} else {
-			const std::string_view payload =
-				Protocol::SelectObjectRequestPayload(request.HasRequestData, request.RequestDataRaw);
-			auto params = rfl::json::read<Params, rfl::EnumNamesOnly>(payload);
-			if (!params) [[unlikely]]
-				return MakeParseErrorResult(request.HasRequestData, params.error(), request.RequestDataRaw);
-			return InvokeTyped<Proc, Call>(context, *params);
-		}
+		const std::string_view payload =
+			Protocol::SelectObjectRequestPayload(request.HasRequestData, request.RequestDataRaw);
+		auto params = rfl::json::read<Params, rfl::EnumNamesOnly>(payload);
+		if (!params) [[unlikely]]
+			return MakeParseErrorResult(request.HasRequestData, params.error(), request.RequestDataRaw);
+		return InvokeTyped<Proc, Call>(context, *params);
 	}
 }
 

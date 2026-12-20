@@ -25,32 +25,24 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "RequestHandler.h"
 #include "rpc/Binding.h"
-#include "rpc/TypedRequest.h"
 #include "../protocol/procedures/Ui.h"
 
 using namespace ObsWebSocket::Protocol;
 using namespace ObsWebSocket::Rpc;
 
-static RequestResult Handle(Of<GetStudioModeEnabledProc>, const Request &)
+static GetStudioModeEnabledResponse Handle(Of<GetStudioModeEnabledProc>)
 {
-	GetStudioModeEnabledResponse resp{
+	return GetStudioModeEnabledResponse{
 		.studioModeEnabled = obs_frontend_preview_program_mode_active(),
 	};
-	return MakeResponse(resp);
 }
 
-static RequestResult Handle(Of<SetStudioModeEnabledProc>, const Request &request)
+static EmptyPayload Handle(Of<SetStudioModeEnabledProc>, const SetStudioModeEnabledRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<SetStudioModeEnabledRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	// Avoid queueing tasks if nothing will change
-	if (obs_frontend_preview_program_mode_active() != req->studioModeEnabled) {
+	if (obs_frontend_preview_program_mode_active() != req.studioModeEnabled) {
 		// Pass by pointer with wait=true so stack variable remains live
-		bool studioModeEnabled = req->studioModeEnabled;
+		bool studioModeEnabled = req.studioModeEnabled;
 		// Queue the task inside of the UI thread to prevent race conditions
 		obs_queue_task(
 			OBS_TASK_UI,
@@ -61,71 +53,50 @@ static RequestResult Handle(Of<SetStudioModeEnabledProc>, const Request &request
 			&studioModeEnabled, true);
 	}
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<OpenInputPropertiesDialogProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OpenInputPropertiesDialogProc>, const OpenInputPropertiesDialogRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OpenInputPropertiesDialogRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	obs_frontend_open_source_properties(input);
+	obs_frontend_open_source_properties(*input);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<OpenInputFiltersDialogProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OpenInputFiltersDialogProc>, const OpenInputFiltersDialogRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OpenInputFiltersDialogRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInput(req);
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	obs_frontend_open_source_filters(input);
+	obs_frontend_open_source_filters(*input);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<OpenInputInteractDialogProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OpenInputInteractDialogProc>, const OpenInputInteractDialogRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OpenInputInteractDialogRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease input = AcquireInput(*req, statusCode, comment);
+	auto input = TryAcquireInputWithFlags(req, OBS_SOURCE_INTERACTION, "The specified input does not support interaction.");
 	if (!input)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(input).error();
 
-	if (!(obs_source_get_output_flags(input) & OBS_SOURCE_INTERACTION))
-		return RequestResult::Error(RequestStatus::InvalidResourceState,
-					    "The specified input does not support interaction.");
+	obs_frontend_open_source_interaction(*input);
 
-	obs_frontend_open_source_interaction(input);
-
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<GetMonitorListProc>, const Request &)
+static GetMonitorListResponse Handle(Of<GetMonitorListProc>)
 {
 	GetMonitorListResponse resp;
 	QList<QScreen *> screensList = QGuiApplication::screens();
-	resp.monitors.reserve(static_cast<size_t>(screensList.size()));
+	const int screenCount = static_cast<int>(screensList.size());
+	resp.monitors.reserve(static_cast<size_t>(screenCount));
 
-	for (int screenIndex = 0; screenIndex < screensList.size(); screenIndex++) {
+	for (int screenIndex = 0; screenIndex < screenCount; screenIndex++) {
 		QScreen const *screen = screensList[screenIndex];
 		std::stringstream nameAndIndex;
 		nameAndIndex << screen->name().toStdString();
@@ -142,19 +113,13 @@ static RequestResult Handle(Of<GetMonitorListProc>, const Request &)
 		});
 	}
 
-	return MakeResponse(resp);
+	return resp;
 }
 
-static RequestResult Handle(Of<OpenVideoMixProjectorProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OpenVideoMixProjectorProc>, const OpenVideoMixProjectorRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OpenVideoMixProjectorRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
 	const char *projectorType = nullptr;
-	const std::string mixStr = req->videoMixType.str();
+	const std::string mixStr = req.videoMixType.str();
 	if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_PREVIEW")
 		projectorType = "Preview";
 	else if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_PROGRAM")
@@ -162,46 +127,40 @@ static RequestResult Handle(Of<OpenVideoMixProjectorProc>, const Request &reques
 	else if (mixStr == "OBS_WEBSOCKET_VIDEO_MIX_TYPE_MULTIVIEW")
 		projectorType = "Multiview";
 
-	const int monitorIndex = req->monitorIndex.has_value() ? req->monitorIndex->value() : -1;
+	const int monitorIndex = req.monitorIndex.has_value() ? req.monitorIndex->value() : -1;
 
 	std::string projectorGeometry;
-	if (req->projectorGeometry.has_value()) {
+	if (req.projectorGeometry.has_value()) {
 		if (monitorIndex != -1)
-			return RequestResult::Error(RequestStatus::TooManyRequestFields,
-						    "`monitorIndex` and `projectorGeometry` are mutually exclusive.");
-		projectorGeometry = req->projectorGeometry->value();
+			return RpcError{RequestStatus::TooManyRequestFields,
+					"`monitorIndex` and `projectorGeometry` are mutually exclusive."};
+		projectorGeometry = req.projectorGeometry->value();
 	}
 
 	obs_frontend_open_projector(projectorType, monitorIndex, projectorGeometry.c_str(), nullptr);
 
-	return RequestResult::Success();
+	return {};
 }
 
-static RequestResult Handle(Of<OpenSourceProjectorProc>, const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<OpenSourceProjectorProc>, const OpenSourceProjectorRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	auto req = ParseRequest<OpenSourceProjectorRequest>(request, statusCode, comment);
-	if (!req)
-		return RequestResult::Error(statusCode, comment);
-
-	OBSSourceAutoRelease source = AcquireSource(*req, statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	const int monitorIndex = req->monitorIndex.has_value() ? req->monitorIndex->value() : -1;
+	const int monitorIndex = req.monitorIndex.has_value() ? req.monitorIndex->value() : -1;
 
 	std::string projectorGeometry;
-	if (req->projectorGeometry.has_value()) {
+	if (req.projectorGeometry.has_value()) {
 		if (monitorIndex != -1)
-			return RequestResult::Error(RequestStatus::TooManyRequestFields,
-						    "`monitorIndex` and `projectorGeometry` are mutually exclusive.");
-		projectorGeometry = req->projectorGeometry->value();
+			return RpcError{RequestStatus::TooManyRequestFields,
+					"`monitorIndex` and `projectorGeometry` are mutually exclusive."};
+		projectorGeometry = req.projectorGeometry->value();
 	}
 
-	obs_frontend_open_projector("Source", monitorIndex, projectorGeometry.c_str(), obs_source_get_name(source));
+	obs_frontend_open_projector("Source", monitorIndex, projectorGeometry.c_str(), obs_source_get_name(*source));
 
-	return RequestResult::Success();
+	return {};
 }
 
 OBS_BIND_CATEGORY(Ui, UiRequestProcedures)
