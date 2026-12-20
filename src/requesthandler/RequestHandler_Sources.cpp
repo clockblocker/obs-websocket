@@ -17,6 +17,8 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <cstring>
+
 #include <QBuffer>
 #include <QImageWriter>
 #include <QFileInfo>
@@ -24,8 +26,14 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QDir>
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "../protocol/procedures/Sources.h"
+#include "../utils/Json.h"
 
-QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t requestedWidth = 0, uint32_t requestedHeight = 0)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t requestedWidth = 0, uint32_t requestedHeight = 0)
 {
 	// Get info about the requested source
 	const uint32_t sourceWidth = obs_source_get_width(source);
@@ -40,7 +48,7 @@ QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t reques
 		imgWidth = requestedWidth;
 
 		if (!requestedHeight)
-			imgHeight = ((double)imgWidth / sourceAspectRatio);
+			imgHeight = static_cast<uint32_t>((double)imgWidth / sourceAspectRatio);
 	}
 
 	// Determine suitable image height
@@ -48,7 +56,7 @@ QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t reques
 		imgHeight = requestedHeight;
 
 		if (!requestedWidth)
-			imgWidth = ((double)imgHeight * sourceAspectRatio);
+			imgWidth = static_cast<uint32_t>((double)imgHeight * sourceAspectRatio);
 	}
 
 	// Create final image texture
@@ -87,7 +95,7 @@ QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t reques
 		gs_stage_texture(stageSurface, gs_texrender_get_texture(texRender));
 		if (gs_stagesurface_map(stageSurface, &videoData, &videoLinesize)) {
 			int lineSize = ret.bytesPerLine();
-			for (uint y = 0; y < imgHeight; y++) {
+			for (uint32_t y = 0; y < imgHeight; y++) {
 				memcpy(ret.scanLine(y), videoData + (y * videoLinesize), lineSize);
 			}
 			gs_stagesurface_unmap(stageSurface);
@@ -103,255 +111,134 @@ QImage TakeSourceScreenshot(obs_source_t *source, bool &success, uint32_t reques
 	return ret;
 }
 
-bool IsImageFormatValid(std::string format)
+static bool IsImageFormatValid(const std::string &format)
 {
 	QByteArrayList supportedFormats = QImageWriter::supportedImageFormats();
 	return supportedFormats.contains(format.c_str());
 }
 
-/**
- * Gets the active and show state of a source.
- *
- * **Compatible with inputs and scenes.**
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the source is in, if using sourceName field
- * @requestField ?sourceName | String | Name of the source to get the active state of
- * @requestField ?sourceUuid | String | UUID of the source to get the active state of
- *
- * @responseField videoActive  | Boolean | Whether the source is showing in Program
- * @responseField videoShowing | Boolean | Whether the source is showing in the UI (Preview, Projector, Properties)
- *
- * @requestType GetSourceActive
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category sources
- */
-RequestResult RequestHandler::GetSourceActive(const Request &request)
+static RpcResult<GetSourceActiveResponse> Handle(Of<GetSourceActiveProc>, const GetSourceActiveRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	json responseData;
-	responseData["videoActive"] = obs_source_active(source);
-	responseData["videoShowing"] = obs_source_showing(source);
-	return RequestResult::Success(responseData);
+	return GetSourceActiveResponse{
+		.videoActive = obs_source_active(*source),
+		.videoShowing = obs_source_showing(*source),
+	};
 }
 
-/**
- * Gets a Base64-encoded screenshot of a source.
- *
- * The `imageWidth` and `imageHeight` parameters are treated as "scale to inner", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.
- * If `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.
- *
- * **Compatible with inputs and scenes.**
- *
- * @requestField ?canvasUuid              | String | UUID of the canvas the source is in, if using sourceName field
- * @requestField ?sourceName              | String | Name of the source to take a screenshot of
- * @requestField ?sourceUuid              | String | UUID of the source to take a screenshot of
- * @requestField imageFormat              | String | Image compression format to use. Use `GetVersion` to get compatible image formats
- * @requestField ?imageWidth              | Number | Width to scale the screenshot to                                                                                         | >= 8, <= 4096 | Source value is used
- * @requestField ?imageHeight             | Number | Height to scale the screenshot to                                                                                        | >= 8, <= 4096 | Source value is used
- * @requestField ?imageCompressionQuality | Number | Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use "default" (whatever that means, idk) | >= -1, <= 100 | -1
- *
- * @responseField imageData | String | Base64-encoded screenshot
- *
- * @requestType GetSourceScreenshot
- * @complexity 4
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category sources
- */
-RequestResult RequestHandler::GetSourceScreenshot(const Request &request)
+static RpcResult<GetSourceScreenshotResponse> Handle(Of<GetSourceScreenshotProc>, const GetSourceScreenshotRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
-	if (!(source && request.ValidateString("imageFormat", statusCode, comment)))
-		return RequestResult::Error(statusCode, comment);
+	auto source = TryAcquireSource(req);
+	if (!source)
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	std::string imageFormat = request.RequestData["imageFormat"];
-
+	const std::string &imageFormat = req.imageFormat.value();
 	if (!IsImageFormatValid(imageFormat))
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "Your specified image format is invalid or not supported by this system.");
+		return RpcError{RequestStatus::InvalidRequestField,
+				"Your specified image format is invalid or not supported by this system."};
 
-	uint32_t requestedWidth{0};
-	uint32_t requestedHeight{0};
-	int compressionQuality{-1};
-
-	if (request.Contains("imageWidth")) {
-		if (!request.ValidateOptionalNumber("imageWidth", statusCode, comment, 8, 4096))
-			return RequestResult::Error(statusCode, comment);
-
-		requestedWidth = request.RequestData["imageWidth"];
-	}
-
-	if (request.Contains("imageHeight")) {
-		if (!request.ValidateOptionalNumber("imageHeight", statusCode, comment, 8, 4096))
-			return RequestResult::Error(statusCode, comment);
-
-		requestedHeight = request.RequestData["imageHeight"];
-	}
-
-	if (request.Contains("imageCompressionQuality")) {
-		if (!request.ValidateOptionalNumber("imageCompressionQuality", statusCode, comment, -1, 100))
-			return RequestResult::Error(statusCode, comment);
-
-		compressionQuality = request.RequestData["imageCompressionQuality"];
-	}
+	const uint32_t requestedWidth = req.imageWidth.has_value() ? req.imageWidth->value() : 0;
+	const uint32_t requestedHeight = req.imageHeight.has_value() ? req.imageHeight->value() : 0;
+	const int compressionQuality = req.imageCompressionQuality.has_value() ? req.imageCompressionQuality->value() : -1;
 
 	bool success;
-	QImage renderedImage = TakeSourceScreenshot(source, success, requestedWidth, requestedHeight);
+	QImage renderedImage = TakeSourceScreenshot(*source, success, requestedWidth, requestedHeight);
 
 	if (!success)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to render screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to render screenshot."};
 
 	QByteArray encodedImgBytes;
 	QBuffer buffer(&encodedImgBytes);
 	buffer.open(QBuffer::WriteOnly);
 
 	if (!renderedImage.save(&buffer, imageFormat.c_str(), compressionQuality))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to encode screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to encode screenshot."};
 
 	buffer.close();
 
 	QString encodedPicture = QString("data:image/%1;base64,").arg(imageFormat.c_str()).append(encodedImgBytes.toBase64());
 
-	json responseData;
-	responseData["imageData"] = encodedPicture.toStdString();
-	return RequestResult::Success(responseData);
+	return GetSourceScreenshotResponse{
+		.imageData = encodedPicture.toStdString(),
+	};
 }
 
-/**
- * Saves a screenshot of a source to the filesystem.
- *
- * The `imageWidth` and `imageHeight` parameters are treated as "scale to inner", meaning the smallest ratio will be used and the aspect ratio of the original resolution is kept.
- * If `imageWidth` and `imageHeight` are not specified, the compressed image will use the full resolution of the source.
- *
- * **Compatible with inputs and scenes.**
- *
- * @requestField ?canvasUuid              | String | UUID of the canvas the source is in, if using sourceName field
- * @requestField ?sourceName              | String | Name of the source to take a screenshot of
- * @requestField ?sourceUuid              | String | UUID of the source to take a screenshot of
- * @requestField imageFormat              | String | Image compression format to use. Use `GetVersion` to get compatible image formats
- * @requestField imageFilePath            | String | Path to save the screenshot file to. Eg. `C:\Users\user\Desktop\screenshot.png`
- * @requestField ?imageWidth              | Number | Width to scale the screenshot to                                                                                         | >= 8, <= 4096 | Source value is used
- * @requestField ?imageHeight             | Number | Height to scale the screenshot to                                                                                        | >= 8, <= 4096 | Source value is used
- * @requestField ?imageCompressionQuality | Number | Compression quality to use. 0 for high compression, 100 for uncompressed. -1 to use "default" (whatever that means, idk) | >= -1, <= 100 | -1
- *
- * @requestType SaveSourceScreenshot
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category sources
- */
-RequestResult RequestHandler::SaveSourceScreenshot(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SaveSourceScreenshotProc>, const SaveSourceScreenshotRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
-	if (!(source && request.ValidateString("imageFormat", statusCode, comment) &&
-	      request.ValidateString("imageFilePath", statusCode, comment)))
-		return RequestResult::Error(statusCode, comment);
+	auto source = TryAcquireSource(req);
+	if (!source)
+		return std::move(source).error();
 
-	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(source) != OBS_SOURCE_TYPE_SCENE)
-		return RequestResult::Error(RequestStatus::InvalidResourceType, "The specified source is not an input or a scene.");
+	if (obs_source_get_type(*source) != OBS_SOURCE_TYPE_INPUT && obs_source_get_type(*source) != OBS_SOURCE_TYPE_SCENE)
+		return RpcError{RequestStatus::InvalidResourceType, "The specified source is not an input or a scene."};
 
-	std::string imageFormat = request.RequestData["imageFormat"];
-	std::string imageFilePath = request.RequestData["imageFilePath"];
+	const std::string &imageFormat = req.imageFormat.value();
+	const std::string &imageFilePath = req.imageFilePath.value();
 
 	if (!IsImageFormatValid(imageFormat))
-		return RequestResult::Error(RequestStatus::InvalidRequestField,
-					    "Your specified image format is invalid or not supported by this system.");
+		return RpcError{RequestStatus::InvalidRequestField,
+				"Your specified image format is invalid or not supported by this system."};
 
 	QFileInfo filePathInfo(QString::fromStdString(imageFilePath));
 	if (!filePathInfo.absoluteDir().exists())
-		return RequestResult::Error(RequestStatus::ResourceNotFound, "The directory for your file path does not exist.");
+		return RpcError{RequestStatus::ResourceNotFound, "The directory for your file path does not exist."};
 
-	uint32_t requestedWidth{0};
-	uint32_t requestedHeight{0};
-	int compressionQuality{-1};
-
-	if (request.Contains("imageWidth")) {
-		if (!request.ValidateOptionalNumber("imageWidth", statusCode, comment, 8, 4096))
-			return RequestResult::Error(statusCode, comment);
-
-		requestedWidth = request.RequestData["imageWidth"];
-	}
-
-	if (request.Contains("imageHeight")) {
-		if (!request.ValidateOptionalNumber("imageHeight", statusCode, comment, 8, 4096))
-			return RequestResult::Error(statusCode, comment);
-
-		requestedHeight = request.RequestData["imageHeight"];
-	}
-
-	if (request.Contains("imageCompressionQuality")) {
-		if (!request.ValidateOptionalNumber("imageCompressionQuality", statusCode, comment, -1, 100))
-			return RequestResult::Error(statusCode, comment);
-
-		compressionQuality = request.RequestData["imageCompressionQuality"];
-	}
+	const uint32_t requestedWidth = req.imageWidth.has_value() ? req.imageWidth->value() : 0;
+	const uint32_t requestedHeight = req.imageHeight.has_value() ? req.imageHeight->value() : 0;
+	const int compressionQuality = req.imageCompressionQuality.has_value() ? req.imageCompressionQuality->value() : -1;
 
 	bool success;
-	QImage renderedImage = TakeSourceScreenshot(source, success, requestedWidth, requestedHeight);
+	QImage renderedImage = TakeSourceScreenshot(*source, success, requestedWidth, requestedHeight);
 
 	if (!success)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to render screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to render screenshot."};
 
 	QString absoluteFilePath = filePathInfo.absoluteFilePath();
 
 	if (!renderedImage.save(absoluteFilePath, imageFormat.c_str(), compressionQuality))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed, "Failed to save screenshot.");
+		return RpcError{RequestStatus::RequestProcessingFailed, "Failed to save screenshot."};
 
-	return RequestResult::Success();
+	return {};
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::GetSourcePrivateSettings(const Request &request)
+static RpcResult<GetSourcePrivateSettingsResponse> Handle(Of<GetSourcePrivateSettingsProc>,
+							  const GetSourcePrivateSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(source);
+	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(*source);
 
-	json responseData;
-	responseData["sourceSettings"] = Utils::Json::ObsDataToJson(privateSettings);
-
-	return RequestResult::Success(responseData);
+	return GetSourcePrivateSettingsResponse{
+		.sourceSettings = Utils::Json::ObsDataToRawJson(privateSettings),
+	};
 }
 
 // Intentionally undocumented
-RequestResult RequestHandler::SetSourcePrivateSettings(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourcePrivateSettingsProc>, const SetSourcePrivateSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
-	if (!source || !request.ValidateObject("sourceSettings", statusCode, comment, true))
-		return RequestResult::Error(statusCode, comment);
+	auto source = TryAcquireSource(req);
+	if (!source)
+		return std::move(source).error();
 
-	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(source);
-
-	OBSDataAutoRelease newSettings = Utils::Json::JsonToObsData(request.RequestData["sourceSettings"]);
+	OBSDataAutoRelease privateSettings = obs_source_get_private_settings(*source);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req.sourceSettings);
 
 	// Always overlays to prevent destroying internal source data unintentionally
 	obs_data_apply(privateSettings, newSettings);
 
-	return RequestResult::Success();
+	return {};
 }
+
+OBS_BIND_CATEGORY(Sources, SourcesRequestProcedures, SourcesPrivateRequestProcedures)

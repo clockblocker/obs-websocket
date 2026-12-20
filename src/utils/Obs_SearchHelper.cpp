@@ -16,7 +16,10 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include "Obs.h"
+#include <obs-frontend-api.h>
+
+#include "Obs_ArrayHelper.h"
+#include "Obs_SearchHelper.h"
 #include "plugin-macros.generated.h"
 
 obs_hotkey_t *Utils::Obs::SearchHelper::GetHotkeyByName(std::string name, std::string context)

@@ -16,11 +16,16 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include <queue>
 #include <condition_variable>
+#include <queue>
+#include <variant>
+
+#include <rfl/json/read.hpp>
+#include <rfl/json/write.hpp>
 #include <util/profiler.hpp>
 
 #include "RequestBatchHandler.h"
+#include "../protocol/RequestCodecCore.h"
 #include "../utils/Compat.h"
 #include "../obs-websocket.h"
 
@@ -28,7 +33,7 @@ struct SerialFrameBatch {
 	RequestHandler &requestHandler;
 	std::queue<RequestBatchRequest> requests;
 	std::vector<RequestResult> results;
-	json &variables;
+	rfl::Generic::Object &variables;
 	bool haltOnFailure;
 
 	size_t frameCount = 0;
@@ -36,7 +41,7 @@ struct SerialFrameBatch {
 	std::mutex conditionMutex;
 	std::condition_variable condition;
 
-	SerialFrameBatch(RequestHandler &requestHandler, json &variables, bool haltOnFailure)
+	SerialFrameBatch(RequestHandler &requestHandler, rfl::Generic::Object &variables, bool haltOnFailure)
 		: requestHandler(requestHandler),
 		  variables(variables),
 		  haltOnFailure(haltOnFailure)
@@ -54,58 +59,104 @@ struct ParallelBatchResults {
 	ParallelBatchResults(RequestHandler &requestHandler) : requestHandler(requestHandler) {}
 };
 
-// `{"inputName": "inputNameVariable"}` is essentially `inputName = inputNameVariable`
-static void PreProcessVariables(const json &variables, RequestBatchRequest &request)
+static const rfl::Generic *FindGenericKey(const rfl::Generic::Object &obj, const std::string &key)
 {
-	if (variables.empty() || !request.InputVariables.is_object() || request.InputVariables.empty() ||
-	    !request.RequestData.is_object())
+	for (const auto &[k, v] : obj) {
+		if (k == key)
+			return &v;
+	}
+	return nullptr;
+}
+
+// `{"inputName": "inputNameVariable"}` is essentially `inputName = inputNameVariable`
+static void PreProcessVariables(const rfl::Generic::Object &variables, RequestBatchRequest &request)
+{
+	if (variables.empty() || !request.HasInputVariables())
 		return;
 
-	for (auto &[key, value] : request.InputVariables.items()) {
-		if (!value.is_string()) {
+	auto inputVarsParsed = rfl::json::read<rfl::Generic>(request.InputVariablesRaw);
+	if (!inputVarsParsed)
+		return;
+	const auto *inputVars = std::get_if<rfl::Generic::Object>(&inputVarsParsed->get());
+	if (!inputVars || inputVars->empty())
+		return;
+
+	rfl::Generic::Object reqObj;
+	if (ObsWebSocket::Protocol::IsRawJsonObject(request.RequestDataRaw)) {
+		auto reqParsed = rfl::json::read<rfl::Generic>(request.RequestDataRaw);
+		if (reqParsed) {
+			if (auto *obj = std::get_if<rfl::Generic::Object>(&reqParsed->get()))
+				reqObj = std::move(*obj);
+		}
+	}
+
+	bool modified = false;
+	for (const auto &[key, value] : *inputVars) {
+		const auto *valueString = std::get_if<std::string>(&value.get());
+		if (!valueString) {
 			blog_debug(
 				"[WebSocketServer::ProcessRequestBatch] Value of field `%s` in `inputVariables `is not a string. Skipping!",
 				key.c_str());
 			continue;
 		}
 
-		std::string valueString = value;
-		if (!variables.contains(valueString)) {
+		const rfl::Generic *varVal = FindGenericKey(variables, *valueString);
+		if (!varVal) {
 			blog_debug(
 				"[WebSocketServer::ProcessRequestBatch] `inputVariables` requested variable `%s`, but it does not exist. Skipping!",
-				valueString.c_str());
+				valueString->c_str());
 			continue;
 		}
 
-		request.RequestData[key] = variables[valueString];
+		reqObj[key] = *varVal;
+		modified = true;
 	}
 
-	request.HasRequestData = !request.RequestData.empty();
+	if (modified) {
+		request.RequestDataRaw = rfl::json::write(rfl::Generic(reqObj));
+		request.HasRequestData = !reqObj.empty();
+	}
 }
 
 // `{"sceneItemIdVariable": "sceneItemId"}` is essentially `sceneItemIdVariable = sceneItemId`
-static void PostProcessVariables(json &variables, const RequestBatchRequest &request, const RequestResult &requestResult)
+static void PostProcessVariables(rfl::Generic::Object &variables, const RequestBatchRequest &request,
+				 const RequestResult &requestResult)
 {
-	if (!request.OutputVariables.is_object() || request.OutputVariables.empty() || requestResult.ResponseData.empty())
+	if (!request.HasOutputVariables() || !requestResult.HasResponseData())
 		return;
 
-	for (auto &[key, value] : request.OutputVariables.items()) {
-		if (!value.is_string()) {
+	auto outputVarsParsed = rfl::json::read<rfl::Generic>(request.OutputVariablesRaw);
+	if (!outputVarsParsed)
+		return;
+	const auto *outputVars = std::get_if<rfl::Generic::Object>(&outputVarsParsed->get());
+	if (!outputVars || outputVars->empty())
+		return;
+
+	auto respParsed = rfl::json::read<rfl::Generic>(requestResult.ResponseDataRaw);
+	if (!respParsed)
+		return;
+	const auto *respObj = std::get_if<rfl::Generic::Object>(&respParsed->get());
+	if (!respObj || respObj->empty())
+		return;
+
+	for (const auto &[key, value] : *outputVars) {
+		const auto *valueString = std::get_if<std::string>(&value.get());
+		if (!valueString) {
 			blog_debug(
 				"[WebSocketServer::ProcessRequestBatch] Value of field `%s` in `outputVariables` is not a string. Skipping!",
 				key.c_str());
 			continue;
 		}
 
-		std::string valueString = value;
-		if (!requestResult.ResponseData.contains(valueString)) {
+		const rfl::Generic *respVal = FindGenericKey(*respObj, *valueString);
+		if (!respVal) {
 			blog_debug(
 				"[WebSocketServer::ProcessRequestBatch] `outputVariables` requested responseData field `%s`, but it does not exist. Skipping!",
-				valueString.c_str());
+				valueString->c_str());
 			continue;
 		}
 
-		variables[key] = requestResult.ResponseData[valueString];
+		variables[key] = *respVal;
 	}
 }
 
@@ -163,11 +214,13 @@ static void ObsTickCallback(void *param, float)
 std::vector<RequestResult>
 RequestBatchHandler::ProcessRequestBatch(QThreadPool &threadPool, SessionPtr session,
 					 RequestBatchExecutionType::RequestBatchExecutionType executionType,
-					 std::vector<RequestBatchRequest> &requests, json &variables, bool haltOnFailure)
+					 std::vector<RequestBatchRequest> &requests, rfl::Generic::Object &variables,
+					 bool haltOnFailure)
 {
 	RequestHandler requestHandler(session);
 	if (executionType == RequestBatchExecutionType::SerialRealtime) {
 		std::vector<RequestResult> ret;
+		ret.reserve(requests.size());
 
 		// Recurse all requests in batch serially, processing the request then moving to the next one
 		for (auto &request : requests) {
@@ -232,3 +285,15 @@ RequestBatchHandler::ProcessRequestBatch(QThreadPool &threadPool, SessionPtr ses
 	// Return empty vector if not a batch somehow
 	return std::vector<RequestResult>();
 }
+
+namespace ObsWebSocket::Rpc::detail {
+
+RequestResult MakeParseErrorResult(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData)
+{
+	RequestStatus::RequestStatus code = RequestStatus::Success;
+	std::string comment;
+	Protocol::PopulateParseRequestError(hasRequestData, err, rawRequestData, code, comment);
+	return RequestResult::Error(code, std::move(comment));
+}
+
+} // namespace ObsWebSocket::Rpc::detail

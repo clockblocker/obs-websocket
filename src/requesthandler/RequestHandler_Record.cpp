@@ -18,231 +18,118 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "../protocol/procedures/Record.h"
+#include "../utils/Obs_NumberHelper.h"
+#include "../utils/Obs_StringHelper.h"
 
-/**
- * Gets the status of the record output.
- *
- * @responseField outputActive        | Boolean | Whether the output is active
- * @responseField outputPaused        | Boolean | Whether the output is paused
- * @responseField outputTimecode      | String  | Current formatted timecode string for the output
- * @responseField outputDuration      | Number  | Current duration in milliseconds for the output
- * @responseField outputBytes         | Number  | Number of bytes sent by the output
- *
- * @requestType GetRecordStatus
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::GetRecordStatus(const Request &)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static GetRecordStatusResponse Handle(Of<GetRecordStatusProc>)
 {
 	OBSOutputAutoRelease recordOutput = obs_frontend_get_recording_output();
 
 	uint64_t outputDuration = Utils::Obs::NumberHelper::GetOutputDuration(recordOutput);
 
-	json responseData;
-	responseData["outputActive"] = obs_output_active(recordOutput);
-	responseData["outputPaused"] = obs_output_paused(recordOutput);
-	responseData["outputTimecode"] = Utils::Obs::StringHelper::DurationToTimecode(outputDuration);
-	responseData["outputDuration"] = outputDuration;
-	responseData["outputBytes"] = (uint64_t)obs_output_get_total_bytes(recordOutput);
-
-	return RequestResult::Success(responseData);
+	return GetRecordStatusResponse{
+		.outputActive = obs_output_active(recordOutput),
+		.outputPaused = obs_output_paused(recordOutput),
+		.outputTimecode = Utils::Obs::StringHelper::DurationToTimecode(outputDuration),
+		.outputDuration = outputDuration,
+		.outputBytes = static_cast<uint64_t>(obs_output_get_total_bytes(recordOutput)),
+	};
 }
 
-/**
- * Toggles the status of the record output.
- *
- * @responseField outputActive | Boolean | The new active state of the output
- *
- * @requestType ToggleRecord
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::ToggleRecord(const Request &)
+static ToggleRecordResponse Handle(Of<ToggleRecordProc>)
 {
-	json responseData;
 	if (obs_frontend_recording_active()) {
 		obs_frontend_recording_stop();
-		responseData["outputActive"] = false;
-	} else {
-		obs_frontend_recording_start();
-		responseData["outputActive"] = true;
+		return ToggleRecordResponse{.outputActive = false};
 	}
-
-	return RequestResult::Success(responseData);
+	obs_frontend_recording_start();
+	return ToggleRecordResponse{.outputActive = true};
 }
 
-/**
- * Starts the record output.
- *
- * @requestType StartRecord
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::StartRecord(const Request &)
+static RpcResult<EmptyPayload> Handle(Of<StartRecordProc>)
 {
 	if (obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputRunning);
+		return RpcError{RequestStatus::OutputRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_start();
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Stops the record output.
- *
- * @responseField outputPath | String | File name for the saved recording
- *
- * @requestType StopRecord
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::StopRecord(const Request &)
+static RpcResult<StopRecordResponse> Handle(Of<StopRecordProc>)
 {
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_stop();
 
-	json responseData;
-	responseData["outputPath"] = Utils::Obs::StringHelper::GetLastRecordFileName();
-
-	return RequestResult::Success(responseData);
+	return StopRecordResponse{
+		.outputPath = Utils::Obs::StringHelper::GetLastRecordFileName(),
+	};
 }
 
-/**
- * Toggles pause on the record output.
- *
- * @requestType ToggleRecordPause
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::ToggleRecordPause(const Request &)
+static ToggleRecordPauseResponse Handle(Of<ToggleRecordPauseProc>)
 {
-	json responseData;
 	if (obs_frontend_recording_paused()) {
 		obs_frontend_recording_pause(false);
-		responseData["outputPaused"] = false;
-	} else {
-		obs_frontend_recording_pause(true);
-		responseData["outputPaused"] = true;
+		return ToggleRecordPauseResponse{.outputPaused = false};
 	}
-
-	return RequestResult::Success(responseData);
+	obs_frontend_recording_pause(true);
+	return ToggleRecordPauseResponse{.outputPaused = true};
 }
 
-/**
- * Pauses the record output.
- *
- * @requestType PauseRecord
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::PauseRecord(const Request &)
+static RpcResult<EmptyPayload> Handle(Of<PauseRecordProc>)
 {
 	if (obs_frontend_recording_paused())
-		return RequestResult::Error(RequestStatus::OutputPaused);
+		return RpcError{RequestStatus::OutputPaused};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_pause(true);
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Resumes the record output.
- *
- * @requestType ResumeRecord
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::ResumeRecord(const Request &)
+static RpcResult<EmptyPayload> Handle(Of<ResumeRecordProc>)
 {
 	if (!obs_frontend_recording_paused())
-		return RequestResult::Error(RequestStatus::OutputNotPaused);
+		return RpcError{RequestStatus::OutputNotPaused};
 
 	// TODO: Call signal directly to perform blocking wait
 	obs_frontend_recording_pause(false);
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Splits the current file being recorded into a new file.
- *
- * @requestType SplitRecordFile
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.5.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::SplitRecordFile(const Request &)
+static RpcResult<EmptyPayload> Handle(Of<SplitRecordFileProc>)
 {
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
 	if (!obs_frontend_recording_split_file())
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Verify that file splitting is enabled in the output settings.");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Verify that file splitting is enabled in the output settings."};
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Adds a new chapter marker to the file currently being recorded.
- *
- * Note: As of OBS 30.2.0, the only file format supporting this feature is Hybrid MP4.
- *
- * @requestField ?chapterName | String | Name of the new chapter
- *
- * @requestType CreateRecordChapter
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.5.0
- * @api requests
- * @category record
- */
-RequestResult RequestHandler::CreateRecordChapter(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<CreateRecordChapterProc>, const CreateRecordChapterRequest &req)
 {
-	std::string chapterName;
-	if (request.Contains("chapterName")) {
-		RequestStatus::RequestStatus statusCode;
-		std::string comment;
-		if (!request.ValidateOptionalString("chapterName", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
-		chapterName = request.RequestData["chapterName"];
-	}
-
 	if (!obs_frontend_recording_active())
-		return RequestResult::Error(RequestStatus::OutputNotRunning);
+		return RpcError{RequestStatus::OutputNotRunning};
 
-	if (!obs_frontend_recording_add_chapter(chapterName.empty() ? nullptr : chapterName.c_str()))
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "Verify that the output being used supports chapter markers.");
+	const char *chapterName = req.chapterName.has_value() ? req.chapterName->value().c_str() : nullptr;
+	if (!obs_frontend_recording_add_chapter(chapterName))
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"Verify that the output being used supports chapter markers."};
 
-	return RequestResult::Success();
+	return {};
 }
+
+OBS_BIND_CATEGORY(Record, RecordRequestProcedures)

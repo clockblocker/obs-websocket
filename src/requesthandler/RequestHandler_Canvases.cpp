@@ -18,47 +18,40 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "../protocol/procedures/Canvases.h"
+#include "../utils/Obs_ObjectHelper.h"
 
-/**
- * Gets an array of canvases in OBS.
- * 
- * @responseField canvases | Array<Object> | Array of canvases
- *
- * @requestType GetCanvasList
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.7.0
- * @api requests
- * @category canvases
- */
-RequestResult RequestHandler::GetCanvasList(const Request &)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static GetCanvasListResponse Handle(Of<GetCanvasListProc>)
 {
-	json responseData;
-	std::vector<json> canvases;
+	GetCanvasListResponse resp;
 
 	obs_enum_canvases(
 		[](void *param, obs_canvas_t *canvas) {
-			auto canvases = static_cast<std::vector<json> *>(param);
-
-			json canvasJson;
-			canvasJson["canvasName"] = obs_canvas_get_name(canvas);
-			canvasJson["canvasUuid"] = obs_canvas_get_uuid(canvas);
-
+			auto *canvases = static_cast<std::vector<CanvasEntry> *>(param);
 			auto flags = obs_canvas_get_flags(canvas);
-			json canvasFlags;
-			canvasFlags["MAIN"] = !!(flags & MAIN);
-			canvasFlags["ACTIVATE"] = !!(flags & ACTIVATE);
-			canvasFlags["MIX_AUDIO"] = !!(flags & MIX_AUDIO);
-			canvasFlags["SCENE_REF"] = !!(flags & SCENE_REF);
-			canvasFlags["EPHEMERAL"] = !!(flags & EPHEMERAL);
-			canvasJson["canvasFlags"] = canvasFlags;
 
-			canvasJson["canvasVideoSettings"] = Utils::Obs::ObjectHelper::GetCanvasVideoSettings(canvas);
-			canvases->push_back(canvasJson);
+			canvases->push_back(CanvasEntry{
+				.canvasName = obs_canvas_get_name(canvas),
+				.canvasUuid = obs_canvas_get_uuid(canvas),
+				.canvasFlags =
+					CanvasFlags{
+						.MAIN = !!(flags & MAIN),
+						.ACTIVATE = !!(flags & ACTIVATE),
+						.MIX_AUDIO = !!(flags & MIX_AUDIO),
+						.SCENE_REF = !!(flags & SCENE_REF),
+						.EPHEMERAL = !!(flags & EPHEMERAL),
+					},
+				.canvasVideoSettings = Utils::Obs::ObjectHelper::GetCanvasVideoSettings(canvas),
+			});
 			return true;
 		},
-		&canvases);
-	responseData["canvases"] = canvases;
+		&resp.canvases);
 
-	return RequestResult::Success(responseData);
+	return resp;
 }
+
+OBS_BIND_CATEGORY(Canvases, CanvasesRequestProcedures)

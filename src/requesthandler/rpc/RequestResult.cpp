@@ -18,21 +18,38 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "RequestResult.h"
+#include "RpcResult.h"
 
-RequestResult::RequestResult(RequestStatus::RequestStatus statusCode, json responseData, std::string comment)
+RequestResult::RequestResult(RequestStatus::RequestStatus statusCode, std::string responseDataRaw, std::string comment)
 	: StatusCode(statusCode),
-	  ResponseData(responseData),
-	  Comment(comment),
+	  ResponseDataRaw(std::move(responseDataRaw)),
+	  Comment(std::move(comment)),
 	  SleepFrames(0)
 {
 }
 
-RequestResult RequestResult::Success(json responseData)
+RequestResult RequestResult::Success(std::string responseDataRaw)
 {
-	return RequestResult(RequestStatus::Success, responseData, "");
+	return RequestResult(RequestStatus::Success, std::move(responseDataRaw), "");
 }
 
 RequestResult RequestResult::Error(RequestStatus::RequestStatus statusCode, std::string comment)
 {
-	return RequestResult(statusCode, nullptr, comment);
+	return RequestResult(statusCode, {}, std::move(comment));
 }
+
+namespace ObsWebSocket::Rpc::detail {
+
+RequestResult FinishErrorOutcome(RpcError &&err)
+{
+	return RequestResult::Error(err.statusCode, std::move(err.comment));
+}
+
+RequestResult FinishEmptyOutcome(RpcResult<Protocol::EmptyPayload> &&outcome)
+{
+	if (!outcome) [[unlikely]]
+		return FinishErrorOutcome(std::move(outcome).error());
+	return RequestResult::Success();
+}
+
+} // namespace ObsWebSocket::Rpc::detail

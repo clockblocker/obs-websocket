@@ -1,0 +1,108 @@
+/*
+obs-websocket
+Copyright (C) 2016-2021 Stephane Lepin <stephane.lepin@gmail.com>
+Copyright (C) 2020-2021 Kyle Manning <tt2468@gmail.com>
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+#pragma once
+
+#include <cctype>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include <rfl/rpc/Validation.hpp>
+
+#include "EnvelopeCodec.h"
+#include "RequestCodecCore.h"
+
+namespace ObsWebSocket::Protocol {
+
+// ============================================================================
+// Structured error mapping: rfl::Error -> OBS RequestStatus + field issues
+// ============================================================================
+
+struct MappedRequestError {
+	RequestStatus::RequestStatus statusCode = RequestStatus::InvalidRequestField;
+	std::string comment;
+	std::vector<rfl::rpc::Issue> issues;
+};
+
+std::string FormatIssuePath(const std::vector<rfl::rpc::PathSegment> &path);
+
+namespace detail {
+
+/// Inspects whether a top-level field in `rawJson` is explicitly `null`.
+/// Used only on the error cold path so required fields given explicit `null`
+/// preserve OBS v5's `RequestStatus::MissingRequestField (300)` contract
+/// (matching legacy `Request::ValidateBasic`).
+bool IsPathExplicitlyNull(std::string_view rawJson, const std::vector<rfl::rpc::PathSegment> &path);
+
+} // namespace detail
+
+/// Maps a reflect-cpp native JSON parse/validation error into an exact OBS v5
+/// `RequestStatus` code, human-readable comment, and structured `rfl::rpc::Issue`
+/// list with exact field paths.
+MappedRequestError MapErrorToRequestStatus(const rfl::Error &err, std::string_view rawJson = {});
+
+/// Shared cold-path error constructors (out-of-line in RequestCodec.cpp so
+/// per-DTO ParseRequest / ParseRequestData templates stay compact).
+MappedRequestError MakeNonObjectRequestDataError();
+MappedRequestError MakeParseRequestDataError(bool hasRequestData, const rfl::Error &err, std::string_view rawRequestData);
+
+// ============================================================================
+// Native zero-DOM request decode & response/event encode
+// ============================================================================
+
+/// Parses and validates `rawRequestData` directly into typed C++ struct `T`
+/// via reflect-cpp's native zero-DOM JSON reader (no runtime yyjson, no
+/// nlohmann::json intermediate). Always enforces `rfl::EnumNamesOnly` so
+/// string enums strictly reject numeric fallback strings.
+template <class T, class... Ps>
+inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData, std::string_view rawRequestData)
+{
+	const std::string_view payload = SelectObjectRequestPayload(hasRequestData, rawRequestData);
+	auto parsed = rfl::json::read<T, rfl::EnumNamesOnly, Ps...>(payload);
+	if (!parsed) [[unlikely]]
+		return MakeParseRequestDataError(hasRequestData, parsed.error(), rawRequestData);
+	return std::move(*parsed);
+}
+
+template <class T, class... Ps>
+inline std::variant<T, MappedRequestError> ParseRequestData(bool hasRequestData, const rfl::json::Raw &rawRequestData)
+{
+	return ParseRequestData<T, Ps...>(hasRequestData, rawRequestData.str());
+}
+
+/// Helper for handlers to construct a typed validation failure using
+/// compile-time-checked `rfl::rpc::FieldIssues<T>`.
+template <class T>
+inline MappedRequestError MakeFieldError(RequestStatus::RequestStatus statusCode, const rfl::rpc::FieldIssues<T> &fieldIssues,
+					 std::string commentOverride = {})
+{
+	auto invalid = fieldIssues.to_invalid_params();
+	return MappedRequestError{
+		.statusCode = statusCode,
+		.comment = commentOverride.empty() ? invalid.summary() : std::move(commentOverride),
+		.issues = std::move(invalid.issues.value()),
+	};
+}
+
+} // namespace ObsWebSocket::Protocol

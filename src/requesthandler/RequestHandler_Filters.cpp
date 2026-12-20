@@ -17,361 +17,170 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include <algorithm>
+
 #include "RequestHandler.h"
+#include "rpc/Binding.h"
+#include "../protocol/procedures/Filters.h"
+#include "../utils/Json.h"
+#include "../utils/Obs_ActionHelper.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_NumberHelper.h"
 
-/**
- * Gets an array of all available source filter kinds.
- *
- * Similar to `GetInputKindList`
- *
- * @responseField sourceFilterKinds | Array<String> | Array of source filter kinds
- *
- * @requestType GetSourceFilterKindList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.4.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::GetSourceFilterKindList(const Request &)
+using namespace ObsWebSocket::Protocol;
+using namespace ObsWebSocket::Rpc;
+
+static GetSourceFilterKindListResponse Handle(Of<GetSourceFilterKindListProc>)
 {
-	json responseData;
-	responseData["sourceFilterKinds"] = Utils::Obs::ArrayHelper::GetFilterKindList();
-	return RequestResult::Success(responseData);
+	return GetSourceFilterKindListResponse{
+		.sourceFilterKinds = Utils::Obs::ArrayHelper::GetFilterKindList(),
+	};
 }
 
-/**
- * Gets an array of all of a source's filters.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName | String | Name of the source
- * @requestField ?sourceUuid | String | UUID of the source
- *
- * @responseField filters | Array<Object> | Array of filters
- *
- * @requestType GetSourceFilterList
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::GetSourceFilterList(const Request &request)
+static RpcResult<GetSourceFilterListResponse> Handle(Of<GetSourceFilterListProc>, const GetSourceFilterListRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
+	auto source = TryAcquireSource(req);
 	if (!source)
-		return RequestResult::Error(statusCode, comment);
+		return std::move(source).error();
 
-	json responseData;
-	responseData["filters"] = Utils::Obs::ArrayHelper::GetSourceFilterList(source);
-
-	return RequestResult::Success(responseData);
+	return GetSourceFilterListResponse{
+		.filters = Utils::Obs::ArrayHelper::GetSourceFilterList(*source),
+	};
 }
 
-/**
- * Gets the default settings for a filter kind.
- *
- * @requestField filterKind | String | Filter kind to get the default settings for
- *
- * @responseField defaultFilterSettings | Object | Object of default settings for the filter kind
- *
- * @requestType GetSourceFilterDefaultSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::GetSourceFilterDefaultSettings(const Request &request)
+static RpcResult<GetSourceFilterDefaultSettingsResponse> Handle(Of<GetSourceFilterDefaultSettingsProc>,
+								const GetSourceFilterDefaultSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	if (!request.ValidateString("filterKind", statusCode, comment))
-		return RequestResult::Error(statusCode, comment);
-
-	std::string filterKind = request.RequestData["filterKind"];
+	const std::string &filterKind = req.filterKind.value();
 	auto kinds = Utils::Obs::ArrayHelper::GetFilterKindList();
 	if (std::find(kinds.begin(), kinds.end(), filterKind) == kinds.end())
-		return RequestResult::Error(RequestStatus::InvalidFilterKind);
+		return RpcError{RequestStatus::InvalidFilterKind};
 
 	OBSDataAutoRelease defaultSettings = obs_get_source_defaults(filterKind.c_str());
 	if (!defaultSettings)
-		return RequestResult::Error(RequestStatus::InvalidFilterKind);
+		return RpcError{RequestStatus::InvalidFilterKind};
 
-	json responseData;
-	responseData["defaultFilterSettings"] = Utils::Json::ObsDataToJson(defaultSettings, true);
-	return RequestResult::Success(responseData);
+	return GetSourceFilterDefaultSettingsResponse{
+		.defaultFilterSettings = Utils::Json::ObsDataToRawJson(defaultSettings, true),
+	};
 }
 
-/**
- * Creates a new filter, adding it to the specified source.
- *
- * @requestField ?canvasUuid     | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName     | String | Name of the source to add the filter to
- * @requestField ?sourceUuid     | String | UUID of the source to add the filter to
- * @requestField filterName      | String | Name of the new filter to be created
- * @requestField filterKind      | String | The kind of filter to be created
- * @requestField ?filterSettings | Object | Settings object to initialize the filter with | Default settings used
- *
- * @requestType CreateSourceFilter
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::CreateSourceFilter(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<CreateSourceFilterProc>, const CreateSourceFilterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
+	auto source = TryAcquireSource(req);
+	if (!source)
+		return std::move(source).error();
 
-	OBSSourceAutoRelease source = request.AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
-	if (!(source && request.ValidateString("filterName", statusCode, comment) &&
-	      request.ValidateString("filterKind", statusCode, comment)))
-		return RequestResult::Error(statusCode, comment);
-
-	std::string filterName = request.RequestData["filterName"];
-	OBSSourceAutoRelease existingFilter = obs_source_get_filter_by_name(source, filterName.c_str());
+	const std::string &filterName = req.filterName.value();
+	OBSSourceAutoRelease existingFilter = obs_source_get_filter_by_name(*source, filterName.c_str());
 	if (existingFilter)
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists, "A filter already exists by that name.");
+		return RpcError{RequestStatus::ResourceAlreadyExists, "A filter already exists by that name."};
 
-	std::string filterKind = request.RequestData["filterKind"];
+	const std::string &filterKind = req.filterKind.value();
 	auto kinds = Utils::Obs::ArrayHelper::GetFilterKindList();
 	if (std::find(kinds.begin(), kinds.end(), filterKind) == kinds.end())
-		return RequestResult::Error(
+		return RpcError{
 			RequestStatus::InvalidFilterKind,
-			"Your specified filter kind is not supported by OBS. Check that any necessary plugins are loaded.");
+			"Your specified filter kind is not supported by OBS. Check that any necessary plugins are loaded."};
 
-	OBSDataAutoRelease filterSettings = nullptr;
-	if (request.Contains("filterSettings")) {
-		if (!request.ValidateOptionalObject("filterSettings", statusCode, comment, true))
-			return RequestResult::Error(statusCode, comment);
+	OBSDataAutoRelease filterSettings =
+		req.filterSettings.has_value() ? Utils::Json::RawJsonToObsData(*req.filterSettings) : nullptr;
 
-		filterSettings = Utils::Json::JsonToObsData(request.RequestData["filterSettings"]);
-	}
-
-	OBSSourceAutoRelease filter = Utils::Obs::ActionHelper::CreateSourceFilter(source, filterName, filterKind, filterSettings);
-
+	OBSSourceAutoRelease filter = Utils::Obs::ActionHelper::CreateSourceFilter(*source, filterName, filterKind, filterSettings);
 	if (!filter)
-		return RequestResult::Error(RequestStatus::ResourceCreationFailed, "Creation of the filter failed.");
+		return RpcError{RequestStatus::ResourceCreationFailed, "Creation of the filter failed."};
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Removes a filter from a source.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName | String | Name of the source the filter is on
- * @requestField ?sourceUuid | String | UUID of the source the filter is on
- * @requestField filterName  | String | Name of the filter to remove
- *
- * @requestType RemoveSourceFilter
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::RemoveSourceFilter(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<RemoveSourceFilterProc>, const RemoveSourceFilterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!pair.filter)
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	obs_source_filter_remove(pair.source, pair.filter);
+	obs_source_filter_remove(pair->source, pair->filter);
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Sets the name of a source filter (rename).
- *
- * @requestField ?canvasUuid   | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName   | String | Name of the source the filter is on
- * @requestField ?sourceUuid   | String | UUID of the source the filter is on
- * @requestField filterName    | String | Current name of the filter
- * @requestField newFilterName | String | New name for the filter
- *
- * @requestType SetSourceFilterName
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::SetSourceFilterName(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourceFilterNameProc>, const SetSourceFilterNameRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!pair.filter || !request.ValidateString("newFilterName", statusCode, comment))
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	std::string newFilterName = request.RequestData["newFilterName"];
+	const std::string &newFilterName = req.newFilterName.value();
 
-	OBSSourceAutoRelease existingFilter = obs_source_get_filter_by_name(pair.source, newFilterName.c_str());
+	OBSSourceAutoRelease existingFilter = obs_source_get_filter_by_name(pair->source, newFilterName.c_str());
 	if (existingFilter)
-		return RequestResult::Error(RequestStatus::ResourceAlreadyExists, "A filter already exists by that new name.");
+		return RpcError{RequestStatus::ResourceAlreadyExists, "A filter already exists by that new name."};
 
-	obs_source_set_name(pair.filter, newFilterName.c_str());
+	obs_source_set_name(pair->filter, newFilterName.c_str());
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Gets the info for a specific source filter.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName | String | Name of the source
- * @requestField ?sourceUuid | String | UUID of the source
- * @requestField filterName  | String | Name of the filter
- *
- * @responseField filterEnabled  | Boolean | Whether the filter is enabled
- * @responseField filterIndex    | Number  | Index of the filter in the list, beginning at 0
- * @responseField filterKind     | String  | The kind of filter
- * @responseField filterSettings | Object  | Settings object associated with the filter
- *
- * @requestType GetSourceFilter
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::GetSourceFilter(const Request &request)
+static RpcResult<GetSourceFilterResponse> Handle(Of<GetSourceFilterProc>, const GetSourceFilterRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!pair.filter)
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	json responseData;
-	responseData["filterEnabled"] = obs_source_enabled(pair.filter);
-	responseData["filterIndex"] = Utils::Obs::NumberHelper::GetSourceFilterIndex(
-		pair.source,
-		pair.filter); // Todo: Use `GetSourceFilterlist` to select this filter maybe
-	responseData["filterKind"] = obs_source_get_id(pair.filter);
+	OBSDataAutoRelease filterSettings = obs_source_get_settings(pair->filter);
 
-	OBSDataAutoRelease filterSettings = obs_source_get_settings(pair.filter);
-	responseData["filterSettings"] = Utils::Json::ObsDataToJson(filterSettings);
+	SourceFilterEntry entry{
+		.filterEnabled = obs_source_enabled(pair->filter),
+		.filterIndex = Utils::Obs::NumberHelper::GetSourceFilterIndex(pair->source, pair->filter),
+		.filterKind = obs_source_get_id(pair->filter),
+		.filterName = obs_source_get_name(pair->filter),
+		.filterSettings = Utils::Json::ObsDataToRawJson(filterSettings),
+	};
 
-	return RequestResult::Success(responseData);
+	return rfl::omit<"filterName">(std::move(entry));
 }
 
-/**
- * Sets the index position of a filter on a source.
- *
- * @requestField ?canvasUuid | String | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName | String | Name of the source the filter is on
- * @requestField ?sourceUuid | String | UUID of the source the filter is on
- * @requestField filterName  | String | Name of the filter
- * @requestField filterIndex | Number | New index position of the filter | >= 0
- *
- * @requestType SetSourceFilterIndex
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::SetSourceFilterIndex(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourceFilterIndexProc>, const SetSourceFilterIndexRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!(pair.filter && request.ValidateNumber("filterIndex", statusCode, comment, 0, 8192)))
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	int filterIndex = request.RequestData["filterIndex"];
+	Utils::Obs::ActionHelper::SetSourceFilterIndex(pair->source, pair->filter, static_cast<size_t>(req.filterIndex.value()));
 
-	Utils::Obs::ActionHelper::SetSourceFilterIndex(pair.source, pair.filter, filterIndex);
-
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Sets the settings of a source filter.
- *
- * @requestField ?canvasUuid    | String  | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName    | String  | Name of the source the filter is on
- * @requestField ?sourceUuid    | String  | UUID of the source the filter is on
- * @requestField filterName     | String  | Name of the filter to set the settings of
- * @requestField filterSettings | Object  | Object of settings to apply
- * @requestField ?overlay       | Boolean | True == apply the settings on top of existing ones, False == reset the input to its defaults, then apply settings. | true
- *
- * @requestType SetSourceFilterSettings
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::SetSourceFilterSettings(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourceFilterSettingsProc>, const SetSourceFilterSettingsRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!(pair.filter && request.ValidateObject("filterSettings", statusCode, comment, true)))
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	// Almost identical to SetInputSettings
-
-	bool overlay = true;
-	if (request.Contains("overlay")) {
-		if (!request.ValidateOptionalBoolean("overlay", statusCode, comment))
-			return RequestResult::Error(statusCode, comment);
-
-		overlay = request.RequestData["overlay"];
-	}
-
-	OBSDataAutoRelease newSettings = Utils::Json::JsonToObsData(request.RequestData["filterSettings"]);
+	OBSDataAutoRelease newSettings = Utils::Json::RawJsonToObsData(req.filterSettings);
 	if (!newSettings)
-		return RequestResult::Error(RequestStatus::RequestProcessingFailed,
-					    "An internal data conversion operation failed. Please report this!");
+		return RpcError{RequestStatus::RequestProcessingFailed,
+				"An internal data conversion operation failed. Please report this!"};
 
-	if (overlay)
-		obs_source_update(pair.filter, newSettings);
+	if (req.overlay.value_or(true))
+		obs_source_update(pair->filter, newSettings);
 	else
-		obs_source_reset_settings(pair.filter, newSettings);
+		obs_source_reset_settings(pair->filter, newSettings);
 
-	obs_source_update_properties(pair.filter);
+	obs_source_update_properties(pair->filter);
 
-	return RequestResult::Success();
+	return {};
 }
 
-/**
- * Sets the enable state of a source filter.
- *
- * @requestField ?canvasUuid   | String  | UUID of the canvas the source is in, if using the sourceName field
- * @requestField ?sourceName   | String  | Name of the source the filter is on
- * @requestField ?sourceUuid   | String  | UUID of the source the filter is on
- * @requestField filterName    | String  | Name of the filter
- * @requestField filterEnabled | Boolean | New enable state of the filter
- *
- * @requestType SetSourceFilterEnabled
- * @complexity 3
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api requests
- * @category filters
- */
-RequestResult RequestHandler::SetSourceFilterEnabled(const Request &request)
+static RpcResult<EmptyPayload> Handle(Of<SetSourceFilterEnabledProc>, const SetSourceFilterEnabledRequest &req)
 {
-	RequestStatus::RequestStatus statusCode;
-	std::string comment;
-	FilterPair pair = request.AcquireFilter(statusCode, comment);
-	if (!(pair.filter && request.ValidateBoolean("filterEnabled", statusCode, comment)))
-		return RequestResult::Error(statusCode, comment);
+	auto pair = TryAcquireFilter(req);
+	if (!pair)
+		return std::move(pair).error();
 
-	bool filterEnabled = request.RequestData["filterEnabled"];
+	obs_source_set_enabled(pair->filter, req.filterEnabled);
 
-	obs_source_set_enabled(pair.filter, filterEnabled);
-
-	return RequestResult::Success();
+	return {};
 }
+
+OBS_BIND_CATEGORY(Filters, FiltersRequestProcedures)

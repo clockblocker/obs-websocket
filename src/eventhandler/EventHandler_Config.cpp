@@ -18,128 +18,50 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/Config.h"
+#include "../utils/Obs_ArrayHelper.h"
+#include "../utils/Obs_StringHelper.h"
 
-/**
- * The current scene collection has begun changing.
- *
- * Note: We recommend using this event to trigger a pause of all polling requests, as performing any requests during a
- * scene collection change is considered undefined behavior and can cause crashes!
- *
- * @dataField sceneCollectionName | String | Name of the current scene collection
- *
- * @eventType CurrentSceneCollectionChanging
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleCurrentSceneCollectionChanging()
 {
-	json eventData;
-	eventData["sceneCollectionName"] = Utils::Obs::StringHelper::GetCurrentSceneCollection();
-	BroadcastEvent(EventSubscription::Config, "CurrentSceneCollectionChanging", eventData);
+	BroadcastTypedEvent<CurrentSceneCollectionChangingEvent>({
+		.sceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection(),
+	});
 }
 
-/**
- * The current scene collection has changed.
- *
- * Note: If polling has been paused during `CurrentSceneCollectionChanging`, this is the que to restart polling.
- *
- * @dataField sceneCollectionName | String | Name of the new scene collection
- *
- * @eventType CurrentSceneCollectionChanged
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
 void EventHandler::HandleCurrentSceneCollectionChanged()
 {
-	json eventData;
-	eventData["sceneCollectionName"] = Utils::Obs::StringHelper::GetCurrentSceneCollection();
-	BroadcastEvent(EventSubscription::Config, "CurrentSceneCollectionChanged", eventData);
+	BroadcastTypedEvent<CurrentSceneCollectionChangedEvent>({
+		.sceneCollectionName = Utils::Obs::StringHelper::GetCurrentSceneCollection(),
+	});
 }
 
-/**
- * The scene collection list has changed.
- *
- * @dataField sceneCollections | Array<String> | Updated list of scene collections
- *
- * @eventType SceneCollectionListChanged
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
 void EventHandler::HandleSceneCollectionListChanged()
 {
-	json eventData;
-	eventData["sceneCollections"] = Utils::Obs::ArrayHelper::GetSceneCollectionList();
-	BroadcastEvent(EventSubscription::Config, "SceneCollectionListChanged", eventData);
+	BroadcastTypedEvent<SceneCollectionListChangedEvent>({
+		.sceneCollections = Utils::Obs::ArrayHelper::GetSceneCollectionList(),
+	});
 }
 
-/**
- * The current profile has begun changing.
- *
- * @dataField profileName | String | Name of the current profile
- *
- * @eventType CurrentProfileChanging
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
 void EventHandler::HandleCurrentProfileChanging()
 {
-	json eventData;
-	eventData["profileName"] = Utils::Obs::StringHelper::GetCurrentProfile();
-	BroadcastEvent(EventSubscription::Config, "CurrentProfileChanging", eventData);
+	BroadcastTypedEvent<CurrentProfileChangingEvent>({
+		.profileName = Utils::Obs::StringHelper::GetCurrentProfile(),
+	});
 }
 
-/**
- * The current profile has changed.
- *
- * @dataField profileName | String | Name of the new profile
- *
- * @eventType CurrentProfileChanged
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
 void EventHandler::HandleCurrentProfileChanged()
 {
-	json eventData;
-	eventData["profileName"] = Utils::Obs::StringHelper::GetCurrentProfile();
-	BroadcastEvent(EventSubscription::Config, "CurrentProfileChanged", eventData);
+	BroadcastTypedEvent<CurrentProfileChangedEvent>({
+		.profileName = Utils::Obs::StringHelper::GetCurrentProfile(),
+	});
 }
 
-/**
- * The profile list has changed.
- *
- * @dataField profiles | Array<String> | Updated list of profiles
- *
- * @eventType ProfileListChanged
- * @eventSubscription Config
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @category config
- * @api events
- */
 void EventHandler::HandleProfileListChanged()
 {
-	json eventData;
-	eventData["profiles"] = Utils::Obs::ArrayHelper::GetProfileList();
-	BroadcastEvent(EventSubscription::Config, "ProfileListChanged", eventData);
+	BroadcastTypedEvent<ProfileListChangedEvent>({
+		.profiles = Utils::Obs::ArrayHelper::GetProfileList(),
+	});
 }

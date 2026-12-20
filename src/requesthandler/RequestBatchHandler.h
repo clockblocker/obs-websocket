@@ -18,7 +18,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <vector>
+
 #include <QThreadPool>
+#include <rfl/Generic.hpp>
 
 #include "RequestHandler.h"
 #include "rpc/RequestBatchRequest.h"
@@ -26,6 +29,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 namespace RequestBatchHandler {
 	std::vector<RequestResult> ProcessRequestBatch(QThreadPool &threadPool, SessionPtr session,
 						       RequestBatchExecutionType::RequestBatchExecutionType executionType,
-						       std::vector<RequestBatchRequest> &requests, json &variables,
-						       bool haltOnFailure);
+						       std::vector<RequestBatchRequest> &requests,
+						       rfl::Generic::Object &variables, bool haltOnFailure);
 }

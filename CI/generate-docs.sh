@@ -1,8 +1,7 @@
 #!/bin/bash
 set -e
-echo "-- Generating documentation."
-echo "-- Node version: $(node -v)"
-echo "-- NPM version: $(npm -v)"
+echo "-- Generating documentation from C++ protocol contracts."
+echo "-- CMake version: $(cmake --version | head -n1)"
 echo "-- Python3 version: $(python3 -V)"
 
 git fetch origin

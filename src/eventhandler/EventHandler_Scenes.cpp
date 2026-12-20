@@ -18,50 +18,24 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "EventHandler.h"
+#include "../protocol/events/Scenes.h"
+#include "../utils/Obs_ArrayHelper.h"
 
-/**
- * A new scene has been created.
- *
- * @dataField sceneName | String  | Name of the new scene
- * @dataField sceneUuid | String  | UUID of the new scene
- * @dataField isGroup   | Boolean | Whether the new scene is a group
- *
- * @eventType SceneCreated
- * @eventSubscription Scenes
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
+using namespace ObsWebSocket::Protocol;
+
 void EventHandler::HandleSceneCreated(obs_source_t *source)
 {
 	OBSCanvasAutoRelease canvas = obs_source_get_canvas(source);
 	if (!canvas || !(obs_canvas_get_flags(canvas) & MAIN))
 		return;
 
-	json eventData;
-	eventData["sceneName"] = obs_source_get_name(source);
-	eventData["sceneUuid"] = obs_source_get_uuid(source);
-	eventData["isGroup"] = obs_source_is_group(source);
-	BroadcastEvent(EventSubscription::Scenes, "SceneCreated", eventData);
+	BroadcastTypedEvent<SceneCreatedEvent>({
+		.sceneName = obs_source_get_name(source),
+		.sceneUuid = obs_source_get_uuid(source),
+		.isGroup = obs_source_is_group(source),
+	});
 }
 
-/**
- * A scene has been removed.
- *
- * @dataField sceneName | String  | Name of the removed scene
- * @dataField sceneUuid | String  | UUID of the removed scene
- * @dataField isGroup   | Boolean | Whether the scene was a group
- *
- * @eventType SceneRemoved
- * @eventSubscription Scenes
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
 void EventHandler::HandleSceneRemoved(obs_source_t *source)
 {
 	OBSCanvasAutoRelease canvas = obs_source_get_canvas(source);
@@ -71,55 +45,26 @@ void EventHandler::HandleSceneRemoved(obs_source_t *source)
 	if (!canvas || !(obs_canvas_get_flags(canvas) & MAIN))
 		return;
 
-	json eventData;
-	eventData["sceneName"] = obs_source_get_name(source);
-	eventData["sceneUuid"] = obs_source_get_uuid(source);
-	eventData["isGroup"] = obs_source_is_group(source);
-	BroadcastEvent(EventSubscription::Scenes, "SceneRemoved", eventData);
+	BroadcastTypedEvent<SceneRemovedEvent>({
+		.sceneName = obs_source_get_name(source),
+		.sceneUuid = obs_source_get_uuid(source),
+		.isGroup = obs_source_is_group(source),
+	});
 }
 
-/**
- * The name of a scene has changed.
- *
- * @dataField sceneUuid    | String | UUID of the scene
- * @dataField oldSceneName | String | Old name of the scene
- * @dataField sceneName    | String | New name of the scene
- *
- * @eventType SceneNameChanged
- * @eventSubscription Scenes
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
 void EventHandler::HandleSceneNameChanged(obs_source_t *source, std::string oldSceneName, std::string sceneName)
 {
 	OBSCanvasAutoRelease canvas = obs_source_get_canvas(source);
 	if (!canvas || !(obs_canvas_get_flags(canvas) & MAIN))
 		return;
 
-	json eventData;
-	eventData["sceneUuid"] = obs_source_get_uuid(source);
-	eventData["oldSceneName"] = oldSceneName;
-	eventData["sceneName"] = sceneName;
-	BroadcastEvent(EventSubscription::Scenes, "SceneNameChanged", eventData);
+	BroadcastTypedEvent<SceneNameChangedEvent>({
+		.sceneUuid = obs_source_get_uuid(source),
+		.oldSceneName = std::move(oldSceneName),
+		.sceneName = std::move(sceneName),
+	});
 }
 
-/**
- * The current program scene has changed.
- *
- * @dataField sceneName | String | Name of the scene that was switched to
- * @dataField sceneUuid | String | UUID of the scene that was switched to
- *
- * @eventType CurrentProgramSceneChanged
- * @eventSubscription Scenes
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
 void EventHandler::HandleCurrentProgramSceneChanged()
 {
 	OBSSourceAutoRelease currentScene = obs_frontend_get_current_scene();
@@ -127,26 +72,12 @@ void EventHandler::HandleCurrentProgramSceneChanged()
 	if (!currentScene)
 		return;
 
-	json eventData;
-	eventData["sceneName"] = obs_source_get_name(currentScene);
-	eventData["sceneUuid"] = obs_source_get_uuid(currentScene);
-	BroadcastEvent(EventSubscription::Scenes, "CurrentProgramSceneChanged", eventData);
+	BroadcastTypedEvent<CurrentProgramSceneChangedEvent>({
+		.sceneName = obs_source_get_name(currentScene),
+		.sceneUuid = obs_source_get_uuid(currentScene),
+	});
 }
 
-/**
- * The current preview scene has changed.
- *
- * @dataField sceneName | String | Name of the scene that was switched to
- * @dataField sceneUuid | String | UUID of the scene that was switched to
- *
- * @eventType CurrentPreviewSceneChanged
- * @eventSubscription Scenes
- * @complexity 1
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
 void EventHandler::HandleCurrentPreviewSceneChanged()
 {
 	OBSSourceAutoRelease currentPreviewScene = obs_frontend_get_current_preview_scene();
@@ -155,30 +86,15 @@ void EventHandler::HandleCurrentPreviewSceneChanged()
 	if (!currentPreviewScene)
 		return;
 
-	json eventData;
-	eventData["sceneName"] = obs_source_get_name(currentPreviewScene);
-	eventData["sceneUuid"] = obs_source_get_uuid(currentPreviewScene);
-	BroadcastEvent(EventSubscription::Scenes, "CurrentPreviewSceneChanged", eventData);
+	BroadcastTypedEvent<CurrentPreviewSceneChangedEvent>({
+		.sceneName = obs_source_get_name(currentPreviewScene),
+		.sceneUuid = obs_source_get_uuid(currentPreviewScene),
+	});
 }
 
-/**
- * The list of scenes has changed.
- *
- * TODO: Make OBS fire this event when scenes are reordered.
- *
- * @dataField scenes | Array<Object> | Updated array of scenes
- *
- * @eventType SceneListChanged
- * @eventSubscription Scenes
- * @complexity 2
- * @rpcVersion -1
- * @initialVersion 5.0.0
- * @api events
- * @category scenes
- */
 void EventHandler::HandleSceneListChanged()
 {
-	json eventData;
-	eventData["scenes"] = Utils::Obs::ArrayHelper::GetSceneList();
-	BroadcastEvent(EventSubscription::Scenes, "SceneListChanged", eventData);
+	BroadcastTypedEvent<SceneListChangedEvent>({
+		.scenes = Utils::Obs::ArrayHelper::GetSceneList(),
+	});
 }

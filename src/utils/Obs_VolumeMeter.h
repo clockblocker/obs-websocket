@@ -23,12 +23,15 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <atomic>
 #include <mutex>
 #include <condition_variable>
+#include <functional>
 #include <memory>
 #include <thread>
+#include <vector>
 #include <obs.hpp>
 
-#include "Obs.h"
-#include "Json.h"
+namespace ObsWebSocket::Protocol {
+struct InputVolumeMeter;
+} // namespace ObsWebSocket::Protocol
 
 namespace Utils {
 	namespace Obs {
@@ -42,7 +45,7 @@ namespace Utils {
 
 				bool InputValid();
 				obs_weak_source_t *GetWeakInput() { return _input; }
-				json GetMeterData();
+				ObsWebSocket::Protocol::InputVolumeMeter GetMeterData();
 
 				std::atomic<enum obs_peak_meter_type> PeakMeterType;
 
@@ -72,7 +75,7 @@ namespace Utils {
 
 			// Maintains an array of active inputs
 			class Handler {
-				typedef std::function<void(std::vector<json> &)> UpdateCallback;
+				typedef std::function<void(std::vector<ObsWebSocket::Protocol::InputVolumeMeter> &)> UpdateCallback;
 				typedef std::unique_ptr<Meter> MeterPtr;
 
 			public:

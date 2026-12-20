@@ -18,208 +18,30 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
 #include "Request.h"
+#include "RpcResult.h"
 #include "../../obs-websocket.h"
+#include "../../protocol/RawJsonHelpers.h"
 
-json GetDefaultJsonObject(const json &requestData)
-{
-	// Always provide an object to prevent exceptions while running checks in requests
-	if (!requestData.is_object())
-		return json::object();
-	else
-		return requestData;
-}
-
-Request::Request(const std::string &requestType, const json &requestData,
-		 const RequestBatchExecutionType::RequestBatchExecutionType executionType)
-	: RequestType(requestType),
-	  HasRequestData(requestData.is_object()),
-	  RequestData(GetDefaultJsonObject(requestData)),
+Request::Request(std::string requestType, std::string requestDataRaw,
+		 RequestBatchExecutionType::RequestBatchExecutionType executionType)
+	: RequestType(std::move(requestType)),
+	  HasRequestData(ObsWebSocket::Protocol::IsRawJsonObject(requestDataRaw)),
+	  InvalidRequestDataType(!HasRequestData && !ObsWebSocket::Protocol::TrimJsonWhitespace(requestDataRaw).empty() &&
+				 !ObsWebSocket::Protocol::IsRawJsonNull(requestDataRaw)),
+	  RequestDataRaw(HasRequestData ? std::move(requestDataRaw) : "{}"),
 	  ExecutionType(executionType)
 {
 }
 
-bool Request::Contains(const std::string &keyName) const
+obs_canvas_t *Request::AcquireCanvas(const std::string *canvasUuid, RequestStatus::RequestStatus &statusCode,
+				     std::string &comment)
 {
-	return (RequestData.contains(keyName) && !RequestData[keyName].is_null());
-}
-
-bool Request::ValidateBasic(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment) const
-{
-	if (!HasRequestData) {
-		statusCode = RequestStatus::MissingRequestData;
-		comment = "Your request data is missing or invalid (non-object)";
-		return false;
-	}
-
-	if (!RequestData.contains(keyName) || RequestData[keyName].is_null()) {
-		statusCode = RequestStatus::MissingRequestField;
-		comment = std::string("Your request is missing the `") + keyName + "` field.";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateOptionalNumber(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-				     const double minValue, const double maxValue) const
-{
-	if (!RequestData[keyName].is_number()) {
-		statusCode = RequestStatus::InvalidRequestFieldType;
-		comment = std::string("The field value of `") + keyName + "` must be a number.";
-		return false;
-	}
-
-	double value = RequestData[keyName];
-	if (value < minValue) {
-		statusCode = RequestStatus::RequestFieldOutOfRange;
-		comment = std::string("The field value of `") + keyName + "` is below the minimum of `" + std::to_string(minValue) +
-			  "`";
-		return false;
-	}
-	if (value > maxValue) {
-		statusCode = RequestStatus::RequestFieldOutOfRange;
-		comment = std::string("The field value of `") + keyName + "` is above the maximum of `" + std::to_string(maxValue) +
-			  "`";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateNumber(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-			     const double minValue, const double maxValue) const
-{
-	if (!ValidateBasic(keyName, statusCode, comment))
-		return false;
-
-	if (!ValidateOptionalNumber(keyName, statusCode, comment, minValue, maxValue))
-		return false;
-
-	return true;
-}
-
-bool Request::ValidateOptionalString(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-				     const bool allowEmpty) const
-{
-	if (!RequestData[keyName].is_string()) {
-		statusCode = RequestStatus::InvalidRequestFieldType;
-		comment = std::string("The field value of `") + keyName + "` must be a string.";
-		return false;
-	}
-
-	if (RequestData[keyName].get<std::string>().empty() && !allowEmpty) {
-		statusCode = RequestStatus::RequestFieldEmpty;
-		comment = std::string("The field value of `") + keyName + "` must not be empty.";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateString(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-			     const bool allowEmpty) const
-{
-	if (!ValidateBasic(keyName, statusCode, comment))
-		return false;
-
-	if (!ValidateOptionalString(keyName, statusCode, comment, allowEmpty))
-		return false;
-
-	return true;
-}
-
-bool Request::ValidateOptionalBoolean(const std::string &keyName, RequestStatus::RequestStatus &statusCode,
-				      std::string &comment) const
-{
-	if (!RequestData[keyName].is_boolean()) {
-		statusCode = RequestStatus::InvalidRequestFieldType;
-		comment = std::string("The field value of `") + keyName + "` must be boolean.";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateBoolean(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment) const
-{
-	if (!ValidateBasic(keyName, statusCode, comment))
-		return false;
-
-	if (!ValidateOptionalBoolean(keyName, statusCode, comment))
-		return false;
-
-	return true;
-}
-
-bool Request::ValidateOptionalObject(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-				     const bool allowEmpty) const
-{
-	if (!RequestData[keyName].is_object()) {
-		statusCode = RequestStatus::InvalidRequestFieldType;
-		comment = std::string("The field value of `") + keyName + "` must be an object.";
-		return false;
-	}
-
-	if (RequestData[keyName].empty() && !allowEmpty) {
-		statusCode = RequestStatus::RequestFieldEmpty;
-		comment = std::string("The field value of `") + keyName + "` must not be empty.";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateObject(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-			     const bool allowEmpty) const
-{
-	if (!ValidateBasic(keyName, statusCode, comment))
-		return false;
-
-	if (!ValidateOptionalObject(keyName, statusCode, comment, allowEmpty))
-		return false;
-
-	return true;
-}
-
-bool Request::ValidateOptionalArray(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-				    const bool allowEmpty) const
-{
-	if (!RequestData[keyName].is_array()) {
-		statusCode = RequestStatus::InvalidRequestFieldType;
-		comment = std::string("The field value of `") + keyName + "` must be an array.";
-		return false;
-	}
-
-	if (RequestData[keyName].empty() && !allowEmpty) {
-		statusCode = RequestStatus::RequestFieldEmpty;
-		comment = std::string("The field value of `") + keyName + "` must not be empty.";
-		return false;
-	}
-
-	return true;
-}
-
-bool Request::ValidateArray(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment,
-			    const bool allowEmpty) const
-{
-	if (!ValidateBasic(keyName, statusCode, comment))
-		return false;
-
-	if (!ValidateOptionalArray(keyName, statusCode, comment, allowEmpty))
-		return false;
-
-	return true;
-}
-
-obs_canvas_t *Request::AcquireCanvas(const std::string &uuidKeyName, RequestStatus::RequestStatus &statusCode,
-				 std::string &comment) const
-{
-	if (ValidateString(uuidKeyName, statusCode, comment)) {
-		std::string canvasUuid = RequestData[uuidKeyName];
-		obs_canvas_t *ret = obs_get_canvas_by_uuid(canvasUuid.c_str());
+	if (canvasUuid) {
+		const std::string &uuid = *canvasUuid;
+		obs_canvas_t *ret = obs_get_canvas_by_uuid(uuid.c_str());
 		if (!ret) {
 			statusCode = RequestStatus::ResourceNotFound;
-			comment = std::string("No canvas was found by the UUID of `") + canvasUuid + "`.";
+			comment = std::string("No canvas was found by the UUID of `") + uuid + "`.";
 			return nullptr;
 		}
 		return ret;
@@ -228,32 +50,33 @@ obs_canvas_t *Request::AcquireCanvas(const std::string &uuidKeyName, RequestStat
 	return obs_get_main_canvas();
 }
 
-obs_source_t *Request::AcquireSource(const std::string &canvasUuidKeyName, const std::string &nameKeyName,
-				 const std::string &uuidKeyName, RequestStatus::RequestStatus &statusCode,
-				 std::string &comment) const
+obs_source_t *Request::AcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+				     const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+				     std::string_view nameKeyName, std::string_view uuidKeyName,
+				     RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	if (ValidateString(uuidKeyName, statusCode, comment)) {
-		std::string sourceUuid = RequestData[uuidKeyName];
-		obs_source_t *ret = obs_get_source_by_uuid(sourceUuid.c_str());
+	if (sourceUuid) {
+		const std::string &uuid = *sourceUuid;
+		obs_source_t *ret = obs_get_source_by_uuid(uuid.c_str());
 		if (!ret) {
 			statusCode = RequestStatus::ResourceNotFound;
-			comment = std::string("No source was found by the UUID of `") + sourceUuid + "`.";
+			comment = std::string("No source was found by the UUID of `") + uuid + "`.";
 			return nullptr;
 		}
 		return ret;
 	}
 
-	if (ValidateString(nameKeyName, statusCode, comment)) {
-		OBSCanvasAutoRelease canvas = AcquireCanvas(canvasUuidKeyName, statusCode, comment);
+	if (sourceName) {
+		OBSCanvasAutoRelease canvas = AcquireCanvas(canvasUuid, statusCode, comment);
 		if (!canvas)
 			return nullptr;
-		std::string sourceName = RequestData[nameKeyName];
+		const std::string &name = *sourceName;
 		obs_source_t *ret = (obs_canvas_get_flags(canvas) & MAIN)
-					    ? obs_get_source_by_name(sourceName.c_str())
-					    : obs_canvas_get_source_by_name(canvas, sourceName.c_str());
+					    ? obs_get_source_by_name(name.c_str())
+					    : obs_canvas_get_source_by_name(canvas, name.c_str());
 		if (!ret) {
 			statusCode = RequestStatus::ResourceNotFound;
-			comment = std::string("No source was found by the name of `") + sourceName + "` within the canvas `" +
+			comment = std::string("No source was found by the name of `") + name + "` within the canvas `" +
 				  obs_canvas_get_name(canvas) + "`.";
 			return nullptr;
 		}
@@ -261,15 +84,17 @@ obs_source_t *Request::AcquireSource(const std::string &canvasUuidKeyName, const
 	}
 
 	statusCode = RequestStatus::MissingRequestField;
-	comment = std::string("Your request must contain at least one of the following fields: `") + nameKeyName +
-		  "` with optional `" + canvasUuidKeyName + "` or `" + uuidKeyName + "`.";
+	comment = std::string("Your request must contain at least one of the following fields: `") + std::string(nameKeyName) +
+		  "` with optional `" + std::string(canvasUuidKeyName) + "` or `" + std::string(uuidKeyName) + "`.";
 	return nullptr;
 }
 
-obs_source_t *Request::AcquireScene(RequestStatus::RequestStatus &statusCode, std::string &comment,
-				const ObsWebSocketSceneFilter filter) const
+obs_source_t *Request::AcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+				    const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode, std::string &comment,
+				    ObsWebSocketSceneFilter filter)
 {
-	obs_source_t *ret = AcquireSource("canvasUuid", "sceneName", "sceneUuid", statusCode, comment);
+	obs_source_t *ret = AcquireSource(canvasUuid, sceneName, sceneUuid, "canvasUuid", "sceneName", "sceneUuid", statusCode,
+					  comment);
 	if (!ret)
 		return nullptr;
 
@@ -296,10 +121,12 @@ obs_source_t *Request::AcquireScene(RequestStatus::RequestStatus &statusCode, st
 	return ret;
 }
 
-obs_scene_t *Request::AcquireScene2(RequestStatus::RequestStatus &statusCode, std::string &comment,
-				const ObsWebSocketSceneFilter filter) const
+obs_scene_t *Request::AcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+				    const std::string *sceneUuid, RequestStatus::RequestStatus &statusCode, std::string &comment,
+				    ObsWebSocketSceneFilter filter)
 {
-	OBSSourceAutoRelease sceneSource = AcquireSource("canvasUuid", "sceneName", "sceneUuid", statusCode, comment);
+	OBSSourceAutoRelease sceneSource =
+		AcquireSource(canvasUuid, sceneName, sceneUuid, "canvasUuid", "sceneName", "sceneUuid", statusCode, comment);
 	if (!sceneSource)
 		return nullptr;
 
@@ -327,9 +154,11 @@ obs_scene_t *Request::AcquireScene2(RequestStatus::RequestStatus &statusCode, st
 	}
 }
 
-obs_source_t *Request::AcquireInput(RequestStatus::RequestStatus &statusCode, std::string &comment) const
+obs_source_t *Request::AcquireInput(const std::string *canvasUuid, const std::string *inputName,
+				    const std::string *inputUuid, RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	obs_source_t *ret = AcquireSource("canvasUuid", "inputName", "inputUuid", statusCode, comment);
+	obs_source_t *ret = AcquireSource(canvasUuid, inputName, inputUuid, "canvasUuid", "inputName", "inputUuid", statusCode,
+					  comment);
 	if (!ret)
 		return nullptr;
 
@@ -343,45 +172,41 @@ obs_source_t *Request::AcquireInput(RequestStatus::RequestStatus &statusCode, st
 	return ret;
 }
 
-FilterPair Request::AcquireFilter(RequestStatus::RequestStatus &statusCode, std::string &comment) const
+FilterPair Request::AcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+				  const std::string *sourceUuid, const std::string &filterName,
+				  RequestStatus::RequestStatus &statusCode, std::string &comment)
 {
-	obs_source_t *source = AcquireSource("canvasUuid", "sourceName", "sourceUuid", statusCode, comment);
+	obs_source_t *source = AcquireSource(canvasUuid, sourceName, sourceUuid, "canvasUuid", "sourceName", "sourceUuid",
+					     statusCode, comment);
 	if (!source)
 		return FilterPair{source, nullptr};
 
-	if (!ValidateString("filterName", statusCode, comment))
-		return FilterPair{source, nullptr};
-
-	std::string filterName = RequestData["filterName"];
-
 	obs_source_t *filter = obs_source_get_filter_by_name(source, filterName.c_str());
 	if (!filter) {
-		std::string sourceName = obs_source_get_name(source);
+		std::string sourceNameStr = obs_source_get_name(source);
 		statusCode = RequestStatus::ResourceNotFound;
-		comment = std::string("No filter was found in the source `") + sourceName + "` with the name `" + filterName + "`.";
+		comment = std::string("No filter was found in the source `") + sourceNameStr + "` with the name `" + filterName +
+			  "`.";
 		return FilterPair{source, nullptr};
 	}
 
 	return FilterPair{source, filter};
 }
 
-obs_sceneitem_t *Request::AcquireSceneItem(RequestStatus::RequestStatus &statusCode, std::string &comment,
-				       const ObsWebSocketSceneFilter filter) const
+obs_sceneitem_t *Request::AcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+					   const std::string *sceneUuid, int64_t sceneItemId,
+					   RequestStatus::RequestStatus &statusCode, std::string &comment,
+					   ObsWebSocketSceneFilter filter)
 {
-	OBSSceneAutoRelease scene = AcquireScene2(statusCode, comment, filter);
+	OBSSceneAutoRelease scene = AcquireScene2(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
 	if (!scene)
 		return nullptr;
 
-	if (!ValidateNumber("sceneItemId", statusCode, comment, 0))
-		return nullptr;
-
-	int64_t sceneItemId = RequestData["sceneItemId"];
-
 	OBSSceneItem sceneItem = obs_scene_find_sceneitem_by_id(scene, sceneItemId);
 	if (!sceneItem) {
-		std::string sceneName = obs_source_get_name(obs_scene_get_source(scene));
+		std::string sceneNameStr = obs_source_get_name(obs_scene_get_source(scene));
 		statusCode = RequestStatus::ResourceNotFound;
-		comment = std::string("No scene items were found in scene `") + sceneName + "` with the ID `" +
+		comment = std::string("No scene items were found in scene `") + sceneNameStr + "` with the ID `" +
 			  std::to_string(sceneItemId) + "`.";
 		return nullptr;
 	}
@@ -390,13 +215,9 @@ obs_sceneitem_t *Request::AcquireSceneItem(RequestStatus::RequestStatus &statusC
 	return sceneItem;
 }
 
-obs_output_t *Request::AcquireOutput(const std::string &keyName, RequestStatus::RequestStatus &statusCode, std::string &comment) const
+obs_output_t *Request::AcquireOutput(const std::string &outputName, RequestStatus::RequestStatus &statusCode,
+				     std::string &comment)
 {
-	if (!ValidateString(keyName, statusCode, comment))
-		return nullptr;
-
-	std::string outputName = RequestData[keyName];
-
 	obs_output_t *ret = obs_get_output_by_name(outputName.c_str());
 	if (!ret) {
 		statusCode = RequestStatus::ResourceNotFound;
@@ -406,3 +227,100 @@ obs_output_t *Request::AcquireOutput(const std::string &keyName, RequestStatus::
 
 	return ret;
 }
+
+namespace ObsWebSocket::Rpc::detail {
+
+RpcResult<OBSCanvasAutoRelease> TryAcquireCanvas(const std::string *canvasUuid)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSCanvasAutoRelease canvas = Request::AcquireCanvas(canvasUuid, statusCode, comment);
+	if (!canvas)
+		return RpcError{statusCode, std::move(comment)};
+	return canvas;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireSource(const std::string *canvasUuid, const std::string *sourceName,
+						 const std::string *sourceUuid, std::string_view canvasUuidKeyName,
+						 std::string_view nameKeyName, std::string_view uuidKeyName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease source = Request::AcquireSource(canvasUuid, sourceName, sourceUuid, canvasUuidKeyName, nameKeyName,
+							     uuidKeyName, statusCode, comment);
+	if (!source)
+		return RpcError{statusCode, std::move(comment)};
+	return source;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireScene(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease scene = Request::AcquireScene(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
+	if (!scene)
+		return RpcError{statusCode, std::move(comment)};
+	return scene;
+}
+
+RpcResult<OBSSceneAutoRelease> TryAcquireScene2(const std::string *canvasUuid, const std::string *sceneName,
+						const std::string *sceneUuid, ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSceneAutoRelease scene = Request::AcquireScene2(canvasUuid, sceneName, sceneUuid, statusCode, comment, filter);
+	if (!scene)
+		return RpcError{statusCode, std::move(comment)};
+	return scene;
+}
+
+RpcResult<OBSSourceAutoRelease> TryAcquireInput(const std::string *canvasUuid, const std::string *inputName,
+						const std::string *inputUuid, uint32_t requiredOutputFlags,
+						const char *missingFlagsComment)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSourceAutoRelease input = Request::AcquireInput(canvasUuid, inputName, inputUuid, statusCode, comment);
+	if (!input)
+		return RpcError{statusCode, std::move(comment)};
+	if (requiredOutputFlags != 0 && (obs_source_get_output_flags(input) & requiredOutputFlags) != requiredOutputFlags)
+		return RpcError{RequestStatus::InvalidResourceState, missingFlagsComment ? missingFlagsComment : ""};
+	return input;
+}
+
+RpcResult<FilterPair> TryAcquireFilter(const std::string *canvasUuid, const std::string *sourceName,
+				       const std::string *sourceUuid, const std::string &filterName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	FilterPair pair = Request::AcquireFilter(canvasUuid, sourceName, sourceUuid, filterName, statusCode, comment);
+	if (!pair.filter)
+		return RpcError{statusCode, std::move(comment)};
+	return pair;
+}
+
+RpcResult<OBSSceneItemAutoRelease> TryAcquireSceneItem(const std::string *canvasUuid, const std::string *sceneName,
+						       const std::string *sceneUuid, int64_t sceneItemId,
+						       ObsWebSocketSceneFilter filter)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSSceneItemAutoRelease item =
+		Request::AcquireSceneItem(canvasUuid, sceneName, sceneUuid, sceneItemId, statusCode, comment, filter);
+	if (!item)
+		return RpcError{statusCode, std::move(comment)};
+	return item;
+}
+
+RpcResult<OBSOutputAutoRelease> TryAcquireOutput(const std::string &outputName)
+{
+	RequestStatus::RequestStatus statusCode = RequestStatus::Success;
+	std::string comment;
+	OBSOutputAutoRelease output = Request::AcquireOutput(outputName, statusCode, comment);
+	if (!output)
+		return RpcError{statusCode, std::move(comment)};
+	return output;
+}
+
+} // namespace ObsWebSocket::Rpc::detail
